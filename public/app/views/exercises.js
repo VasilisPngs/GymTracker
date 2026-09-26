@@ -6,7 +6,6 @@ import {
   personalRecords,
   updateExercise,
   deleteExercise,
-  exerciseUsage,
   describeSets
 } from "../store.js";
 import { sparkline } from "../chart.js";
@@ -64,7 +63,7 @@ export function renderExerciseDetail(container, params) {
   }
 
   if (sessions.length === 0) {
-    container.append(el("div", { class: "empty", text: t("noSetsYet") }));
+    container.append(el("div", { class: "empty", text: t("noLoggedSets") }));
     return;
   }
 
@@ -106,12 +105,7 @@ export function openExerciseMenu(exercise, onChange) {
       text: t("deleteExercise"),
       onclick: async () => {
         close();
-        const usage = exerciseUsage(exercise.id);
-        const body = [
-          usage.sessions ? t("deleteExerciseHistory", { sessions: plural(usage.sessions, "session"), sets: plural(usage.sets, "workingSet") }) : t("deleteExerciseNoHistory"),
-          usage.programs ? t("deleteExercisePrograms", { programs: plural(usage.programs, "program") }) : null
-        ].filter(Boolean).join(" ");
-        const confirmed = await confirmSheet(t("deleteExercise"), body, t("delete"));
+        const confirmed = await confirmSheet(t("deleteExercise"), t("deleteExerciseBody"), t("delete"));
         if (confirmed) {
           await deleteExercise(exercise.id);
           onChange(true);
