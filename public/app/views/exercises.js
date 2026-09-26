@@ -64,7 +64,7 @@ export function renderExerciseDetail(container, params) {
   }
 
   if (sessions.length === 0) {
-    container.append(el("div", { class: "empty", text: t("noLoggedSets") }));
+    container.append(el("div", { class: "empty", text: t("noSetsYet") }));
     return;
   }
 
