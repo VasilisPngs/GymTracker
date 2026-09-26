@@ -2,7 +2,7 @@
 
 **English** · [Ελληνικά](#ελληνικά)
 
-Single-user hypertrophy training log. Cloudflare Worker with static assets, D1 database,
+Single-user hypertrophy training tracker. Cloudflare Worker with static assets, D1 database,
 offline-first PWA client, Cloudflare Access for authentication.
 
 The interface ships in English and Greek. It follows the browser language on first run and
@@ -111,7 +111,7 @@ Verified against Cloudflare documentation (September 2026):
 | Worker requests | 100,000/day | Only `/api/sync`; static assets are free and unmetered |
 | Worker CPU | 10 ms/request | Sync is I/O bound; all analytics run in the browser |
 | D1 rows read | 5,000,000/day | Incremental pulls return only changed rows |
-| D1 rows written | 100,000/day | One row per logged set |
+| D1 rows written | 100,000/day | One row per set |
 | D1 storage | 5 GB account / 500 MB per database | A set row is well under 100 bytes |
 | D1 queries per invocation | 50 | Capped at 47 (1 revision bump + ≤40 upserts + 6 pulls) |
 | D1 bound parameters per query | 100 | Batches chunked to ≤90 |
@@ -151,7 +151,7 @@ Time Travel restores the whole database to any minute of the last 7 days on the 
 
 ## Ελληνικά
 
-Προσωπικό ημερολόγιο προπόνησης για μυϊκή υπερτροφία, για έναν χρήστη. Τρέχει σε Cloudflare
+Προσωπικός tracker προπόνησης για μυϊκή υπερτροφία, για έναν χρήστη. Τρέχει σε Cloudflare
 Worker με static assets και βάση D1, με PWA που δουλεύει offline και προστασία από Cloudflare
 Access. Δεν υπάρχει κώδικας σύνδεσης στην εφαρμογή.
 

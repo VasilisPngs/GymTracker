@@ -102,11 +102,11 @@ const STRINGS = {
   heaviest: ["Heaviest (kg)", "Μέγιστα κιλά"],
   sessionsLabel: ["Sessions", "Προπονήσεις"],
   sessionsHeading: ["Sessions", "Προπονήσεις"],
-  noLoggedSets: ["No logged sets for this exercise.", "Δεν υπάρχουν καταγεγραμμένα σετ για αυτή την άσκηση."],
+  noSetsYet: ["No sets for this exercise yet.", "Δεν υπάρχουν ακόμα σετ για αυτή την άσκηση."],
   exerciseOptions: ["Exercise options", "Επιλογές άσκησης"],
   deleteExercise: ["Delete exercise", "Διαγραφή άσκησης"],
   deleteExerciseHistory: ["Its history is deleted too: {sessions}, {sets}.", "Διαγράφεται και το ιστορικό της: {sessions}, {sets}."],
-  deleteExerciseNoHistory: ["It has no logged sets, so nothing else is lost.", "Δεν έχει καταγεγραμμένα σετ, οπότε δεν χάνεται τίποτα άλλο."],
+  deleteExerciseNoHistory: ["It has no sets, so nothing else is lost.", "Δεν έχει σετ, οπότε δεν χάνεται τίποτα άλλο."],
   deleteExercisePrograms: ["It is also removed from {programs}.", "Αφαιρείται επίσης από {programs}."],
 
   statsTitle: ["Stats", "Στατιστικά"],
