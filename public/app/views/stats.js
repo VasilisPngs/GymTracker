@@ -1,7 +1,6 @@
 import { el, icon, clear, formatDate, formatNumber, plural, searchField } from "../dom.js";
-import { MUSCLE_GROUPS, MUSCLE_REGIONS, list, weeklyBreakdown, exerciseSessions } from "../store.js";
-import { t, muscleGroupName, regionName, exerciseMuscleName } from "../i18n.js";
-import { showsAreas } from "../prefs.js";
+import { MUSCLE_GROUPS, list, weeklyBreakdown, exerciseSessions } from "../store.js";
+import { t, muscleGroupName, exerciseMuscleName } from "../i18n.js";
 
 function progressRows() {
   const rows = [];
@@ -23,15 +22,6 @@ function progressRows() {
     });
   }
   return rows.sort((a, b) => (a.performed_on < b.performed_on ? 1 : a.performed_on > b.performed_on ? -1 : 0));
-}
-
-function regionSplit(group, week) {
-  const regions = MUSCLE_REGIONS[group];
-  const split = week.byRegion[group];
-  if (!showsAreas() || !regions || !regions.some((region) => split[region] > 0)) return null;
-  const parts = regions.map((region) => `${regionName(group, region)}\u00a0${formatNumber(split[region] || 0)}`);
-  if (split[""] > 0) parts.push(`${t("generalRegion")}\u00a0${formatNumber(split[""])}`);
-  return el("div", { class: "tiny", text: parts.join("\u00a0· ") });
 }
 
 export function renderStats(container) {
@@ -78,7 +68,7 @@ export function renderStats(container) {
         ]),
         ...muscles.map((row) =>
           el("div", { class: "row between muscle-row" }, [
-            el("span", { class: "grow" }, [el("div", { text: muscleGroupName(row.group) }), regionSplit(row.group, current)]),
+            el("span", { class: "grow", text: muscleGroupName(row.group) }),
             el("span", { class: "num" }, [
               el("span", { text: formatNumber(row.value) }),
               el("span", { class: "tiny", text: ` (${formatNumber(row.before)})` })
