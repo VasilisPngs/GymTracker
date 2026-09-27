@@ -28,8 +28,8 @@ export const MUSCLE_REGIONS = {
   Triceps: ["LongHead", "LateralHead", "MedialHead"],
   Forearms: ["Flexors", "Extensors", "Brachioradialis"],
   Quads: ["RectusFemoris", "Outer", "Inner"],
-  Hamstrings: ["Outer", "Inner"],
-  Glutes: ["Maximus", "Medius"],
+  Hamstrings: ["Upper", "Lower"],
+  Glutes: ["Upper", "Lower"],
   Calves: ["Gastrocnemius", "Soleus"],
   Abs: ["Upper", "Lower", "Obliques"]
 };
