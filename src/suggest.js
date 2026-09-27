@@ -19,7 +19,7 @@ const MUSCLES = {
   Neck: ["neck muscles", { Front: "neck flexion", Back: "neck extension", Side: "lateral neck flexion" }],
   Biceps: ["elbow flexors", { LongHead: "biceps long head (outer biceps), favoured with the shoulder extended", ShortHead: "biceps short head (inner biceps), favoured with the shoulder flexed", Brachialis: "brachialis (underneath the biceps), favoured with a pronated grip", Brachioradialis: "brachioradialis (forearm peak), favoured with a neutral grip" }],
   Triceps: ["triceps brachii: elbow extension", { LongHead: "long head, also a shoulder extensor, favoured with the shoulder flexed", LateralHead: "lateral head (outer triceps)", MedialHead: "medial head (inner triceps)" }],
-  Forearms: ["forearm muscles: wrist flexion and extension, grip"],
+  Forearms: ["forearm muscles", { Flexors: "wrist flexion and grip", Extensors: "wrist extension" }],
   Quads: ["quadriceps: knee extension", { RectusFemoris: "rectus femoris (middle quad), also a hip flexor, favoured with the hip extended", Outer: "vastus lateralis (outer quad)", Inner: "vastus medialis (inner quad, teardrop)", Deep: "vastus intermedius (deep quad)" }],
   Hamstrings: ["hamstrings: hip extension and knee flexion", { Outer: "biceps femoris (outer hamstring)", Inner: "semitendinosus (inner hamstring)", DeepInner: "semimembranosus (deep inner hamstring)" }],
   Glutes: ["gluteal muscles", { Max: "gluteus maximus: hip extension", Side: "gluteus medius (side glute): hip abduction", Deep: "gluteus minimus (deep glute): hip abduction and internal rotation" }],
