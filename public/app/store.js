@@ -834,6 +834,51 @@ export function weeklyBreakdown(weeks = 8) {
   return buckets;
 }
 
+const BACKUP_COLUMNS = {
+  exercises: ["id", "name", "muscle_group", "region", "secondary", "created_at"],
+  programs: ["id", "title", "position", "created_at"],
+  workouts: ["id", "performed_on", "program_id", "title", "notes", "started_at", "finished_at", "created_at"],
+  program_exercises: ["id", "program_id", "exercise_id", "position", "target_sets", "target_reps", "target_weight_kg", "rest_seconds", "notes", "edited_at", "created_at"],
+  workout_exercises: ["id", "workout_id", "exercise_id", "position", "rest_after_seconds", "notes", "created_at"],
+  sets: ["id", "workout_exercise_id", "position", "reps", "weight_kg", "is_warmup", "rest_seconds", "completed_at", "created_at"]
+};
+
+const BACKUP_PARENTS = {
+  program_exercises: [["program_id", "programs"], ["exercise_id", "exercises"]],
+  workout_exercises: [["workout_id", "workouts"], ["exercise_id", "exercises"]],
+  sets: [["workout_exercise_id", "workout_exercises"]]
+};
+
+const BACKUP_REQUIRED = {
+  exercises: (row) => typeof row.name === "string" && row.name.trim() !== "" && MUSCLE_GROUPS.includes(row.muscle_group),
+  programs: (row) => typeof row.title === "string" && row.title.trim() !== "",
+  workouts: (row) => typeof row.performed_on === "string" && /^\d{4}-\d{2}-\d{2}$/.test(row.performed_on)
+};
+
+export function planImport(payload) {
+  const data = payload && payload.data;
+  if (!data || typeof data !== "object" || !Object.keys(BACKUP_COLUMNS).some((table) => Array.isArray(data[table]))) return null;
+  const adding = {};
+  const present = (table, id) => adding[table].has(id) || Boolean(byId(table, id));
+  for (const [table, columns] of Object.entries(BACKUP_COLUMNS)) {
+    adding[table] = new Map();
+    for (const raw of Array.isArray(data[table]) ? data[table] : []) {
+      if (!raw || typeof raw.id !== "string" || !raw.id || raw.deleted_at || cache[table].has(raw.id) || !Number.isFinite(raw.created_at)) continue;
+      const row = Object.fromEntries(columns.map((column) => [column, raw[column] ?? null]));
+      row.deleted_at = null;
+      if (BACKUP_REQUIRED[table] && !BACKUP_REQUIRED[table](row)) continue;
+      if ((BACKUP_PARENTS[table] || []).some(([key, parent]) => !present(parent, row[key]))) continue;
+      adding[table].set(row.id, row);
+    }
+  }
+  const entries = Object.keys(BACKUP_COLUMNS).flatMap((table) => [...adding[table].values()].map((row) => ({ table, row })));
+  return { entries, counts: Object.fromEntries(Object.keys(BACKUP_COLUMNS).map((table) => [table, adding[table].size])) };
+}
+
+export async function applyImport(plan) {
+  if (plan.entries.length > 0) await commit(plan.entries);
+}
+
 export async function exportData() {
   return { exportedAt: new Date().toISOString(), data: await snapshot() };
 }

@@ -155,8 +155,12 @@ sets and reps at the recipient's own load. Incoming data is validated and capped
 
 ## Backup
 
-Stats → Export backup writes a JSON snapshot of every table from the browser database,
-so it costs nothing on the server and works offline.
+Settings → Export backup writes a JSON snapshot of every table from the browser database,
+so it costs nothing on the server and works offline. Settings → Import backup only adds:
+a row is taken when its id is not already on the device and its parents exist, so a file
+never changes or deletes anything, never brings back what was deleted after it was made,
+and importing it twice is a no-op. Programs come across as they are, empty ones included.
+A preview lists what will be added before anything is written.
 
 ---
 
@@ -198,6 +202,10 @@ npm run deploy
 `GymTracker public` με path `icons` και δική της πολιτική Bypass `GymTracker public`, για να κατεβάζει
 το iOS το εικονίδιο της αρχικής οθόνης. Καμία πολιτική δεν μοιράζεται με τις άλλες εφαρμογές. Ο Worker επαληθεύει και ο ίδιος την υπογραφή του token,
 οπότε χωρίς Access το `/api/sync` απαντάει 403 σε όλους.
+
+**Αντίγραφο:** Ρυθμίσεις → Εξαγωγή / Εισαγωγή αντιγράφου (JSON). Η εισαγωγή μόνο προσθέτει ό,τι
+λείπει: δεν αλλάζει και δεν σβήνει τίποτα, δεν ξαναφέρνει όσα έσβησες και δεύτερη εισαγωγή του ίδιου
+αρχείου δεν κάνει τίποτα. Τα προγράμματα περνούν όπως είναι, και τα άδεια.
 
 **Κοινοποίηση προγραμμάτων:** Επιλογές προγράμματος → Κοινοποίηση. Ο σύνδεσμος περιέχει το
 πρόγραμμα συμπιεσμένο (ασκήσεις, σετ, επαναλήψεις, διαλείμματα, σημειώσεις, χωρίς κιλά) και δεν
