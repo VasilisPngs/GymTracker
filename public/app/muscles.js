@@ -18,11 +18,14 @@ export const MUSCLE_GROUPS = [
 ];
 
 export const MUSCLE_REGIONS = {
-  Chest: ["Upper"],
+  Chest: ["Upper", "Lower"],
   Back: ["Width", "Thickness"],
   Shoulders: ["Front", "Side", "Rear"],
+  Traps: ["Upper", "Middle", "Lower"],
+  Neck: ["Front", "Back", "Side"],
   Biceps: ["Brachialis"],
   Triceps: ["LongHead"],
+  Forearms: ["Flexors", "Extensors"],
   Quads: ["RectusFemoris"],
   Hamstrings: ["Upper", "Lower"],
   Calves: ["Gastrocnemius"],

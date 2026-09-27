@@ -11,15 +11,15 @@ const WINDOW_LIMIT = 12;
 const DEFAULT_PAUSE_MS = 60000;
 
 const MUSCLES = {
-  Chest: ["pectoralis major: shoulder horizontal adduction, flexion, and extension from overhead", { Upper: "clavicular head" }],
+  Chest: ["pectoralis major: shoulder horizontal adduction, flexion, and extension from overhead", { Upper: "clavicular head", Lower: "costal and abdominal fibres" }],
   Back: ["latissimus dorsi, teres major, rhomboids", { Width: "latissimus dorsi and teres major: shoulder extension and adduction", Thickness: "rhomboids and lower lats: scapular retraction with shoulder extension" }],
   LowerBack: ["erector spinae: spinal extension"],
   Shoulders: ["deltoids", { Front: "anterior deltoid: shoulder flexion", Side: "lateral deltoid: shoulder abduction", Rear: "posterior deltoid: horizontal abduction" }],
-  Traps: ["trapezius: scapular elevation and retraction"],
-  Neck: ["neck muscles: flexion, extension and lateral flexion of the neck"],
+  Traps: ["trapezius", { Upper: "scapular elevation", Middle: "scapular retraction", Lower: "scapular depression and upward rotation" }],
+  Neck: ["neck muscles", { Front: "neck flexion", Back: "neck extension", Side: "lateral neck flexion" }],
   Biceps: ["elbow flexors", { Brachialis: "brachialis, favoured with neutral or pronated grip" }],
   Triceps: ["triceps brachii: elbow extension", { LongHead: "long head, also a shoulder extensor, favoured with the shoulder flexed" }],
-  Forearms: ["forearm muscles: wrist flexion and extension, grip"],
+  Forearms: ["forearm muscles", { Flexors: "wrist flexion and grip", Extensors: "wrist extension" }],
   Quads: ["quadriceps: knee extension", { RectusFemoris: "rectus femoris, also a hip flexor, favoured with the hip extended" }],
   Hamstrings: ["hamstrings: hip extension and knee flexion", { Upper: "hip extension with the knees nearly straight", Lower: "knee flexion" }],
   Glutes: ["gluteus maximus: hip extension"],
