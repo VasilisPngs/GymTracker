@@ -41,6 +41,7 @@ directly by the edge (free, no Worker invocation); the Worker only runs for `/ap
 | `sets` | Reps, weight (kg), warm-up flag, rest after the set, completion timestamp, ordering |
 | `programs` | A reusable split: title, ordering |
 | `program_exercises` | Planned exercise in a programme, with target sets, reps, weight and rest |
+| `suggestions` | Muscle suggestions by exercise name (case and accents ignored), with the model that made them |
 | `errors` | What the browser reported went wrong, kept for thirty days |
 | `sync_rev` | Single-row monotonic revision counter driving incremental pulls |
 
@@ -85,7 +86,10 @@ Copy the returned `database_id` into `wrangler.jsonc`, replacing `REPLACE_WITH_D
 ```sh
 npm run db:migrate:remote
 npm run deploy
+npx wrangler secret put GEMINI_API_KEY
 ```
+
+The Gemini key is optional; without it the exercise form simply fills nothing in.
 
 ### Cloudflare Access
 
@@ -115,14 +119,14 @@ Verified against Cloudflare documentation (September 2026):
 
 | Resource | Free limit | This app |
 | --- | --- | --- |
-| Worker requests | 100,000/day | Only `/api/sync`; static assets are free and unmetered |
+| Worker requests | 100,000/day | Only `/api/sync` and `/api/suggest`; static assets are free and unmetered |
 | Worker CPU | 10 ms/request | Sync is I/O bound; all analytics run in the browser |
 | D1 rows read | 5,000,000/day | Incremental pulls return only changed rows |
 | D1 rows written | 100,000/day | One row per logged set |
 | D1 storage | 5 GB account / 500 MB per database | A set row is well under 100 bytes |
 | D1 queries per invocation | 50 | Capped at 47 (1 revision bump + ≤40 upserts + 6 pulls) |
 | D1 bound parameters per query | 100 | Batches chunked to ≤90 |
-| Static asset files | 20,000 | 29 |
+| Static asset files | 20,000 | 30 |
 
 ## Toolchain
 
@@ -144,7 +148,8 @@ npm run db:migrate
 npm run dev
 ```
 
-Local requests bypass the Access check by hostname.
+Local requests bypass the Access check by hostname. Put `GEMINI_API_KEY=...` in `.dev.vars`
+(git-ignored) to try muscle suggestions locally.
 
 ## Sharing programs
 
@@ -155,6 +160,24 @@ since they are personal. The fragment never reaches the server. Opening the link
 preview; importing reuses exercises whose name matches (ignoring case and accents) and takes
 the weight from the recipient's own history, so the next session starts from the trainer's
 sets and reps at the recipient's own load. Incoming data is validated and capped before use.
+
+## Muscle suggestions
+
+While a new exercise is being named, the form fills in the muscle group, area and secondary
+muscles by itself; anything the user picks by hand wins and stops further suggestions. A name
+that matches an existing exercise reuses its muscles without a request. Otherwise the browser
+asks `POST /api/suggest` after a pause in typing, and the Worker answers from the
+`suggestions` table or asks Gemini Flash-Lite once and stores the answer, so a name costs one
+model call ever.
+
+The model is never pinned. The Worker lists the available models, keeps the newest stable
+`gemini-<version>-flash-lite` (previews and variants excluded, versions compared numerically)
+for six hours, and falls back to the `gemini-flash-lite-latest` alias if the list cannot be
+read. The answer is forced into a JSON schema and validated against the same muscle taxonomy
+the app uses (`public/app/muscles.js`), so only real groups, areas and allowed synergists get
+through. A rate limit from Google pauses calls for the delay it asks for, and the Worker also
+caps itself at twelve calls a minute; offline, rate-limited or failing, the form just stays as
+it is.
 
 ## Backup
 
@@ -209,6 +232,10 @@ npm run deploy
 **Αντίγραφο:** Ρυθμίσεις → Εξαγωγή / Εισαγωγή αντιγράφου (JSON). Η εισαγωγή μόνο προσθέτει ό,τι
 λείπει: δεν αλλάζει και δεν σβήνει τίποτα, δεν ξαναφέρνει όσα έσβησες και δεύτερη εισαγωγή του ίδιου
 αρχείου δεν κάνει τίποτα. Τα προγράμματα περνούν όπως είναι, και τα άδεια.
+
+**Αυτόματοι μύες:** όσο γράφεις το όνομα νέας άσκησης, η φόρμα συμπληρώνει μόνη της ομάδα,
+περιοχή και δευτερεύοντες μύες. Ό,τι αλλάξεις με το χέρι μένει. Κάθε όνομα ρωτιέται μία φορά στο
+νεότερο σταθερό Gemini Flash-Lite (επιλέγεται αυτόματα) και η απάντηση κρατιέται στη βάση.
 
 **Κοινοποίηση προγραμμάτων:** Επιλογές προγράμματος → Κοινοποίηση. Ο σύνδεσμος περιέχει το
 πρόγραμμα συμπιεσμένο (ασκήσεις, σετ, επαναλήψεις, διαλείμματα, σημειώσεις, χωρίς κιλά) και δεν
