@@ -34,6 +34,24 @@ export const MUSCLE_REGIONS = {
   Abs: ["Upper", "Lower", "Obliques"]
 };
 
+export const SYNERGISTS = {
+  Chest: ["Back", "Shoulders", "Triceps"],
+  Back: ["LowerBack", "Shoulders", "Traps", "Biceps", "Forearms"],
+  LowerBack: ["Traps", "Forearms", "Quads", "Hamstrings", "Glutes", "Adductors"],
+  Shoulders: ["Chest", "Back", "Traps", "Triceps"],
+  Traps: ["Back", "Shoulders", "Forearms"],
+  Biceps: ["Back", "Forearms"],
+  Triceps: ["Chest", "Shoulders"],
+  Forearms: ["Traps", "Biceps"],
+  Quads: ["LowerBack", "Glutes", "Adductors"],
+  Hamstrings: ["LowerBack", "Glutes", "Adductors", "Calves"],
+  Glutes: ["Quads", "Hamstrings", "Adductors", "Abductors"],
+  Adductors: ["Hamstrings", "Glutes"],
+  Abductors: ["Glutes"],
+  Calves: [],
+  Abs: ["Quads"]
+};
+
 const validRegion = (group, region) => (MUSCLE_REGIONS[group] || []).includes(region);
 
 export function regionOf(exercise) {
@@ -46,7 +64,7 @@ export function secondaryOf(exercise) {
   const targets = [];
   for (const target of exercise.secondary.split(",")) {
     const [group, region] = target.split(".");
-    if (!MUSCLE_GROUPS.includes(group) || seen.has(group) || (region !== undefined && !validRegion(group, region))) continue;
+    if (!(SYNERGISTS[exercise.muscle_group] || []).includes(group) || seen.has(group) || (region !== undefined && !validRegion(group, region))) continue;
     seen.add(group);
     targets.push(target);
   }

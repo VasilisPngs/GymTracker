@@ -2,6 +2,7 @@ import { el, icon, clear, formatDate, formatNumber, plural, confirmSheet, openSh
 import {
   MUSCLE_GROUPS,
   MUSCLE_REGIONS,
+  SYNERGISTS,
   regionOf,
   secondaryOf,
   byId,
@@ -134,7 +135,7 @@ export function muscleEditor(exercise, onChange) {
           onchange: (event) => {
             state.group = event.target.value;
             if (!(MUSCLE_REGIONS[state.group] || []).includes(state.region)) state.region = null;
-            state.secondary.delete(state.group);
+            for (const group of [...state.secondary.keys()]) if (!SYNERGISTS[state.group].includes(group)) state.secondary.delete(group);
             emit();
             paint();
           }
@@ -167,12 +168,14 @@ export function muscleEditor(exercise, onChange) {
         );
       }
     };
+    const synergists = MUSCLE_GROUPS.filter((group) => SYNERGISTS[state.group].includes(group));
+    if (synergists.length === 0) return;
     node.append(
       el("span", { class: "tiny", text: t("alsoWorks") }),
       el(
         "div",
         { class: "chips wrap" },
-        MUSCLE_GROUPS.filter((group) => group !== state.group).map((group) =>
+        synergists.map((group) =>
           toggleChip(muscleGroupName(group), state.secondary.has(group), (chip) => {
             const active = !state.secondary.has(group);
             if (active) state.secondary.set(group, null);
