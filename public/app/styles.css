@@ -878,10 +878,6 @@ textarea {
   font-size: 13px;
 }
 
-.card .empty {
-  border-radius: var(--radius-m);
-}
-
 .stat-grid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
