@@ -35,7 +35,7 @@ directly by the edge (free, no Worker invocation); the Worker only runs for `/ap
 
 | Table | Purpose |
 | --- | --- |
-| `exercises` | Catalog: name, muscle group, optional area within the group (e.g. upper chest, rear delts, triceps long head, gastrocnemius) and secondary muscles, each counted as half a set |
+| `exercises` | Catalog: name, muscle group, optional area within the group (e.g. upper chest, rear delts, triceps long head, lower calf) and secondary muscles, each counted as half a set. Areas are shown only when Settings → Muscle detail is Advanced; they are stored either way |
 | `workouts` | Session: date, title, notes, programme it came from, started/finished timestamps |
 | `workout_exercises` | Exercise inside a session, with ordering and the rest before the next exercise |
 | `sets` | Reps, weight (kg), warm-up flag, rest after the set, completion timestamp, ordering |
@@ -203,7 +203,7 @@ Access. Δεν υπάρχει κώδικας σύνδεσης στην εφαρ�
 εξοπλισμός και οι ημερομηνίες. Στη βάση αποθηκεύονται πάντα οι αγγλικές τιμές, οπότε η
 αλλαγή γλώσσας δεν αγγίζει τα δεδομένα.
 
-**Τι καταγράφει:** ασκήσεις (όνομα, μυϊκή ομάδα, προαιρετική περιοχή και δευτερεύοντες μύες που μετράνε μισό σετ), προγράμματα με στόχους ανά
+**Τι καταγράφει:** ασκήσεις (όνομα, μυϊκή ομάδα, προαιρετική περιοχή που φαίνεται με Ρυθμίσεις → Ανάλυση μυών: Λεπτομερής, και δευτερεύοντες μύες που μετράνε μισό σετ), προγράμματα με στόχους ανά
 άσκηση, προπονήσεις (ημερομηνία, τίτλος, σημειώσεις) και σετ (επαναλήψεις, κιλά, σήμανση
 ζεστάματος). Δείχνει την προηγούμενη επίδοση σε κάθε άσκηση, τα ρεκόρ της, τον εβδομαδιαίο
 όγκο και τα κύρια σετ ανά μυϊκή ομάδα. Στο ιστορικό και στις αναλύσεις μετράνε μόνο τα σετ με τικ από προπονήσεις που

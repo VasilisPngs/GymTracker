@@ -15,6 +15,7 @@ import {
 import { sparkline } from "../chart.js";
 import { navigate } from "../router.js";
 import { t, muscleGroupName, regionName, exerciseMuscleName } from "../i18n.js";
+import { showsAreas } from "../prefs.js";
 
 export function renderExerciseDetail(container, params) {
   const exercise = byId("exercises", params.id);
@@ -145,7 +146,7 @@ export function muscleEditor(exercise, onChange) {
         MUSCLE_GROUPS.map((item) => el("option", { value: item, text: muscleGroupName(item), selected: item === state.group }))
       )
     );
-    if (MUSCLE_REGIONS[state.group]) {
+    if (MUSCLE_REGIONS[state.group] && showsAreas()) {
       node.append(
         el("span", { class: "tiny", text: t("muscleRegion") }),
         regionChips(state.group, state.region, (region) => {
