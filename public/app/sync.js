@@ -4,7 +4,8 @@ const ENDPOINT = "/api/sync";
 const PUSH_BATCH = 100;
 const REQUEST_TIMEOUT = 15000;
 const RETRY_BASE = 4000;
-const RETRY_MAX = 120000;
+const RETRY_MAX = 60000;
+const PULL_INTERVAL = 60000;
 
 export const syncEvents = new EventTarget();
 
@@ -90,9 +91,9 @@ async function cycle() {
   }
 }
 
-export async function requestSync() {
+export async function requestSync(quiet = false) {
   if (running) {
-    rerun = true;
+    if (!quiet) rerun = true;
     return;
   }
   if (!navigator.onLine) {
@@ -101,11 +102,10 @@ export async function requestSync() {
     return;
   }
   running = true;
-  setStatus("syncing");
+  if (!quiet) setStatus("syncing");
   try {
     await cycle();
     failures = 0;
-    syncEvents.dispatchEvent(new CustomEvent("synced"));
     state.lastSyncedAt = Date.now();
     await setMeta("last_synced_at", state.lastSyncedAt);
     await refreshPending();
@@ -152,4 +152,7 @@ export async function startSync() {
   document.addEventListener("visibilitychange", () => {
     if (document.visibilityState === "visible") requestSync();
   });
+  setInterval(() => {
+    if (document.visibilityState === "visible" && !retryTimer && state.status !== "auth") requestSync(true);
+  }, PULL_INTERVAL);
 }
