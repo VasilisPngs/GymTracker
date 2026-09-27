@@ -594,8 +594,8 @@ export async function createExercise(name, muscle) {
     id: uid(),
     name,
     muscle_group: muscle.muscle_group,
-    region: muscle.region || null,
-    secondary: muscle.secondary || null,
+    region: regionOf(muscle),
+    secondary: secondaryOf(muscle).join(",") || null,
     created_at: now(),
     deleted_at: null
   };
