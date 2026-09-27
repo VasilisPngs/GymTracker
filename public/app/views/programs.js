@@ -288,7 +288,7 @@ function openProgramMenu(program) {
           text: t("shareAllPrograms"),
           onclick: () => {
             close();
-            share(programs.filter((row) => programExercises(row.id).length > 0));
+            share(programs);
           }
         })
       : null,

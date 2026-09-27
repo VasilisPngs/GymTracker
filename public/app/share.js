@@ -59,7 +59,7 @@ function sanitize(data) {
         notes: text(item.no, MAX_NOTES) || null
       });
     }
-    if (title && exercises.length > 0) programs.push({ title, exercises });
+    if (title) programs.push({ title, exercises });
   }
   return programs.length > 0 ? programs : null;
 }

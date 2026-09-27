@@ -15,6 +15,9 @@ function plan(item) {
 }
 
 function programCard(program) {
+  if (program.exercises.length === 0) {
+    return el("div", { class: "card" }, [el("h2", { text: program.title }), el("div", { class: "tiny", text: t("programEmpty") })]);
+  }
   return el("div", { class: "card" }, [
     el("h2", { text: program.title }),
     el(
