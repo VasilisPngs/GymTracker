@@ -6,6 +6,7 @@ import { currentRoute, startRouter } from "./router.js";
 import { renderWorkout } from "./views/workout.js";
 import { renderExerciseDetail } from "./views/exercises.js";
 import { renderStats } from "./views/stats.js";
+import { renderShare } from "./views/share.js";
 import { renderSettings } from "./views/settings.js";
 import { t, applyLanguage, i18nEvents } from "./i18n.js";
 import { applyTheme, themeEvents } from "./theme.js";
@@ -17,6 +18,7 @@ const tabs = [...document.querySelectorAll(".tab")];
 const VIEWS = {
   workout: renderWorkout,
   exercise: renderExerciseDetail,
+  share: renderShare,
   stats: renderStats,
   settings: renderSettings
 };
@@ -26,6 +28,7 @@ const TAB_LABELS = { workout: "tabWorkout", stats: "tabStats", settings: "tabSet
 const TAB_FOR_ROUTE = {
   workout: "workout",
   exercise: "workout",
+  share: "workout",
   stats: "stats",
   settings: "settings"
 };

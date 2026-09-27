@@ -115,7 +115,7 @@ Verified against Cloudflare documentation (September 2026):
 | D1 storage | 5 GB account / 500 MB per database | A set row is well under 100 bytes |
 | D1 queries per invocation | 50 | Capped at 47 (1 revision bump + ≤40 upserts + 6 pulls) |
 | D1 bound parameters per query | 100 | Batches chunked to ≤90 |
-| Static asset files | 20,000 | 27 |
+| Static asset files | 20,000 | 29 |
 
 ## Toolchain
 
@@ -138,6 +138,16 @@ npm run dev
 ```
 
 Local requests bypass the Access check by hostname.
+
+## Sharing programs
+
+Program options → Share program (or all programs) builds a link to `/share` whose fragment
+carries the programs, deflate-compressed and base64url-encoded: exercises in order with their
+muscle group, area and secondary muscles, target sets, reps, rest and notes. Weights stay out,
+since they are personal. The fragment never reaches the server. Opening the link shows a
+preview; importing reuses exercises whose name matches (ignoring case and accents) and takes
+the weight from the recipient's own history, so the next session starts from the trainer's
+sets and reps at the recipient's own load. Incoming data is validated and capped before use.
 
 ## Backup
 
@@ -183,6 +193,11 @@ npm run deploy
 `GymTracker public` με path `icons` και δική της πολιτική Bypass `GymTracker public`, για να κατεβάζει
 το iOS το εικονίδιο της αρχικής οθόνης. Καμία πολιτική δεν μοιράζεται με τις άλλες εφαρμογές. Ο Worker επαληθεύει και ο ίδιος την υπογραφή του token,
 οπότε χωρίς Access το `/api/sync` απαντάει 403 σε όλους.
+
+**Κοινοποίηση προγραμμάτων:** Επιλογές προγράμματος → Κοινοποίηση. Ο σύνδεσμος περιέχει το
+πρόγραμμα συμπιεσμένο (ασκήσεις, σετ, επαναλήψεις, διαλείμματα, σημειώσεις, χωρίς κιλά) και δεν
+περνά από τον server. Στην εισαγωγή, ασκήσεις με ίδιο όνομα δεν διπλασιάζονται και τα κιλά
+έρχονται από το δικό σου ιστορικό.
 
 **Στο κινητό:** άνοιξέ το στο Safari και Προσθήκη στην αρχική οθόνη, ώστε να εγκατασταθεί ως
 PWA.

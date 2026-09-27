@@ -504,6 +504,61 @@ function latestTargets(exerciseId) {
   };
 }
 
+const nameKey = (name) => name.trim().normalize("NFD").replace(/\p{M}/gu, "").toLocaleLowerCase().replace(/\s+/g, " ");
+
+export function exerciseByName(name) {
+  const key = nameKey(name);
+  return list("exercises").find((exercise) => nameKey(exercise.name) === key) || null;
+}
+
+export async function importPrograms(shared) {
+  const stamp = now();
+  const entries = [];
+  const created = [];
+  const known = new Map(list("exercises").map((exercise) => [nameKey(exercise.name), exercise]));
+  let position = programsSorted().length;
+  for (const item of shared) {
+    const program = { id: uid(), title: item.title, position: position++, created_at: stamp, deleted_at: null };
+    entries.push({ table: "programs", row: program });
+    created.push(program);
+    item.exercises.forEach((planned, index) => {
+      let exercise = known.get(nameKey(planned.name));
+      if (!exercise) {
+        exercise = {
+          id: uid(),
+          name: planned.name,
+          muscle_group: planned.muscle_group,
+          region: planned.region,
+          secondary: planned.secondary,
+          created_at: stamp,
+          deleted_at: null
+        };
+        known.set(nameKey(planned.name), exercise);
+        entries.push({ table: "exercises", row: exercise });
+      }
+      entries.push({
+        table: "program_exercises",
+        row: {
+          id: uid(),
+          program_id: program.id,
+          exercise_id: exercise.id,
+          position: index,
+          target_sets: planned.target_sets,
+          target_reps: planned.target_reps,
+          target_weight_kg: latestTargets(exercise.id).target_weight_kg,
+          rest_seconds: planned.rest_seconds,
+          notes: planned.notes,
+          edited_at: stamp,
+          created_at: stamp,
+          deleted_at: null
+        }
+      });
+    });
+  }
+  await commit(entries);
+  return created;
+}
+
 export async function addProgramExercise(programId, exerciseId) {
   const siblings = programExercises(programId);
   const row = {
