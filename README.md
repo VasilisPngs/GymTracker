@@ -173,7 +173,9 @@ model call ever.
 The model is never pinned. The Worker lists the available models, keeps the newest stable
 `gemini-<version>-flash-lite` (previews and variants excluded, versions compared numerically)
 for six hours, and falls back to the `gemini-flash-lite-latest` alias if the list cannot be
-read. The answer is forced into a JSON schema and validated against the same muscle taxonomy
+read. The prompt describes every group and area by anatomy and joint action rather than by
+example exercises and asks for a decision by biomechanics and EMG evidence; no exercise has
+a rule of its own. The answer is forced into a JSON schema and validated against the same muscle taxonomy
 the app uses (`public/app/muscles.js`), so only real groups, areas and allowed synergists get
 through. A rate limit from Google pauses calls for the delay it asks for, and the Worker also
 caps itself at twelve calls a minute; offline, rate-limited or failing, the form just stays as

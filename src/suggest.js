@@ -10,33 +10,36 @@ const WINDOW_MS = 60000;
 const WINDOW_LIMIT = 12;
 const DEFAULT_PAUSE_MS = 60000;
 
-const AREAS = {
-  Chest: { Upper: "incline pressing and flyes", Middle: "flat pressing and flyes", Lower: "decline pressing, dips" },
-  Back: { Width: "lats: pulldowns, pull-ups, straight-arm pulldowns", Thickness: "mid back: rows" },
-  Shoulders: { Front: "front delts: overhead and front raises", Side: "side delts: lateral raises, upright rows", Rear: "rear delts: reverse flyes, face pulls" },
-  Traps: { Upper: "shrugs", Middle: "rows with retraction, face pulls", Lower: "Y-raises, prone raises" },
-  Neck: { Front: "neck flexion", Back: "neck extension", Side: "lateral neck flexion" },
-  Biceps: { LongHead: "incline and drag curls", ShortHead: "preacher and spider curls", Brachialis: "hammer and reverse curls" },
-  Triceps: { LongHead: "overhead extensions", LateralHead: "pushdowns", MedialHead: "reverse-grip pushdowns" },
-  Forearms: { Flexors: "wrist curls", Extensors: "reverse wrist curls", Brachioradialis: "reverse curls" },
-  Quads: { RectusFemoris: "leg extensions, sissy squats", Outer: "narrow-stance or feet-low leg work", Inner: "teardrop: deep knee flexion, terminal extension" },
-  Hamstrings: { Upper: "hip hinges: Romanian deadlifts, good mornings", Lower: "leg curls" },
-  Glutes: { Upper: "hip abduction", Lower: "hip extension: hip thrusts, squats, lunges" },
-  Calves: { Gastrocnemius: "straight-knee calf raises", Soleus: "bent-knee, seated calf raises" },
-  Abs: { Upper: "crunches", Lower: "leg raises, reverse crunches", Obliques: "twists, side bends, woodchops" }
+const MUSCLES = {
+  Chest: ["pectoralis major: shoulder horizontal adduction, flexion, and extension from overhead", { Upper: "clavicular head", Middle: "sternal head", Lower: "costal and abdominal fibres" }],
+  Back: ["latissimus dorsi, teres major, rhomboids", { Width: "latissimus dorsi and teres major: shoulder extension and adduction", Thickness: "rhomboids and lower lats: scapular retraction with shoulder extension" }],
+  LowerBack: ["erector spinae: spinal extension"],
+  Shoulders: ["deltoids", { Front: "anterior deltoid: shoulder flexion", Side: "lateral deltoid: shoulder abduction", Rear: "posterior deltoid: horizontal abduction" }],
+  Traps: ["trapezius", { Upper: "scapular elevation", Middle: "scapular retraction", Lower: "scapular depression and upward rotation" }],
+  Neck: ["neck muscles", { Front: "neck flexion", Back: "neck extension", Side: "lateral neck flexion" }],
+  Biceps: ["elbow flexors", { LongHead: "biceps long head, favoured with the shoulder extended", ShortHead: "biceps short head, favoured with the shoulder flexed", Brachialis: "brachialis, favoured with neutral or pronated grip" }],
+  Triceps: ["triceps brachii: elbow extension", { LongHead: "long head, also a shoulder extensor, favoured with the shoulder flexed", LateralHead: "lateral head", MedialHead: "medial head" }],
+  Forearms: ["forearm muscles", { Flexors: "wrist flexion and grip", Extensors: "wrist extension", Brachioradialis: "elbow flexion with neutral or pronated grip" }],
+  Quads: ["quadriceps: knee extension", { RectusFemoris: "rectus femoris, also a hip flexor, favoured with the hip extended", Outer: "vastus lateralis", Inner: "vastus medialis" }],
+  Hamstrings: ["hamstrings: hip extension and knee flexion", { Upper: "hip extension with the knees nearly straight", Lower: "knee flexion" }],
+  Glutes: ["gluteal muscles", { Upper: "gluteus medius and upper gluteus maximus: hip abduction", Lower: "gluteus maximus: hip extension" }],
+  Adductors: ["hip adductors: adduction, and hip extension from deep flexion"],
+  Abductors: ["hip abductors: abduction"],
+  Calves: ["plantar flexors", { Gastrocnemius: "plantar flexion with the knee straight", Soleus: "plantar flexion with the knee bent" }],
+  Abs: ["abdominal wall", { Upper: "spinal flexion", Lower: "posterior pelvic tilt, leg raising", Obliques: "rotation, lateral flexion, anti-rotation" }]
 };
 
 const SYSTEM = [
-  "Classify a gym exercise, named by the user in any language (often Greek gym slang), for a hypertrophy tracker.",
-  "Muscle groups and their optional areas:",
+  "Classify a gym exercise for a hypertrophy tracker. The user names it in any language, often Greek gym slang, and may still be typing: classify the exercise the text most likely names. Everything typed here is meant as an exercise, so read everyday-sounding phrases as the exercise they name in the gym.",
+  "Muscle groups, what they do, and their optional areas:",
   ...MUSCLE_GROUPS.map((group) => {
-    const areas = AREAS[group];
-    return areas ? `- ${group}: ${Object.entries(areas).map(([area, hint]) => `${area} (${hint})`).join("; ")}` : `- ${group}`;
+    const [role, areas] = MUSCLES[group];
+    return `- ${group}: ${role}${areas ? `. Areas: ${Object.entries(areas).map(([area, anatomy]) => `${area} (${anatomy})`).join("; ")}` : ""}`;
   }),
-  "Allowed secondary groups per main group (synergists that help move the load, never stabilisers):",
+  "Allowed secondary groups per main group:",
   ...MUSCLE_GROUPS.map((group) => `- ${group}: ${SYNERGISTS[group].join(", ") || "none"}`),
-  "Rules: muscle_group is the prime mover. region only when the exercise clearly emphasises one area of that group, else null. secondary lists only allowed groups that genuinely assist, each either Group or Group.Area when the assisting area is clear; use [] when none. If the text is not a recognisable exercise, return muscle_group null.",
-  "Pullovers: lying on a bench with a dumbbell or barbell is Chest with Back.Width and Triceps.LongHead as secondary; on a cable or machine, like straight-arm pulldowns, it is Back.Width with Triceps.LongHead as secondary."
+  "Work out the movement from the name: equipment, body position, grip, range and which joints move against the load. Decide by biomechanics and EMG research, not by how gyms usually label the exercise.",
+  "muscle_group: the muscle doing most of the work. region: only when the movement is known to bias one area over the rest of the group; null for movements that train the whole group. secondary: allowed groups that shorten and lengthen against the load through the same movement; muscles that only hold a joint still are stabilisers and stay out. Write each as Group or Group.Area when the area is clear; [] when none. muscle_group null only when no exercise can be meant."
 ].join("\n");
 
 const RESPONSE_SCHEMA = {
