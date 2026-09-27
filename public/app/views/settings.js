@@ -97,21 +97,25 @@ export function renderSettings(container) {
             el("option", { value: code, text: code === "el" ? "Ελληνικά" : "English", selected: code === language() })
           )
         )
-      ),
-      field(
-        t("muscleDetail"),
-        el(
-          "select",
-          {
-            onchange: (event) => {
-              const next = event.target.value;
-              event.target.blur();
-              setDetailLevel(next);
-            }
-          },
-          detailLevels().map((level) =>
-            el("option", { value: level, text: t(`detail${level[0].toUpperCase()}${level.slice(1)}`), selected: level === detailLevel() })
-          )
+      )
+    ])
+  );
+
+  container.append(
+    el("div", { class: "card" }, [
+      el("h2", { text: t("muscleDetail") }),
+      el(
+        "select",
+        {
+          "aria-label": t("muscleDetail"),
+          onchange: (event) => {
+            const next = event.target.value;
+            event.target.blur();
+            setDetailLevel(next);
+          }
+        },
+        detailLevels().map((level) =>
+          el("option", { value: level, text: t(`detail${level[0].toUpperCase()}${level.slice(1)}`), selected: level === detailLevel() })
         )
       )
     ])
