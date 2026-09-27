@@ -1,4 +1,4 @@
-const VERSION = "v119";
+const VERSION = "v120";
 const CACHE = `gymtracker-${VERSION}`;
 
 const SHELL = [
@@ -10,7 +10,6 @@ const SHELL = [
   "/app/sync.js",
   "/app/store.js",
   "/app/muscles.js",
-  "/app/prefs.js",
   "/app/router.js",
   "/app/dom.js",
   "/app/i18n.js",

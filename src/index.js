@@ -27,7 +27,6 @@ const SCHEMA = {
     id: { cast: text, required: true },
     name: { cast: text, required: true },
     muscle_group: { cast: text, required: true },
-    region: { cast: text },
     secondary: { cast: text },
     created_at: { cast: int, required: true },
     deleted_at: { cast: int }
@@ -252,7 +251,7 @@ async function suggest(request, env, ctx) {
   const name = payload && typeof payload.name === "string" ? payload.name.trim().replace(/\s+/g, " ").slice(0, SUGGEST_MAX) : "";
   if (name.length < SUGGEST_MIN) return json({ muscle: null });
   const key = nameKey(name);
-  const cached = await env.DB.prepare("SELECT muscle_group, region, secondary FROM suggestions WHERE key = ?1").bind(key).first();
+  const cached = await env.DB.prepare("SELECT muscle_group, secondary FROM suggestions WHERE key = ?1").bind(key).first();
   if (cached) return json({ muscle: cached.muscle_group ? cached : null });
   if (!env.GEMINI_API_KEY) return json({ muscle: null });
   try {
@@ -260,8 +259,8 @@ async function suggest(request, env, ctx) {
     if (!result) return json({ muscle: null });
     const { muscle } = result;
     ctx.waitUntil(
-      env.DB.prepare("INSERT OR REPLACE INTO suggestions (key, muscle_group, region, secondary, model, created_at) VALUES (?1, ?2, ?3, ?4, ?5, ?6)")
-        .bind(key, muscle && muscle.muscle_group, muscle && muscle.region, muscle && muscle.secondary, result.model, Date.now())
+      env.DB.prepare("INSERT OR REPLACE INTO suggestions (key, muscle_group, secondary, model, created_at) VALUES (?1, ?2, ?3, ?4, ?5)")
+        .bind(key, muscle && muscle.muscle_group, muscle && muscle.secondary, result.model, Date.now())
         .run()
         .catch(() => {})
     );

@@ -12,7 +12,7 @@ const suggestions = new Map();
 
 function suggestMuscle(name) {
   const known = exerciseByName(name);
-  if (known) return Promise.resolve({ muscle_group: known.muscle_group, region: known.region || null, secondary: known.secondary || null });
+  if (known) return Promise.resolve({ muscle_group: known.muscle_group, secondary: known.secondary || null });
   const key = nameKey(name);
   if (!suggestions.has(key)) {
     const request = fetch("/api/suggest", {
@@ -130,7 +130,7 @@ export function openExercisePicker(onPick, title = t("addExercise")) {
 
 function openExerciseCreator(initialName, onCreated) {
   let name = initialName || "";
-  let muscle = { muscle_group: MUSCLE_GROUPS[0], region: null, secondary: null };
+  let muscle = { muscle_group: MUSCLE_GROUPS[0], secondary: null };
   let touched = false;
   let pending = null;
   let timer = 0;

@@ -1,9 +1,7 @@
 import { el, icon, clear, formatDate, formatNumber, plural, confirmSheet, openSheet } from "../dom.js";
 import {
   MUSCLE_GROUPS,
-  MUSCLE_REGIONS,
   SYNERGISTS,
-  regionOf,
   secondaryOf,
   byId,
   exerciseSessions,
@@ -14,8 +12,7 @@ import {
 } from "../store.js";
 import { sparkline } from "../chart.js";
 import { navigate } from "../router.js";
-import { t, muscleGroupName, regionName, exerciseMuscleName } from "../i18n.js";
-import { showsAreas } from "../prefs.js";
+import { t, muscleGroupName, exerciseMuscleName } from "../i18n.js";
 
 export function renderExerciseDetail(container, params) {
   const exercise = byId("exercises", params.id);
@@ -97,25 +94,8 @@ function toggleChip(label, pressed, onToggle) {
   });
 }
 
-function regionChips(group, selected, onSelect) {
-  const row = el(
-    "div",
-    { class: "chips wrap" },
-    MUSCLE_REGIONS[group].map((region) =>
-      toggleChip(regionName(group, region), selected === region, (chip) => {
-        const next = selected === region ? null : region;
-        selected = next;
-        for (const item of row.children) item.setAttribute("aria-pressed", item === chip && next ? "true" : "false");
-        onSelect(next);
-      })
-    )
-  );
-  return row;
-}
-
 const editorState = (exercise) => ({
   group: exercise.muscle_group,
-  region: regionOf(exercise),
   secondary: new Set(secondaryOf(exercise))
 });
 
@@ -125,7 +105,6 @@ export function muscleEditor(exercise, onChange) {
   const emit = () =>
     onChange({
       muscle_group: state.group,
-      region: state.region,
       secondary: MUSCLE_GROUPS.filter((group) => state.secondary.has(group)).join(",") || null
     });
   const paint = () => {
@@ -137,7 +116,6 @@ export function muscleEditor(exercise, onChange) {
           "aria-label": t("muscleGroup"),
           onchange: (event) => {
             state.group = event.target.value;
-            if (!(MUSCLE_REGIONS[state.group] || []).includes(state.region)) state.region = null;
             for (const group of [...state.secondary]) if (!SYNERGISTS[state.group].includes(group)) state.secondary.delete(group);
             emit();
             paint();
@@ -146,15 +124,6 @@ export function muscleEditor(exercise, onChange) {
         MUSCLE_GROUPS.map((item) => el("option", { value: item, text: muscleGroupName(item), selected: item === state.group }))
       )
     );
-    if (MUSCLE_REGIONS[state.group] && showsAreas()) {
-      node.append(
-        el("span", { class: "tiny", text: t("muscleRegion") }),
-        regionChips(state.group, state.region, (region) => {
-          state.region = region;
-          emit();
-        })
-      );
-    }
     const synergists = MUSCLE_GROUPS.filter((group) => SYNERGISTS[state.group].includes(group));
     if (synergists.length === 0) return;
     node.append(

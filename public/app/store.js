@@ -1,8 +1,8 @@
 import { TABLES, readAll, writeRows, snapshot } from "./db.js";
 import { scheduleSync, syncEvents } from "./sync.js";
-import { MUSCLE_GROUPS, MUSCLE_REGIONS, regionOf, secondaryOf, nameKey } from "./muscles.js";
+import { MUSCLE_GROUPS, secondaryOf, nameKey } from "./muscles.js";
 
-export { MUSCLE_GROUPS, MUSCLE_REGIONS, SYNERGISTS, regionOf, secondaryOf } from "./muscles.js";
+export { MUSCLE_GROUPS, SYNERGISTS, secondaryOf } from "./muscles.js";
 
 export const storeEvents = new EventTarget();
 
@@ -446,7 +446,6 @@ export async function importPrograms(shared) {
           id: uid(),
           name: planned.name,
           muscle_group: planned.muscle_group,
-          region: planned.region,
           secondary: planned.secondary,
           created_at: stamp,
           deleted_at: null
@@ -594,7 +593,6 @@ export async function createExercise(name, muscle) {
     id: uid(),
     name,
     muscle_group: muscle.muscle_group,
-    region: regionOf(muscle),
     secondary: secondaryOf(muscle).join(",") || null,
     created_at: now(),
     deleted_at: null
@@ -709,12 +707,6 @@ function startOfWeek(date) {
   return copy;
 }
 
-function credit(week, group, region, amount) {
-  week.byMuscle[group] += amount;
-  const regions = week.byRegion[group];
-  if (regions) regions[region || ""] = (regions[region || ""] || 0) + amount;
-}
-
 export function weeklyBreakdown(weeks = 8) {
   const buckets = [];
   const base = startOfWeek(new Date());
@@ -730,8 +722,7 @@ export function weeklyBreakdown(weeks = 8) {
       volume: 0,
       sets: 0,
       workouts: 0,
-      byMuscle: Object.fromEntries(MUSCLE_GROUPS.map((group) => [group, 0])),
-      byRegion: Object.fromEntries(Object.keys(MUSCLE_REGIONS).map((group) => [group, {}]))
+      byMuscle: Object.fromEntries(MUSCLE_GROUPS.map((group) => [group, 0]))
     });
   }
   const linksByWorkout = index().linksByWorkout;
@@ -750,8 +741,8 @@ export function weeklyBreakdown(weeks = 8) {
       week.volume += summary.volume;
       week.sets += sets.length;
       if (exercise && week.byMuscle[exercise.muscle_group] !== undefined) {
-        credit(week, exercise.muscle_group, regionOf(exercise), sets.length);
-        for (const group of secondaryOf(exercise)) credit(week, group, null, sets.length / 2);
+        week.byMuscle[exercise.muscle_group] += sets.length;
+        for (const group of secondaryOf(exercise)) week.byMuscle[group] += sets.length / 2;
       }
     }
     if (counted) week.workouts += 1;
@@ -760,7 +751,7 @@ export function weeklyBreakdown(weeks = 8) {
 }
 
 const BACKUP_COLUMNS = {
-  exercises: ["id", "name", "muscle_group", "region", "secondary", "created_at"],
+  exercises: ["id", "name", "muscle_group", "secondary", "created_at"],
   programs: ["id", "title", "position", "created_at"],
   workouts: ["id", "performed_on", "program_id", "title", "notes", "started_at", "finished_at", "created_at"],
   program_exercises: ["id", "program_id", "exercise_id", "position", "target_sets", "target_reps", "target_weight_kg", "rest_seconds", "notes", "edited_at", "created_at"],

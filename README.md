@@ -35,7 +35,7 @@ directly by the edge (free, no Worker invocation); the Worker only runs for `/ap
 
 | Table | Purpose |
 | --- | --- |
-| `exercises` | Catalog: name, muscle group, optional area within the group (e.g. upper chest, rear delts, triceps long head, lower calf) and secondary muscles, each counted as half a set. Areas are shown only when Settings → Muscle detail is Advanced; they are stored either way |
+| `exercises` | Catalog: name, muscle group and secondary muscles, each counted as half a set |
 | `workouts` | Session: date, title, notes, programme it came from, started/finished timestamps |
 | `workout_exercises` | Exercise inside a session, with ordering and the rest before the next exercise |
 | `sets` | Reps, weight (kg), warm-up flag, rest after the set, completion timestamp, ordering |
@@ -155,7 +155,7 @@ Local requests bypass the Access check by hostname. Put `GEMINI_API_KEY=...` in 
 
 Program options → Share program (or all programs) builds a link to `/share` whose fragment
 carries the programs, deflate-compressed and base64url-encoded: exercises in order with their
-muscle group, area and secondary muscles, target sets, reps, rest and notes. Weights stay out,
+muscle group and secondary muscles, target sets, reps, rest and notes. Weights stay out,
 since they are personal. The fragment never reaches the server. Opening the link shows a
 preview; importing reuses exercises whose name matches (ignoring case and accents) and takes
 the weight from the recipient's own history, so the next session starts from the trainer's
@@ -163,7 +163,7 @@ sets and reps at the recipient's own load. Incoming data is validated and capped
 
 ## Muscle suggestions
 
-While a new exercise is being named, the form fills in the muscle group, area and secondary
+While a new exercise is being named, the form fills in the muscle group and secondary
 muscles by itself; anything the user picks by hand wins and stops further suggestions. A name
 that matches an existing exercise reuses its muscles without a request. Otherwise the browser
 asks `POST /api/suggest` after a pause in typing, and the Worker answers from the
@@ -173,10 +173,10 @@ model call ever.
 The model is never pinned. The Worker lists the available models, keeps the newest stable
 `gemini-<version>-flash-lite` (previews and variants excluded, versions compared numerically)
 for six hours, and falls back to the `gemini-flash-lite-latest` alias if the list cannot be
-read. The prompt describes every group and area by anatomy and joint action rather than by
+read. The prompt describes every group by anatomy and joint action rather than by
 example exercises and asks for a decision by biomechanics and EMG evidence; no exercise has
 a rule of its own. The answer is forced into a JSON schema and validated against the same muscle taxonomy
-the app uses (`public/app/muscles.js`), so only real groups, areas and allowed synergists get
+the app uses (`public/app/muscles.js`), so only real groups and allowed synergists get
 through. A rate limit from Google pauses calls for the delay it asks for, and the Worker also
 caps itself at twelve calls a minute; offline, rate-limited or failing, the form just stays as
 it is.
@@ -203,7 +203,7 @@ Access. Δεν υπάρχει κώδικας σύνδεσης στην εφαρ�
 εξοπλισμός και οι ημερομηνίες. Στη βάση αποθηκεύονται πάντα οι αγγλικές τιμές, οπότε η
 αλλαγή γλώσσας δεν αγγίζει τα δεδομένα.
 
-**Τι καταγράφει:** ασκήσεις (όνομα, μυϊκή ομάδα, προαιρετική περιοχή που φαίνεται με Ρυθμίσεις → Ανάλυση μυών: Λεπτομερής, και δευτερεύοντες μύες που μετράνε μισό σετ), προγράμματα με στόχους ανά
+**Τι καταγράφει:** ασκήσεις (όνομα, μυϊκή ομάδα και δευτερεύοντες μύες που μετράνε μισό σετ), προγράμματα με στόχους ανά
 άσκηση, προπονήσεις (ημερομηνία, τίτλος, σημειώσεις) και σετ (επαναλήψεις, κιλά, σήμανση
 ζεστάματος). Δείχνει την προηγούμενη επίδοση σε κάθε άσκηση, τα ρεκόρ της, τον εβδομαδιαίο
 όγκο και τα κύρια σετ ανά μυϊκή ομάδα. Στο ιστορικό και στις αναλύσεις μετράνε μόνο τα σετ με τικ από προπονήσεις που
@@ -235,8 +235,8 @@ npm run deploy
 λείπει: δεν αλλάζει και δεν σβήνει τίποτα, δεν ξαναφέρνει όσα έσβησες και δεύτερη εισαγωγή του ίδιου
 αρχείου δεν κάνει τίποτα. Τα προγράμματα περνούν όπως είναι, και τα άδεια.
 
-**Αυτόματοι μύες:** όσο γράφεις το όνομα νέας άσκησης, η φόρμα συμπληρώνει μόνη της ομάδα,
-περιοχή και δευτερεύοντες μύες. Ό,τι αλλάξεις με το χέρι μένει. Κάθε όνομα ρωτιέται μία φορά στο
+**Αυτόματοι μύες:** όσο γράφεις το όνομα νέας άσκησης, η φόρμα συμπληρώνει μόνη της ομάδα
+και δευτερεύοντες μύες. Ό,τι αλλάξεις με το χέρι μένει. Κάθε όνομα ρωτιέται μία φορά στο
 νεότερο σταθερό Gemini Flash-Lite (επιλέγεται αυτόματα) και η απάντηση κρατιέται στη βάση.
 
 **Κοινοποίηση προγραμμάτων:** Επιλογές προγράμματος → Κοινοποίηση. Ο σύνδεσμος περιέχει το

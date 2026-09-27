@@ -2,7 +2,6 @@ import { el, toast, plural, confirmSheet } from "../dom.js";
 import { exportData, planImport, applyImport } from "../store.js";
 import { t, language, languages, setLanguage } from "../i18n.js";
 import { themeMode, themeModes, setTheme } from "../theme.js";
-import { detailLevel, detailLevels, setDetailLevel } from "../prefs.js";
 
 function field(label, control) {
   return el("label", { class: "field" }, [el("span", { class: "tiny", text: label }), control]);
@@ -96,26 +95,6 @@ export function renderSettings(container) {
           languages().map((code) =>
             el("option", { value: code, text: code === "el" ? "Ελληνικά" : "English", selected: code === language() })
           )
-        )
-      )
-    ])
-  );
-
-  container.append(
-    el("div", { class: "card" }, [
-      el("h2", { text: t("muscleDetail") }),
-      el(
-        "select",
-        {
-          "aria-label": t("muscleDetail"),
-          onchange: (event) => {
-            const next = event.target.value;
-            event.target.blur();
-            setDetailLevel(next);
-          }
-        },
-        detailLevels().map((level) =>
-          el("option", { value: level, text: t(`detail${level[0].toUpperCase()}${level.slice(1)}`), selected: level === detailLevel() })
         )
       )
     ])

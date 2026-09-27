@@ -1,4 +1,4 @@
-import { MUSCLE_GROUPS, SYNERGISTS, regionOf, secondaryOf } from "../public/app/muscles.js";
+import { MUSCLE_GROUPS, SYNERGISTS, secondaryOf } from "../public/app/muscles.js";
 
 const API = "https://generativelanguage.googleapis.com/v1beta";
 const FALLBACK_MODEL = "gemini-flash-lite-latest";
@@ -11,45 +11,41 @@ const WINDOW_LIMIT = 12;
 const DEFAULT_PAUSE_MS = 60000;
 
 const MUSCLES = {
-  Chest: ["pectoralis major: shoulder horizontal adduction, flexion, and extension from overhead", { Upper: "clavicular head", Middle: "sternal head", Lower: "costal and abdominal fibres" }],
-  Back: ["latissimus dorsi, teres major, rhomboids", { UpperLats: "upper latissimus dorsi and teres major: shoulder adduction with the arms wide", LowerLats: "lower latissimus dorsi: shoulder extension with the elbows close to the body", Rhomboids: "rhomboids: scapular retraction" }],
-  LowerBack: ["erector spinae: spinal extension"],
-  Shoulders: ["deltoids", { Front: "anterior deltoid: shoulder flexion", Side: "lateral deltoid: shoulder abduction", Rear: "posterior deltoid: horizontal abduction" }],
-  Traps: ["trapezius", { Upper: "scapular elevation", Middle: "scapular retraction", Lower: "scapular depression and upward rotation" }],
-  Neck: ["neck muscles", { Front: "neck flexion", Back: "neck extension", Side: "lateral neck flexion" }],
-  Biceps: ["elbow flexors", { LongHead: "biceps long head (outer biceps), favoured with the shoulder extended", ShortHead: "biceps short head (inner biceps), favoured with the shoulder flexed", Brachialis: "brachialis (underneath the biceps), favoured with a pronated grip", Brachioradialis: "brachioradialis (forearm peak), favoured with a neutral grip" }],
-  Triceps: ["triceps brachii: elbow extension", { LongHead: "long head, also a shoulder extensor, favoured with the shoulder flexed", LateralHead: "lateral head (outer triceps)", MedialHead: "medial head (inner triceps)" }],
-  Forearms: ["forearm muscles", { Flexors: "wrist flexion and grip", Extensors: "wrist extension" }],
-  Quads: ["quadriceps: knee extension", { RectusFemoris: "rectus femoris (middle quad), also a hip flexor, favoured with the hip extended", Outer: "vastus lateralis (outer quad)", Inner: "vastus medialis (inner quad, teardrop)", Deep: "vastus intermedius (deep quad)" }],
-  Hamstrings: ["hamstrings: hip extension and knee flexion", { Outer: "biceps femoris (outer hamstring)", Inner: "semitendinosus (inner hamstring)", DeepInner: "semimembranosus (deep inner hamstring)" }],
-  Glutes: ["gluteal muscles", { Max: "gluteus maximus: hip extension", Side: "gluteus medius (side glute): hip abduction", Deep: "gluteus minimus (deep glute): hip abduction and internal rotation" }],
-  Adductors: ["hip adductors: adduction, and hip extension from deep flexion"],
-  Abductors: ["hip abductors, gluteus medius and minimus: abduction"],
-  Calves: ["plantar flexors", { Gastrocnemius: "gastrocnemius (calf): plantar flexion with the knee straight", Soleus: "soleus (lower calf): plantar flexion with the knee bent" }],
-  Abs: ["abdominal wall", { Upper: "upper rectus abdominis: spinal flexion", Lower: "lower rectus abdominis: posterior pelvic tilt, leg raising", Obliques: "rotation, lateral flexion, anti-rotation" }]
+  Chest: "pectoralis major: shoulder horizontal adduction, flexion, and extension from overhead",
+  Back: "latissimus dorsi, teres major, rhomboids: shoulder extension and adduction, scapular retraction",
+  LowerBack: "erector spinae: spinal extension",
+  Shoulders: "deltoids: shoulder flexion, abduction and horizontal abduction",
+  Traps: "trapezius: scapular elevation, retraction and depression",
+  Neck: "neck muscles: flexion, extension and lateral flexion of the neck",
+  Biceps: "elbow flexors: biceps, brachialis, brachioradialis",
+  Triceps: "triceps brachii: elbow extension",
+  Forearms: "forearm muscles: wrist flexion and extension, grip",
+  Quads: "quadriceps: knee extension",
+  Hamstrings: "hamstrings: hip extension and knee flexion",
+  Glutes: "gluteus maximus: hip extension",
+  Adductors: "hip adductors: adduction, and hip extension from deep flexion",
+  Abductors: "hip abductors, gluteus medius and minimus: abduction",
+  Calves: "plantar flexors: gastrocnemius and soleus",
+  Abs: "abdominal wall: spinal flexion, rotation and anti-rotation"
 };
 
 const SYSTEM = [
   "Classify a gym exercise for a hypertrophy tracker. The user names it in any language, often Greek gym slang, and may still be typing: classify the exercise the text most likely names. Everything typed here is meant as an exercise, so read everyday-sounding phrases as the exercise they name in the gym.",
-  "Muscle groups, what they do, and their optional areas:",
-  ...MUSCLE_GROUPS.map((group) => {
-    const [role, areas] = MUSCLES[group];
-    return `- ${group}: ${role}${areas ? `. Areas: ${Object.entries(areas).map(([area, anatomy]) => `${area} (${anatomy})`).join("; ")}` : ""}`;
-  }),
+  "Muscle groups and what they do:",
+  ...MUSCLE_GROUPS.map((group) => `- ${group}: ${MUSCLES[group]}`),
   "Allowed secondary groups per main group:",
   ...MUSCLE_GROUPS.map((group) => `- ${group}: ${SYNERGISTS[group].join(", ") || "none"}`),
   "Work out the movement from the name: equipment, body position, grip, range and which joints move against the load. Decide by biomechanics and EMG research, not by how gyms usually label the exercise.",
-  "muscle_group: the muscle doing most of the work. region: only when the movement is known to bias one area over the rest of the group; null for movements that train the whole group. secondary: allowed groups that shorten and lengthen against the load through the same movement; muscles that only hold a joint still are stabilisers and stay out. Write each as a group name; [] when none. muscle_group null only when no exercise can be meant."
+  "muscle_group: the muscle doing most of the work. secondary: allowed groups that shorten and lengthen against the load through the same movement; muscles that only hold a joint still are stabilisers and stay out. Write each as a group name; [] when none. muscle_group null only when no exercise can be meant."
 ].join("\n");
 
 const RESPONSE_SCHEMA = {
   type: "OBJECT",
   properties: {
     muscle_group: { type: "STRING", enum: MUSCLE_GROUPS, nullable: true },
-    region: { type: "STRING", nullable: true },
     secondary: { type: "ARRAY", items: { type: "STRING" } }
   },
-  required: ["muscle_group", "region", "secondary"]
+  required: ["muscle_group", "secondary"]
 };
 
 let model = null;
@@ -129,10 +125,9 @@ function tidy(raw) {
   if (!raw || !MUSCLE_GROUPS.includes(raw.muscle_group)) return null;
   const exercise = {
     muscle_group: raw.muscle_group,
-    region: raw.region,
     secondary: Array.isArray(raw.secondary) ? raw.secondary.filter((item) => typeof item === "string").join(",") : null
   };
-  return { muscle_group: exercise.muscle_group, region: regionOf(exercise), secondary: secondaryOf(exercise).join(",") || null };
+  return { muscle_group: exercise.muscle_group, secondary: secondaryOf(exercise).join(",") || null };
 }
 
 export async function classify(key, name) {

@@ -1,5 +1,3 @@
-import { showsAreas } from "./prefs.js";
-
 const STORAGE_KEY = "gymtracker.lang";
 const LANGUAGES = ["en", "el"];
 
@@ -125,9 +123,7 @@ const STRINGS = {
   workingSetsLabel: ["Working sets", "Κύρια σετ"],
   setsPerMuscle: ["Sets per muscle", "Σετ ανά μυϊκή ομάδα"],
   muscleGroup: ["Muscle group", "Μυϊκή ομάδα"],
-  muscleRegion: ["Area (optional)", "Περιοχή (προαιρετικό)"],
   alsoWorks: ["Also works (optional, counts as half a set)", "Δουλεύει και (προαιρετικό, μετράει μισό σετ)"],
-  generalRegion: ["General", "Γενικά"],
   progressPerExercise: ["Progress per exercise", "Πρόοδος ανά άσκηση"],
   lastWeekWas: ["Last week: {sessions} · {sets}", "Προηγούμενη εβδομάδα: {sessions} · {sets}"],
   thisWeek: ["This week (previous)", "Αυτή (προηγούμενη)"],
@@ -137,9 +133,6 @@ const STRINGS = {
   backup: ["Backup", "Αντίγραφο"],
   language: ["Language", "Γλώσσα"],
   theme: ["Theme", "Θέμα"],
-  muscleDetail: ["Muscle detail", "Ανάλυση μυών"],
-  detailBasic: ["Basic: muscle groups", "Βασική: μυϊκές ομάδες"],
-  detailAdvanced: ["Advanced: areas within each muscle", "Λεπτομερής: περιοχές κάθε μυός"],
   themeSystem: ["System", "Σύστημα"],
   themeLight: ["Light", "Φωτεινό"],
   themeDark: ["Dark", "Σκούρο"],
@@ -192,48 +185,6 @@ const MUSCLE_GROUPS = {
 };
 
 const MUSCLE_NAMES_EN = { LowerBack: "Lower back" };
-
-const MUSCLE_PARTS = {
-  "Chest.Upper": [["Upper", "Άνω"], ["Upper chest", "Άνω στήθος"]],
-  "Chest.Middle": [["Middle", "Μέσο"], ["Middle chest", "Μέσο στήθος"]],
-  "Chest.Lower": [["Lower", "Κάτω"], ["Lower chest", "Κάτω στήθος"]],
-  "Back.UpperLats": [["Upper lats", "Άνω πλατύς"], ["Upper lats", "Άνω πλατύς"]],
-  "Back.LowerLats": [["Lower lats", "Κάτω πλατύς"], ["Lower lats", "Κάτω πλατύς"]],
-  "Back.Rhomboids": [["Rhomboids", "Ρομβοειδείς"], ["Rhomboids", "Ρομβοειδείς"]],
-  "Shoulders.Front": [["Front", "Εμπρός"], ["Front delts", "Εμπρός ώμοι"]],
-  "Shoulders.Side": [["Side", "Πλάγιοι"], ["Side delts", "Πλάγιοι ώμοι"]],
-  "Shoulders.Rear": [["Rear", "Πίσω"], ["Rear delts", "Πίσω ώμοι"]],
-  "Traps.Upper": [["Upper", "Άνω"], ["Upper traps", "Άνω τραπεζοειδείς"]],
-  "Traps.Middle": [["Middle", "Μέσοι"], ["Middle traps", "Μέσοι τραπεζοειδείς"]],
-  "Traps.Lower": [["Lower", "Κάτω"], ["Lower traps", "Κάτω τραπεζοειδείς"]],
-  "Neck.Front": [["Front", "Μπροστά"], ["Front of neck", "Αυχένας μπροστά"]],
-  "Neck.Back": [["Back", "Πίσω"], ["Back of neck", "Αυχένας πίσω"]],
-  "Neck.Side": [["Side", "Πλάγια"], ["Side of neck", "Αυχένας πλάγια"]],
-  "Biceps.LongHead": [["Outer", "Εξωτερικός"], ["Outer biceps", "Εξωτερικός δικέφαλος"]],
-  "Biceps.ShortHead": [["Inner", "Εσωτερικός"], ["Inner biceps", "Εσωτερικός δικέφαλος"]],
-  "Biceps.Brachialis": [["Underneath", "Βραχιόνιος"], ["Underneath biceps", "Βραχιόνιος"]],
-  "Biceps.Brachioradialis": [["Forearm peak", "Βραχιονοκερκιδικός"], ["Forearm peak", "Βραχιονοκερκιδικός"]],
-  "Triceps.LongHead": [["Long head", "Μακριά κεφαλή"], ["Triceps long head", "Μακριά κεφαλή τρικεφάλου"]],
-  "Triceps.LateralHead": [["Outer", "Εξωτερικός"], ["Outer triceps", "Εξωτερικός τρικέφαλος"]],
-  "Triceps.MedialHead": [["Inner", "Εσωτερικός"], ["Inner triceps", "Εσωτερικός τρικέφαλος"]],
-  "Forearms.Flexors": [["Flexors", "Καμπτήρες"], ["Forearm flexors", "Καμπτήρες πήχη"]],
-  "Forearms.Extensors": [["Extensors", "Εκτείνοντες"], ["Forearm extensors", "Εκτείνοντες πήχη"]],
-  "Quads.RectusFemoris": [["Middle", "Ορθός μηριαίος"], ["Middle quad", "Ορθός μηριαίος"]],
-  "Quads.Outer": [["Outer", "Εξωτερικό"], ["Outer quad", "Εξωτερικό τετρακέφαλο"]],
-  "Quads.Inner": [["Teardrop", "Σταγόνα"], ["Inner quad (teardrop)", "Σταγόνα (εσωτερικό τετρακέφαλο)"]],
-  "Quads.Deep": [["Deep", "Βαθύ"], ["Deep quad", "Βαθύ τετρακέφαλο"]],
-  "Hamstrings.Outer": [["Outer", "Εξωτερικά"], ["Outer hamstring", "Εξωτερικά δικέφαλα μηριαία"]],
-  "Hamstrings.Inner": [["Inner", "Εσωτερικά"], ["Inner hamstring", "Εσωτερικά δικέφαλα μηριαία"]],
-  "Hamstrings.DeepInner": [["Deep inner", "Βαθιά εσωτερικά"], ["Deep inner hamstring", "Βαθιά εσωτερικά δικέφαλα μηριαία"]],
-  "Glutes.Max": [["Glute max", "Μεγάλος"], ["Glute max", "Μεγάλος γλουτιαίος"]],
-  "Glutes.Side": [["Side", "Πλάγιος"], ["Side glute", "Πλάγιος γλουτός"]],
-  "Glutes.Deep": [["Deep", "Βαθύς"], ["Deep glute", "Βαθύς γλουτός"]],
-  "Calves.Gastrocnemius": [["Calf", "Γαστροκνήμιος"], ["Calf", "Γαστροκνήμιος"]],
-  "Calves.Soleus": [["Lower calf", "Κάτω γάμπα"], ["Lower calf", "Κάτω γάμπα"]],
-  "Abs.Upper": [["Upper", "Άνω"], ["Upper abs", "Άνω κοιλιακοί"]],
-  "Abs.Lower": [["Lower", "Κάτω"], ["Lower abs", "Κάτω κοιλιακοί"]],
-  "Abs.Obliques": [["Obliques", "Πλάγιοι"], ["Obliques", "Πλάγιοι κοιλιακοί"]]
-};
 
 export const i18nEvents = new EventTarget();
 
@@ -298,9 +249,4 @@ export function relativeDay(iso) {
 
 export const muscleGroupName = (value) => (current === "el" ? translateFrom(MUSCLE_GROUPS, value) : MUSCLE_NAMES_EN[value] || value);
 
-export const regionName = (group, region) => (MUSCLE_PARTS[`${group}.${region}`] || [[region, region]])[0][index];
-
-export const exerciseMuscleName = (exercise) => {
-  const part = showsAreas() && MUSCLE_PARTS[`${exercise.muscle_group}.${exercise.region}`];
-  return part ? part[1][index] : muscleGroupName(exercise.muscle_group);
-};
+export const exerciseMuscleName = (exercise) => muscleGroupName(exercise.muscle_group);

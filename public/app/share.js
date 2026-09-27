@@ -1,4 +1,4 @@
-import { MUSCLE_GROUPS, MUSCLE_REGIONS, byId, programExercises, secondaryOf } from "./store.js";
+import { MUSCLE_GROUPS, byId, programExercises, secondaryOf } from "./store.js";
 
 const VERSION = 1;
 const MAX_PROGRAMS = 20;
@@ -19,7 +19,6 @@ function compact(program) {
   for (const item of programExercises(program.id)) {
     const exercise = byId("exercises", item.exercise_id);
     const entry = { n: exercise.name, g: exercise.muscle_group };
-    if (exercise.region) entry.r = exercise.region;
     const secondary = secondaryOf(exercise).join(",");
     if (secondary) entry.s = secondary;
     if (item.target_sets) entry.ts = item.target_sets;
@@ -47,12 +46,10 @@ function sanitize(data) {
       const name = text(item && item.n, MAX_NAME);
       const group = item && item.g;
       if (!name || !MUSCLE_GROUPS.includes(group)) continue;
-      const region = (MUSCLE_REGIONS[group] || []).includes(item.r) ? item.r : null;
       const secondary = secondaryOf({ muscle_group: group, secondary: text(item.s, 400) }).join(",") || null;
       exercises.push({
         name,
         muscle_group: group,
-        region,
         secondary,
         target_sets: count(item.ts, 20),
         target_reps: count(item.tr, 100),
