@@ -1,5 +1,5 @@
-import { el, icon, plural, stepper, openSheet, confirmSheet, moveRow, toast } from "../dom.js";
-import { t, exerciseMuscleName, relativeDay } from "../i18n.js";
+import { el, icon, stepper, openSheet, confirmSheet, moveRow, toast } from "../dom.js";
+import { t, exerciseMuscleName, relativeDay, tn } from "../i18n.js";
 import {
   byId,
   storeEvents,
@@ -230,7 +230,7 @@ export function renderPrograms(container, repaint) {
       ]),
       el("div", {
         class: "tiny",
-        text: [plural(totals.exercises, "exercise"), plural(totals.sets, "set")].join(" · ")
+        text: [tn(totals.exercises, "exercise"), tn(totals.sets, "set")].join(" · ")
       }),
       el("button", {
         class: "btn primary block",

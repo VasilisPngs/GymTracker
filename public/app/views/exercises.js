@@ -1,4 +1,4 @@
-import { el, icon, clear, formatDate, formatNumber, plural, confirmSheet, openSheet } from "../dom.js";
+import { el, icon, clear, formatDate, formatNumber, confirmSheet, openSheet } from "../dom.js";
 import {
   MUSCLE_GROUPS,
   SYNERGISTS,
@@ -12,7 +12,7 @@ import {
 } from "../store.js";
 import { sparkline } from "../chart.js";
 import { navigate } from "../router.js";
-import { t, muscleGroupName, exerciseMuscleName } from "../i18n.js";
+import { t, muscleGroupName, exerciseMuscleName, tn } from "../i18n.js";
 
 export function renderExerciseDetail(container, params) {
   const exercise = byId("exercises", params.id);
@@ -58,7 +58,7 @@ export function renderExerciseDetail(container, params) {
     const chart = sparkline(sessions.map((session) => (session.best ? session.best.weight_kg : 0)));
     container.append(
       el("div", { class: "card" }, [
-        el("div", { class: "row between" }, [el("h2", { text: t("topSet") }), el("span", { class: "tiny", text: plural(sessions.length, "session") })]),
+        el("div", { class: "row between" }, [el("h2", { text: t("topSet") }), el("span", { class: "tiny", text: tn(sessions.length, "session") })]),
         chart
       ])
     );

@@ -1,6 +1,6 @@
 import { el, icon, clear, openSheet, searchField, toast } from "../dom.js";
 import { t, muscleGroupName, exerciseMuscleName } from "../i18n.js";
-import { MUSCLE_GROUPS, exercisesByRecent, createExercise } from "../store.js";
+import { MUSCLE_GROUPS, exercisesByRecent, createExercise, nameKey } from "../store.js";
 import { openExerciseMenu, muscleEditor } from "./exercises.js";
 
 export function openExercisePicker(onPick, title = t("addExercise")) {
@@ -10,13 +10,11 @@ export function openExercisePicker(onPick, title = t("addExercise")) {
 
   const paint = () => {
     clear(listNode);
-    const needle = query.trim().toLowerCase();
-    const matches = exercisesByRecent().filter((exercise) => {
-      const matchesGroup = !group || exercise.muscle_group === group;
-      const matchesQuery = !needle || exercise.name.toLowerCase().includes(needle);
-      return matchesGroup && matchesQuery;
-    });
-    if (needle && !matches.some((exercise) => exercise.name.toLowerCase() === needle)) {
+    const needle = nameKey(query);
+    const matches = exercisesByRecent().filter(
+      (exercise) => (!group || exercise.muscle_group === group) && (!needle || nameKey(exercise.name).includes(needle))
+    );
+    if (needle && !matches.some((exercise) => nameKey(exercise.name) === needle)) {
       listNode.append(
         el("button", { class: "list-item", type: "button", onclick: () => createFromQuery() }, [
           el("span", { class: "grow", text: t("createNamed", { name: query.trim() }) }),

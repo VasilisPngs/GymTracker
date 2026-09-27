@@ -2,7 +2,7 @@ import { TABLES, readAll, writeRows, snapshot } from "./db.js";
 import { scheduleSync, syncEvents } from "./sync.js";
 import { MUSCLE_GROUPS, secondaryOf, nameKey } from "./muscles.js";
 
-export { MUSCLE_GROUPS, SYNERGISTS, secondaryOf } from "./muscles.js";
+export { MUSCLE_GROUPS, SYNERGISTS, secondaryOf, nameKey } from "./muscles.js";
 
 export const storeEvents = new EventTarget();
 

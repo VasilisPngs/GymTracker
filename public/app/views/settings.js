@@ -1,6 +1,6 @@
-import { el, toast, plural, confirmSheet } from "../dom.js";
+import { el, toast, confirmSheet } from "../dom.js";
 import { exportData, planImport, applyImport } from "../store.js";
-import { t, language, languages, setLanguage } from "../i18n.js";
+import { t, language, languages, setLanguage, tn } from "../i18n.js";
 import { themeMode, themeModes, setTheme } from "../theme.js";
 
 function field(label, control) {
@@ -29,10 +29,10 @@ async function restore(file) {
   if (plan.entries.length === 0) return toast(t("backupNothingNew"));
   const { counts } = plan;
   const items = [
-    counts.workouts ? plural(counts.workouts, "session") : null,
-    counts.sets ? plural(counts.sets, "set") : null,
-    counts.exercises ? plural(counts.exercises, "exercise") : null,
-    counts.programs ? plural(counts.programs, "program") : null
+    counts.workouts ? tn(counts.workouts, "session") : null,
+    counts.sets ? tn(counts.sets, "set") : null,
+    counts.exercises ? tn(counts.exercises, "exercise") : null,
+    counts.programs ? tn(counts.programs, "program") : null
   ].filter(Boolean);
   const body = items.length ? t("backupImportBody", { items: items.join(", ") }) : t("backupImportDetails");
   if (!(await confirmSheet(t("importBackup"), body, t("importPrograms")))) return;

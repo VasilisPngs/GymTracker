@@ -39,7 +39,7 @@ export const SYNERGISTS = {
 export function secondaryOf(exercise) {
   if (!exercise.secondary) return [];
   const allowed = SYNERGISTS[exercise.muscle_group] || [];
-  const groups = new Set(exercise.secondary.split(",").map((target) => target.split(".")[0]));
+  const groups = new Set(exercise.secondary.split(","));
   return allowed.filter((group) => groups.has(group));
 }
 

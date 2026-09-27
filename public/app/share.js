@@ -30,7 +30,7 @@ function compact(program) {
   return { t: program.title, e: exercises };
 }
 
-export async function encodePrograms(programs) {
+async function encodePrograms(programs) {
   const json = JSON.stringify({ v: VERSION, p: programs.map(compact) });
   const packed = await transform(new TextEncoder().encode(json), new CompressionStream("deflate-raw"));
   return packed.toBase64({ alphabet: "base64url", omitPadding: true });

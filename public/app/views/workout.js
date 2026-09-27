@@ -1,5 +1,5 @@
-import { el, icon, append, clear, formatDate, formatDay, formatDuration, formatNumber, plural, stepper, openSheet, confirmSheet, moveRow, toast } from "../dom.js";
-import { t, exerciseMuscleName } from "../i18n.js";
+import { el, icon, append, clear, formatDate, formatDay, formatDuration, formatNumber, stepper, openSheet, confirmSheet, moveRow, toast } from "../dom.js";
+import { t, exerciseMuscleName, tn } from "../i18n.js";
 import {
   byId,
   now,
@@ -135,7 +135,7 @@ function exerciseBlock(workout, link) {
         el("div", { class: "exercise-title", text: exercise.name }),
         el("div", { class: "tiny" }, [
           el("span", { class: "badge", text: exerciseMuscleName(exercise) }),
-          summary.count > 0 ? ` ${plural(summary.count, "set")}` : ` ${t("noWorkingSets")}`
+          summary.count > 0 ? ` ${tn(summary.count, "set")}` : ` ${t("noWorkingSets")}`
         ])
       ]),
       el("div", { class: "row" }, [
@@ -291,7 +291,7 @@ export function renderWorkout(container, params) {
   const workout = params.id ? byId("workouts", params.id) : openWorkout();
   if (!workout) {
     keepAwake(false);
-    renderPrograms(container, () => renderWorkout(clear(container) || container, params));
+    renderPrograms(container, () => renderWorkout(clear(container), params));
     return;
   }
 
@@ -341,8 +341,8 @@ export function renderWorkout(container, params) {
       el("div", {
         class: "tiny",
         text: [
-          plural(links.length, "exercise"),
-          plural(totals.sets, "workingSet"),
+          tn(links.length, "exercise"),
+          tn(totals.sets, "workingSet"),
           workout.finished_at ? t("finished") : null
         ]
           .filter(Boolean)
