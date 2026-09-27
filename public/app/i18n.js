@@ -211,6 +211,8 @@ const MUSCLE_PARTS = {
   "Triceps.LongHead": [["Long head", "Μακριά κεφαλή"], ["Triceps long head", "Μακριά κεφαλή τρικεφάλου"]],
   "Triceps.LateralHead": [["Outer", "Εξωτερικός"], ["Outer triceps", "Εξωτερικός τρικέφαλος"]],
   "Triceps.MedialHead": [["Inner", "Εσωτερικός"], ["Inner triceps", "Εσωτερικός τρικέφαλος"]],
+  "Forearms.Flexors": [["Flexors", "Καμπτήρες"], ["Forearm flexors", "Καμπτήρες πήχη"]],
+  "Forearms.Extensors": [["Extensors", "Εκτείνοντες"], ["Forearm extensors", "Εκτείνοντες πήχη"]],
   "Quads.RectusFemoris": [["Middle", "Ορθός μηριαίος"], ["Middle quad", "Ορθός μηριαίος"]],
   "Quads.Outer": [["Outer", "Εξωτερικό"], ["Outer quad", "Εξωτερικό τετρακέφαλο"]],
   "Quads.Inner": [["Teardrop", "Σταγόνα"], ["Inner quad (teardrop)", "Σταγόνα (εσωτερικό τετρακέφαλο)"]],

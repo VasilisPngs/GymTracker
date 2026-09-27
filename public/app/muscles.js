@@ -25,6 +25,7 @@ export const MUSCLE_REGIONS = {
   Neck: ["Front", "Back", "Side"],
   Biceps: ["LongHead", "ShortHead", "Brachialis", "Brachioradialis"],
   Triceps: ["LongHead", "LateralHead", "MedialHead"],
+  Forearms: ["Flexors", "Extensors"],
   Quads: ["RectusFemoris", "Outer", "Inner", "Deep"],
   Hamstrings: ["Outer", "Inner", "DeepInner"],
   Glutes: ["Max", "Side", "Deep"],
