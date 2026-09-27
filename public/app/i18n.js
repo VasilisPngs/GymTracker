@@ -140,6 +140,12 @@ const STRINGS = {
   themeDark: ["Dark", "Σκούρο"],
   themeBlack: ["Black", "Μαύρο"],
   exportBackup: ["Export backup (JSON)", "Εξαγωγή αντιγράφου (JSON)"],
+  importBackup: ["Import backup (JSON)", "Εισαγωγή αντιγράφου (JSON)"],
+  backupInvalid: ["This file is not a GymTracker backup.", "Το αρχείο δεν είναι αντίγραφο του GymTracker."],
+  backupNothingNew: ["Nothing new in this backup, everything is already here.", "Δεν βρέθηκε τίποτα καινούργιο, όλα υπάρχουν ήδη."],
+  backupImportBody: ["Adds {items}. Nothing you already have is changed or deleted.", "Θα προστεθούν {items}. Τίποτα από όσα έχεις δεν αλλάζει ή σβήνεται."],
+  backupImportDetails: ["Adds missing details to what you already have. Nothing is changed or deleted.", "Θα προστεθούν στοιχεία που λείπουν. Τίποτα δεν αλλάζει ή σβήνεται."],
+  backupImported: ["Backup imported", "Το αντίγραφο εισήχθη"],
   backupExported: ["Backup exported", "Το αντίγραφο κατέβηκε"],
 
   ariaDecrease: ["decrease", "μείωση"],
@@ -157,7 +163,8 @@ const PLURALS = {
   set: [["set", "sets"], ["σετ", "σετ"]],
   exercise: [["exercise", "exercises"], ["άσκηση", "ασκήσεις"]],
   workingSet: [["working set", "working sets"], ["κύριο σετ", "κύρια σετ"]],
-  session: [["session", "sessions"], ["προπόνηση", "προπονήσεις"]]
+  session: [["session", "sessions"], ["προπόνηση", "προπονήσεις"]],
+  program: [["program", "programs"], ["πρόγραμμα", "προγράμματα"]]
 };
 
 const MUSCLE_GROUPS = {

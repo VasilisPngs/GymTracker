@@ -1,5 +1,5 @@
-import { el, toast } from "../dom.js";
-import { exportData } from "../store.js";
+import { el, toast, plural, confirmSheet } from "../dom.js";
+import { exportData, planImport, applyImport } from "../store.js";
 import { t, language, languages, setLanguage } from "../i18n.js";
 import { themeMode, themeModes, setTheme } from "../theme.js";
 
@@ -17,6 +17,42 @@ async function download() {
   anchor.remove();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
   toast(t("backupExported"));
+}
+
+async function restore(file) {
+  let payload = null;
+  try {
+    payload = JSON.parse(await file.text());
+  } catch {}
+  const plan = payload ? planImport(payload) : null;
+  if (!plan) return toast(t("backupInvalid"));
+  if (plan.entries.length === 0) return toast(t("backupNothingNew"));
+  const { counts } = plan;
+  const items = [
+    counts.workouts ? plural(counts.workouts, "session") : null,
+    counts.sets ? plural(counts.sets, "set") : null,
+    counts.exercises ? plural(counts.exercises, "exercise") : null,
+    counts.programs ? plural(counts.programs, "program") : null
+  ].filter(Boolean);
+  const body = items.length ? t("backupImportBody", { items: items.join(", ") }) : t("backupImportDetails");
+  if (!(await confirmSheet(t("importBackup"), body, t("importPrograms")))) return;
+  await applyImport(plan);
+  toast(t("backupImported"));
+}
+
+function pickBackup() {
+  const input = el("input", {
+    type: "file",
+    accept: "application/json,.json",
+    hidden: true,
+    onchange: () => {
+      const file = input.files[0];
+      input.remove();
+      if (file) restore(file);
+    }
+  });
+  document.body.append(input);
+  input.click();
 }
 
 export function renderSettings(container) {
@@ -67,7 +103,8 @@ export function renderSettings(container) {
   container.append(
     el("div", { class: "card" }, [
       el("h2", { text: t("backup") }),
-      el("button", { class: "btn block", type: "button", text: t("exportBackup"), onclick: download })
+      el("button", { class: "btn block", type: "button", text: t("exportBackup"), onclick: download }),
+      el("button", { class: "btn block", type: "button", text: t("importBackup"), onclick: pickBackup })
     ])
   );
 }
