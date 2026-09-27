@@ -208,23 +208,30 @@ async function sync(request, env, ctx) {
 
 const REPORT_WINDOW_MS = 60000;
 const REPORT_LIMIT = 20;
-const ERROR_RETENTION_MS = 30 * 86400000;
+const RETENTION_MS = 30 * 86400000;
 let reportWindow = 0;
 let reportCount = 0;
 
 function recordError(env, entry) {
-  const now = Date.now();
-  return env.DB.batch([
-    env.DB.prepare("INSERT INTO errors (at, kind, message, stack, route, agent) VALUES (?1, ?2, ?3, ?4, ?5, ?6)").bind(
-      now,
+  return env.DB.prepare("INSERT INTO errors (at, kind, message, stack, route, agent) VALUES (?1, ?2, ?3, ?4, ?5, ?6)")
+    .bind(
+      Date.now(),
       String(entry.kind || "error").slice(0, 20),
       String(entry.message || "").slice(0, 300),
       String(entry.stack || "").slice(0, 1000) || null,
       String(entry.route || "").slice(0, 120) || null,
       String(entry.agent || "").slice(0, 200) || null
-    ),
-    env.DB.prepare("DELETE FROM errors WHERE at < ?1").bind(now - ERROR_RETENTION_MS)
-  ]).catch(() => {});
+    )
+    .run()
+    .catch(() => {});
+}
+
+function prune(env, now) {
+  const cutoff = now - RETENTION_MS;
+  return env.DB.batch([
+    ...TABLES.map((table) => env.DB.prepare(`DELETE FROM ${table} WHERE deleted_at < ?1`).bind(cutoff)),
+    env.DB.prepare("DELETE FROM errors WHERE at < ?1").bind(cutoff)
+  ]);
 }
 
 async function handleReport(request, env) {
@@ -261,5 +268,13 @@ export default {
     } catch (error) {
       return json({ error: "request_failed", detail: String(error && error.message).slice(0, 200) }, 500);
     }
+  },
+
+  async scheduled(controller, env, ctx) {
+    ctx.waitUntil(
+      prune(env, controller.scheduledTime).catch((error) =>
+        recordError(env, { kind: "cron", message: String(error && error.message ? error.message : error), stack: error && error.stack, route: "/cron" })
+      )
+    );
   }
 };
