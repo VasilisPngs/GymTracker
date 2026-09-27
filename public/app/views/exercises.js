@@ -110,6 +110,7 @@ export function muscleEditor(exercise, onChange) {
   const paint = () => {
     clear(node);
     node.append(
+      el("span", { class: "tiny", text: t("muscleGroup") }),
       el(
         "select",
         {
@@ -127,7 +128,7 @@ export function muscleEditor(exercise, onChange) {
     const synergists = MUSCLE_GROUPS.filter((group) => SYNERGISTS[state.group].includes(group));
     if (synergists.length === 0) return;
     node.append(
-      el("span", { class: "tiny", text: t("alsoWorks") }),
+      el("span", { class: "tiny", text: t("secondaryMuscles") }),
       el(
         "div",
         { class: "chips wrap" },
