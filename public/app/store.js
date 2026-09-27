@@ -1,4 +1,4 @@
-import { TABLES, readAll, writeRows, snapshot } from "./db.js";
+import { TABLES, readAll, writeRows, snapshot, purgeDeleted } from "./db.js";
 import { scheduleSync, syncEvents } from "./sync.js";
 import { MUSCLE_GROUPS, secondaryOf, nameKey } from "./muscles.js";
 
@@ -89,6 +89,7 @@ async function hydrate() {
 
 export async function initStore() {
   await hydrate();
+  purgeDeleted().catch(() => {});
   syncEvents.addEventListener("changed", async () => {
     await hydrate();
     announce();

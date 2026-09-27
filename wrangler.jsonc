@@ -22,6 +22,9 @@
       "migrations_dir": "migrations"
     }
   ],
+  "triggers": {
+    "crons": ["43 2 * * *"]
+  },
   "observability": {
     "enabled": true,
     "head_sampling_rate": 1,
