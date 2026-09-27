@@ -35,7 +35,7 @@ directly by the edge (free, no Worker invocation); the Worker only runs for `/ap
 
 | Table | Purpose |
 | --- | --- |
-| `exercises` | Catalog: name, muscle group, optional area within the group (e.g. upper chest, rear delts, triceps long head, soleus) and secondary muscles, each counted as half a set |
+| `exercises` | Catalog: name, muscle group, optional area within the group (e.g. upper chest, rear delts, triceps long head, gastrocnemius) and secondary muscles, each counted as half a set |
 | `workouts` | Session: date, title, notes, programme it came from, started/finished timestamps |
 | `workout_exercises` | Exercise inside a session, with ordering and the rest before the next exercise |
 | `sets` | Reps, weight (kg), warm-up flag, rest after the set, completion timestamp, ordering |

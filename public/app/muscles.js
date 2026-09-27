@@ -18,19 +18,15 @@ export const MUSCLE_GROUPS = [
 ];
 
 export const MUSCLE_REGIONS = {
-  Chest: ["Upper", "Middle", "Lower"],
+  Chest: ["Upper"],
   Back: ["Width", "Thickness"],
   Shoulders: ["Front", "Side", "Rear"],
-  Traps: ["Upper", "Middle", "Lower"],
-  Neck: ["Front", "Back", "Side"],
-  Biceps: ["LongHead", "ShortHead", "Brachialis"],
-  Triceps: ["LongHead", "LateralHead", "MedialHead"],
-  Forearms: ["Flexors", "Extensors", "Brachioradialis"],
+  Biceps: ["Brachialis"],
+  Triceps: ["LongHead"],
   Quads: ["RectusFemoris"],
   Hamstrings: ["Upper", "Lower"],
-  Glutes: ["Upper", "Lower"],
-  Calves: ["Gastrocnemius", "Soleus"],
-  Abs: ["Upper", "Lower", "Obliques"]
+  Calves: ["Gastrocnemius"],
+  Abs: ["Obliques"]
 };
 
 export const SYNERGISTS = {
