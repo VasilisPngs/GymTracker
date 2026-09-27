@@ -44,6 +44,10 @@ directly by the edge (free, no Worker invocation); the Worker only runs for `/ap
 | `errors` | What the browser reported went wrong, kept for thirty days |
 | `sync_rev` | Single-row monotonic revision counter driving incremental pulls |
 
+History, stats, records, previous performance and the sets a new session starts from count
+only checked working sets of finished workouts; a session abandoned without Finish workout
+never counts. Programme targets follow a session when it is finished, not while it runs.
+
 Every row carries a client-generated UUID, so offline writes have stable identity.
 Deletes are soft (`deleted_at`) so other devices learn about them. There is no user
 table and no ownership columns: authentication is handled entirely by Cloudflare Access.
@@ -170,7 +174,8 @@ Access. Δεν υπάρχει κώδικας σύνδεσης στην εφαρ�
 **Τι καταγράφει:** ασκήσεις (όνομα, μυϊκή ομάδα, προαιρετική περιοχή και δευτερεύοντες μύες που μετράνε μισό σετ), προγράμματα με στόχους ανά
 άσκηση, προπονήσεις (ημερομηνία, τίτλος, σημειώσεις) και σετ (επαναλήψεις, κιλά, σήμανση
 ζεστάματος). Δείχνει την προηγούμενη επίδοση σε κάθε άσκηση, τα ρεκόρ της, τον εβδομαδιαίο
-όγκο και τα κύρια σετ ανά μυϊκή ομάδα. Όλοι οι υπολογισμοί γίνονται στον browser, ώστε ο
+όγκο και τα κύρια σετ ανά μυϊκή ομάδα. Στο ιστορικό και στις αναλύσεις μετράνε μόνο τα σετ με τικ από προπονήσεις που
+ολοκληρώθηκαν, και οι στόχοι του προγράμματος ενημερώνονται μόνο με την ολοκλήρωση. Όλοι οι υπολογισμοί γίνονται στον browser, ώστε ο
 Worker να μένει κάτω από το όριο των 10 ms CPU.
 
 **Offline:** το IndexedDB είναι η πηγή αλήθειας. Κάθε αλλαγή γράφεται τοπικά και μπαίνει σε

@@ -4,6 +4,7 @@ import {
   byId,
   now,
   updateWorkout,
+  finishWorkout,
   deleteWorkout,
   workoutsSorted,
   workoutExercises,
@@ -378,7 +379,7 @@ export function renderWorkout(container, params) {
         type: "button",
         text: t("finishWorkout"),
         onclick: async () => {
-          await updateWorkout(workout.id, { finished_at: now() });
+          await finishWorkout(workout.id);
           stopRest();
           keepAwake(false);
           toast(t("workoutFinished"));
