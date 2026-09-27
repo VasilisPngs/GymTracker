@@ -26,7 +26,7 @@ export const MUSCLE_REGIONS = {
   Biceps: ["LongHead", "ShortHead", "Brachialis"],
   Triceps: ["LongHead", "LateralHead", "MedialHead"],
   Forearms: ["Flexors", "Extensors", "Brachioradialis"],
-  Quads: ["RectusFemoris", "Outer", "Inner"],
+  Quads: ["RectusFemoris"],
   Hamstrings: ["Upper", "Lower"],
   Glutes: ["Upper", "Lower"],
   Calves: ["Gastrocnemius", "Soleus"],
@@ -60,15 +60,9 @@ export function regionOf(exercise) {
 
 export function secondaryOf(exercise) {
   if (!exercise.secondary) return [];
-  const seen = new Set([exercise.muscle_group]);
-  const targets = [];
-  for (const target of exercise.secondary.split(",")) {
-    const [group, region] = target.split(".");
-    if (!(SYNERGISTS[exercise.muscle_group] || []).includes(group) || seen.has(group) || (region !== undefined && !validRegion(group, region))) continue;
-    seen.add(group);
-    targets.push(target);
-  }
-  return targets;
+  const allowed = SYNERGISTS[exercise.muscle_group] || [];
+  const groups = new Set(exercise.secondary.split(",").map((target) => target.split(".")[0]));
+  return allowed.filter((group) => groups.has(group));
 }
 
 export const nameKey = (name) => name.trim().normalize("NFD").replace(/\p{M}/gu, "").toLocaleLowerCase().replace(/\s+/g, " ");

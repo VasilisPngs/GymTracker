@@ -751,10 +751,7 @@ export function weeklyBreakdown(weeks = 8) {
       week.sets += sets.length;
       if (exercise && week.byMuscle[exercise.muscle_group] !== undefined) {
         credit(week, exercise.muscle_group, regionOf(exercise), sets.length);
-        for (const target of secondaryOf(exercise)) {
-          const [group, region] = target.split(".");
-          credit(week, group, region || null, sets.length / 2);
-        }
+        for (const group of secondaryOf(exercise)) credit(week, group, null, sets.length / 2);
       }
     }
     if (counted) week.workouts += 1;
