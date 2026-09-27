@@ -1,3 +1,5 @@
+import { showsAreas } from "./prefs.js";
+
 const STORAGE_KEY = "gymtracker.lang";
 const LANGUAGES = ["en", "el"];
 
@@ -135,6 +137,9 @@ const STRINGS = {
   backup: ["Backup", "Αντίγραφο"],
   language: ["Language", "Γλώσσα"],
   theme: ["Theme", "Θέμα"],
+  muscleDetail: ["Muscle detail", "Ανάλυση μυών"],
+  detailBasic: ["Basic: muscle groups", "Βασική: μυϊκές ομάδες"],
+  detailAdvanced: ["Advanced: areas within each muscle", "Λεπτομερής: περιοχές κάθε μυός"],
   themeSystem: ["System", "Σύστημα"],
   themeLight: ["Light", "Φωτεινό"],
   themeDark: ["Dark", "Σκούρο"],
@@ -296,6 +301,6 @@ export const muscleGroupName = (value) => (current === "el" ? translateFrom(MUSC
 export const regionName = (group, region) => (MUSCLE_PARTS[`${group}.${region}`] || [[region, region]])[0][index];
 
 export const exerciseMuscleName = (exercise) => {
-  const part = MUSCLE_PARTS[`${exercise.muscle_group}.${exercise.region}`];
+  const part = showsAreas() && MUSCLE_PARTS[`${exercise.muscle_group}.${exercise.region}`];
   return part ? part[1][index] : muscleGroupName(exercise.muscle_group);
 };

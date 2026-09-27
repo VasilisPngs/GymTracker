@@ -1,6 +1,7 @@
 import { el, icon, clear, formatDate, formatNumber, plural, searchField } from "../dom.js";
 import { MUSCLE_GROUPS, MUSCLE_REGIONS, list, weeklyBreakdown, exerciseSessions } from "../store.js";
 import { t, muscleGroupName, regionName, exerciseMuscleName } from "../i18n.js";
+import { showsAreas } from "../prefs.js";
 
 function progressRows() {
   const rows = [];
@@ -27,7 +28,7 @@ function progressRows() {
 function regionSplit(group, week) {
   const regions = MUSCLE_REGIONS[group];
   const split = week.byRegion[group];
-  if (!regions || !regions.some((region) => split[region] > 0)) return null;
+  if (!showsAreas() || !regions || !regions.some((region) => split[region] > 0)) return null;
   const parts = regions.map((region) => `${regionName(group, region)}\u00a0${formatNumber(split[region] || 0)}`);
   if (split[""] > 0) parts.push(`${t("generalRegion")}\u00a0${formatNumber(split[""])}`);
   return el("div", { class: "tiny", text: parts.join("\u00a0· ") });
