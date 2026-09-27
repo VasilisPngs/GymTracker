@@ -213,8 +213,6 @@ const MUSCLE_PARTS = {
   "Forearms.Extensors": [["Extensors", "Εκτείνοντες"], ["Forearm extensors", "Εκτείνοντες πήχη"]],
   "Forearms.Brachioradialis": [["Brachioradialis", "Βραχιονοκερκιδικός"], ["Brachioradialis", "Βραχιονοκερκιδικός"]],
   "Quads.RectusFemoris": [["Rectus femoris", "Ορθός μηριαίος"], ["Rectus femoris", "Ορθός μηριαίος"]],
-  "Quads.Outer": [["Outer", "Εξωτερικό"], ["Outer quad", "Εξωτερικό τετρακέφαλο"]],
-  "Quads.Inner": [["Teardrop", "Σταγόνα"], ["Teardrop (inner quad)", "Σταγόνα (εσωτερικό τετρακέφαλο)"]],
   "Hamstrings.Upper": [["Upper", "Άνω"], ["Upper hamstrings", "Άνω δικέφαλα μηριαία"]],
   "Hamstrings.Lower": [["Lower", "Κάτω"], ["Lower hamstrings", "Κάτω δικέφαλα μηριαία"]],
   "Glutes.Upper": [["Upper", "Άνω"], ["Upper glutes", "Άνω γλουτοί"]],
@@ -291,6 +289,7 @@ export const muscleGroupName = (value) => (current === "el" ? translateFrom(MUSC
 
 export const regionName = (group, region) => (MUSCLE_PARTS[`${group}.${region}`] || [[region, region]])[0][index];
 
-export const targetName = (target) => (MUSCLE_PARTS[target] ? MUSCLE_PARTS[target][1][index] : muscleGroupName(target.split(".")[0]));
-
-export const exerciseMuscleName = (exercise) => targetName(`${exercise.muscle_group}.${exercise.region}`);
+export const exerciseMuscleName = (exercise) => {
+  const part = MUSCLE_PARTS[`${exercise.muscle_group}.${exercise.region}`];
+  return part ? part[1][index] : muscleGroupName(exercise.muscle_group);
+};

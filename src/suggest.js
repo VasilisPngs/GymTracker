@@ -20,7 +20,7 @@ const MUSCLES = {
   Biceps: ["elbow flexors", { LongHead: "biceps long head, favoured with the shoulder extended", ShortHead: "biceps short head, favoured with the shoulder flexed", Brachialis: "brachialis, favoured with neutral or pronated grip" }],
   Triceps: ["triceps brachii: elbow extension", { LongHead: "long head, also a shoulder extensor, favoured with the shoulder flexed", LateralHead: "lateral head", MedialHead: "medial head" }],
   Forearms: ["forearm muscles", { Flexors: "wrist flexion and grip", Extensors: "wrist extension", Brachioradialis: "elbow flexion with neutral or pronated grip" }],
-  Quads: ["quadriceps: knee extension", { RectusFemoris: "rectus femoris, also a hip flexor, favoured with the hip extended", Outer: "vastus lateralis", Inner: "vastus medialis" }],
+  Quads: ["quadriceps: knee extension", { RectusFemoris: "rectus femoris, also a hip flexor, favoured with the hip extended" }],
   Hamstrings: ["hamstrings: hip extension and knee flexion", { Upper: "hip extension with the knees nearly straight", Lower: "knee flexion" }],
   Glutes: ["gluteal muscles", { Upper: "gluteus medius and upper gluteus maximus: hip abduction", Lower: "gluteus maximus: hip extension" }],
   Adductors: ["hip adductors: adduction, and hip extension from deep flexion"],
@@ -39,7 +39,7 @@ const SYSTEM = [
   "Allowed secondary groups per main group:",
   ...MUSCLE_GROUPS.map((group) => `- ${group}: ${SYNERGISTS[group].join(", ") || "none"}`),
   "Work out the movement from the name: equipment, body position, grip, range and which joints move against the load. Decide by biomechanics and EMG research, not by how gyms usually label the exercise.",
-  "muscle_group: the muscle doing most of the work. region: only when the movement is known to bias one area over the rest of the group; null for movements that train the whole group. secondary: allowed groups that shorten and lengthen against the load through the same movement; muscles that only hold a joint still are stabilisers and stay out. Write each as Group or Group.Area when the area is clear; [] when none. muscle_group null only when no exercise can be meant."
+  "muscle_group: the muscle doing most of the work. region: only when the movement is known to bias one area over the rest of the group; null for movements that train the whole group. secondary: allowed groups that shorten and lengthen against the load through the same movement; muscles that only hold a joint still are stabilisers and stay out. Write each as a group name; [] when none. muscle_group null only when no exercise can be meant."
 ].join("\n");
 
 const RESPONSE_SCHEMA = {

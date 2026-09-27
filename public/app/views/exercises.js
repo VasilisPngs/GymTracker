@@ -115,7 +115,7 @@ function regionChips(group, selected, onSelect) {
 const editorState = (exercise) => ({
   group: exercise.muscle_group,
   region: regionOf(exercise),
-  secondary: new Map(secondaryOf(exercise).map((target) => target.split(".")).map(([group, region]) => [group, region || null]))
+  secondary: new Set(secondaryOf(exercise))
 });
 
 export function muscleEditor(exercise, onChange) {
@@ -125,7 +125,7 @@ export function muscleEditor(exercise, onChange) {
     onChange({
       muscle_group: state.group,
       region: state.region,
-      secondary: state.secondary.size ? [...state.secondary].map(([group, region]) => (region ? `${group}.${region}` : group)).join(",") : null
+      secondary: MUSCLE_GROUPS.filter((group) => state.secondary.has(group)).join(",") || null
     });
   const paint = () => {
     clear(node);
@@ -137,7 +137,7 @@ export function muscleEditor(exercise, onChange) {
           onchange: (event) => {
             state.group = event.target.value;
             if (!(MUSCLE_REGIONS[state.group] || []).includes(state.region)) state.region = null;
-            for (const group of [...state.secondary.keys()]) if (!SYNERGISTS[state.group].includes(group)) state.secondary.delete(group);
+            for (const group of [...state.secondary]) if (!SYNERGISTS[state.group].includes(group)) state.secondary.delete(group);
             emit();
             paint();
           }
@@ -154,22 +154,6 @@ export function muscleEditor(exercise, onChange) {
         })
       );
     }
-    const refinements = el("div", { class: "muscle-refine" });
-    const paintRefinements = () => {
-      clear(refinements);
-      for (const group of MUSCLE_GROUPS) {
-        if (!state.secondary.has(group) || !MUSCLE_REGIONS[group]) continue;
-        refinements.append(
-          el("div", { class: "muscle-refine-row" }, [
-            el("span", { class: "tiny", text: muscleGroupName(group) }),
-            regionChips(group, state.secondary.get(group), (region) => {
-              state.secondary.set(group, region);
-              emit();
-            })
-          ])
-        );
-      }
-    };
     const synergists = MUSCLE_GROUPS.filter((group) => SYNERGISTS[state.group].includes(group));
     if (synergists.length === 0) return;
     node.append(
@@ -180,17 +164,14 @@ export function muscleEditor(exercise, onChange) {
         synergists.map((group) =>
           toggleChip(muscleGroupName(group), state.secondary.has(group), (chip) => {
             const active = !state.secondary.has(group);
-            if (active) state.secondary.set(group, null);
+            if (active) state.secondary.add(group);
             else state.secondary.delete(group);
             chip.setAttribute("aria-pressed", active ? "true" : "false");
-            paintRefinements();
             emit();
           })
         )
-      ),
-      refinements
+      )
     );
-    paintRefinements();
   };
   paint();
   node.show = (next) => {

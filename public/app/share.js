@@ -20,7 +20,8 @@ function compact(program) {
     const exercise = byId("exercises", item.exercise_id);
     const entry = { n: exercise.name, g: exercise.muscle_group };
     if (exercise.region) entry.r = exercise.region;
-    if (exercise.secondary) entry.s = exercise.secondary;
+    const secondary = secondaryOf(exercise).join(",");
+    if (secondary) entry.s = secondary;
     if (item.target_sets) entry.ts = item.target_sets;
     if (item.target_reps) entry.tr = item.target_reps;
     if (item.rest_seconds) entry.rs = item.rest_seconds;
