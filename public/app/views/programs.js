@@ -18,6 +18,7 @@ import {
   startWorkoutFromProgram
 } from "../store.js";
 import { openExercisePicker } from "./picker.js";
+import { shareLink } from "../share.js";
 import { navigate } from "../router.js";
 
 function programSummary(program) {
@@ -137,7 +138,7 @@ function storedActive() {
   }
 }
 
-function rememberActive(id) {
+export function rememberActive(id) {
   try {
     localStorage.setItem(ACTIVE_KEY, id);
   } catch {}
@@ -257,10 +258,40 @@ export function renderPrograms(container, repaint) {
   );
 }
 
+async function share(programs) {
+  try {
+    const outcome = await shareLink(programs);
+    if (outcome === "copied") toast(t("linkCopied"));
+  } catch {
+    toast(t("shareFailed"));
+  }
+}
+
 function openProgramMenu(program) {
   const programs = programsSorted();
   openSheet((close) => [
     el("h2", { text: program.title }),
+    el("button", {
+      class: "btn block",
+      type: "button",
+      text: t("shareProgram"),
+      disabled: programExercises(program.id).length === 0,
+      onclick: () => {
+        close();
+        share([program]);
+      }
+    }),
+    programs.length > 1
+      ? el("button", {
+          class: "btn block",
+          type: "button",
+          text: t("shareAllPrograms"),
+          onclick: () => {
+            close();
+            share(programs.filter((row) => programExercises(row.id).length > 0));
+          }
+        })
+      : null,
     moveRow(
       programs.findIndex((row) => row.id === program.id),
       programs.length,
