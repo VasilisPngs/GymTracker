@@ -849,10 +849,15 @@ const BACKUP_PARENTS = {
   sets: [["workout_exercise_id", "workout_exercises"]]
 };
 
+const positioned = (row) => Number.isFinite(row.position);
+
 const BACKUP_REQUIRED = {
   exercises: (row) => typeof row.name === "string" && row.name.trim() !== "" && MUSCLE_GROUPS.includes(row.muscle_group),
-  programs: (row) => typeof row.title === "string" && row.title.trim() !== "",
-  workouts: (row) => typeof row.performed_on === "string" && /^\d{4}-\d{2}-\d{2}$/.test(row.performed_on)
+  programs: (row) => typeof row.title === "string" && row.title.trim() !== "" && positioned(row),
+  workouts: (row) => typeof row.performed_on === "string" && /^\d{4}-\d{2}-\d{2}$/.test(row.performed_on),
+  program_exercises: positioned,
+  workout_exercises: positioned,
+  sets: positioned
 };
 
 export function planImport(payload) {

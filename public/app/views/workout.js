@@ -31,9 +31,18 @@ const RESUME_WINDOW_MS = 12 * 60 * 60 * 1000;
 
 let clock = null;
 
+const resumable = (workout) => (workout.started_at || 0) >= now() - RESUME_WINDOW_MS;
+
 function openWorkout() {
-  const cutoff = now() - RESUME_WINDOW_MS;
-  return workoutsSorted().find((workout) => !workout.finished_at && (workout.started_at || 0) >= cutoff) || null;
+  return workoutsSorted().find((workout) => !workout.finished_at && resumable(workout)) || null;
+}
+
+function lastActivity(workout) {
+  let last = 0;
+  for (const link of workoutExercises(workout.id)) {
+    for (const set of setsOf(link.id)) if (set.completed_at > last) last = set.completed_at;
+  }
+  return last || workout.started_at || now();
 }
 
 function setRow(set, index, rest) {
@@ -286,7 +295,7 @@ export function renderWorkout(container, params) {
     return;
   }
 
-  keepAwake(!workout.finished_at);
+  keepAwake(!workout.finished_at && resumable(workout));
   const totals = workoutTotals(workout);
   const links = workoutExercises(workout.id);
 
@@ -379,7 +388,7 @@ export function renderWorkout(container, params) {
         type: "button",
         text: t("finishWorkout"),
         onclick: async () => {
-          await finishWorkout(workout.id);
+          await finishWorkout(workout.id, resumable(workout) ? now() : lastActivity(workout));
           stopRest();
           keepAwake(false);
           toast(t("workoutFinished"));
@@ -393,7 +402,7 @@ export function renderWorkout(container, params) {
 function openWorkoutMenu(workout) {
   openSheet((close) => [
     el("h2", { text: t("workoutOptions") }),
-    workout.finished_at
+    workout.finished_at && resumable(workout)
       ? el("button", {
           class: "btn block",
           type: "button",

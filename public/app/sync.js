@@ -109,6 +109,7 @@ export async function requestSync() {
     state.lastSyncedAt = Date.now();
     await setMeta("last_synced_at", state.lastSyncedAt);
     await refreshPending();
+    if (state.pending > 0) rerun = true;
     setStatus("idle");
   } catch (error) {
     failures += 1;
