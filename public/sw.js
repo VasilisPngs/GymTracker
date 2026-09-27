@@ -1,4 +1,4 @@
-const VERSION = "v123";
+const VERSION = "v124";
 const CACHE = `gymtracker-${VERSION}`;
 
 const SHELL = [
@@ -35,7 +35,7 @@ const SHELL = [
 self.addEventListener("install", (event) => {
   self.skipWaiting();
   event.waitUntil(
-    caches.open(CACHE).then((cache) => cache.addAll(SHELL))
+    caches.open(CACHE).then((cache) => cache.addAll(SHELL.map((path) => new Request(path, { cache: "reload" }))))
   );
 });
 
@@ -49,22 +49,14 @@ self.addEventListener("activate", (event) => {
   );
 });
 
-
-async function staleWhileRevalidate(event, cacheKey) {
-  const cache = await caches.open(CACHE);
-  const cached = await cache.match(cacheKey);
-  const network = fetch(event.request)
-    .then((response) => {
-      if (response && response.ok && response.type === "basic") cache.put(cacheKey, response.clone());
-      return response;
-    })
-    .catch(() => null);
-  if (cached) {
-    event.waitUntil(network);
-    return cached;
+async function shellFirst(request, key) {
+  const cached = await caches.match(key, { cacheName: CACHE });
+  if (cached) return cached;
+  try {
+    return await fetch(request);
+  } catch {
+    return new Response("Offline", { status: 503, headers: { "content-type": "text/plain" } });
   }
-  const response = await network;
-  return response || new Response("Offline", { status: 503, headers: { "content-type": "text/plain" } });
 }
 
 self.addEventListener("fetch", (event) => {
@@ -74,11 +66,7 @@ self.addEventListener("fetch", (event) => {
   if (url.origin !== self.location.origin) return;
   if (url.pathname.startsWith("/api/")) return;
   if (url.searchParams.has("signin")) return;
-  if (request.mode === "navigate") {
-    event.respondWith(staleWhileRevalidate(event, "/"));
-    return;
-  }
-  event.respondWith(staleWhileRevalidate(event, request));
+  event.respondWith(shellFirst(request, request.mode === "navigate" ? "/" : request));
 });
 
 const REPORT_LIMIT = 3;

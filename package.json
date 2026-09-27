@@ -4,13 +4,9 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "wrangler dev",
-    "deploy": "npx wrangler d1 migrations apply DB --remote && npx wrangler deploy",
-    "db:migrate": "wrangler d1 migrations apply DB --local",
-    "db:migrate:remote": "wrangler d1 migrations apply DB --remote",
-    "tail": "wrangler tail"
+    "deploy": "npx wrangler d1 migrations apply DB --remote && npx wrangler deploy"
   },
   "devDependencies": {
-    "wrangler": "4.138.0"
+    "wrangler": "4.142.0"
   }
 }

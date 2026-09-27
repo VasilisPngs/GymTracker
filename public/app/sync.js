@@ -11,9 +11,7 @@ export const syncEvents = new EventTarget();
 
 const state = {
   status: "idle",
-  pending: 0,
-  lastSyncedAt: null,
-  error: null
+  pending: 0
 };
 
 let running = false;
@@ -29,9 +27,8 @@ function emit() {
   syncEvents.dispatchEvent(new CustomEvent("state", { detail: getSyncState() }));
 }
 
-function setStatus(status, error = null) {
+function setStatus(status) {
   state.status = status;
-  state.error = error;
   emit();
 }
 
@@ -106,8 +103,6 @@ export async function requestSync(quiet = false) {
   try {
     await cycle();
     failures = 0;
-    state.lastSyncedAt = Date.now();
-    await setMeta("last_synced_at", state.lastSyncedAt);
     await refreshPending();
     if (state.pending > 0) rerun = true;
     setStatus("idle");
@@ -115,11 +110,11 @@ export async function requestSync(quiet = false) {
     failures += 1;
     await refreshPending();
     if (error && error.code === "auth") {
-      setStatus("auth", error);
+      setStatus("auth");
     } else if (!navigator.onLine) {
-      setStatus("offline", error);
+      setStatus("offline");
     } else {
-      setStatus("error", error);
+      setStatus("error");
       scheduleRetry();
     }
   } finally {
@@ -139,7 +134,6 @@ export function scheduleSync(delay = 1200) {
 }
 
 export async function startSync() {
-  state.lastSyncedAt = await getMeta("last_synced_at", null);
   await refreshPending();
   requestSync();
   addEventListener("online", () => {

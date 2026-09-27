@@ -64,9 +64,8 @@ export async function writeRows(entries) {
   await transact([...stores, "outbox"], "readwrite", (tx) => {
     const outbox = tx.objectStore("outbox");
     for (const entry of entries) {
-      const row = { ...entry.row, local_updated_at: stamp };
-      tx.objectStore(entry.table).put(row);
-      outbox.put({ table: entry.table, id: row.id, queued_at: stamp });
+      tx.objectStore(entry.table).put(entry.row);
+      outbox.put({ table: entry.table, id: entry.row.id, queued_at: stamp });
     }
   });
 }

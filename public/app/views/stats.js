@@ -1,6 +1,6 @@
-import { el, icon, clear, formatDate, formatNumber, plural, searchField } from "../dom.js";
-import { MUSCLE_GROUPS, list, weeklyBreakdown, exerciseSessions } from "../store.js";
-import { t, muscleGroupName, exerciseMuscleName } from "../i18n.js";
+import { el, icon, clear, formatDate, formatNumber, searchField } from "../dom.js";
+import { MUSCLE_GROUPS, list, weeklyBreakdown, exerciseSessions, nameKey } from "../store.js";
+import { t, muscleGroupName, exerciseMuscleName, tn } from "../i18n.js";
 
 function progressRows() {
   const rows = [];
@@ -47,7 +47,7 @@ export function renderStats(container) {
   container.append(
     el("div", {
       class: "tiny",
-      text: t("lastWeekWas", { sessions: plural(previous.workouts, "session"), sets: plural(previous.sets, "set") })
+      text: t("lastWeekWas", { sessions: tn(previous.workouts, "session"), sets: tn(previous.sets, "set") })
     })
   );
 
@@ -85,8 +85,8 @@ export function renderStats(container) {
     let query = "";
     const paint = () => {
       clear(listNode);
-      const needle = query.trim().toLowerCase();
-      const matches = progress.filter((row) => !needle || row.exercise.name.toLowerCase().includes(needle));
+      const needle = nameKey(query);
+      const matches = progress.filter((row) => !needle || nameKey(row.exercise.name).includes(needle));
       if (matches.length === 0) {
         listNode.append(el("div", { class: "empty", text: t("noExerciseMatch") }));
         return;
@@ -131,7 +131,7 @@ export function renderStats(container) {
         .map((bucket) =>
           el("div", { class: "row between tiny" }, [
             el("span", { text: formatDate(bucket.key) }),
-            el("span", { class: "num", text: `${plural(bucket.workouts, "session")} · ${plural(bucket.sets, "set")}` })
+            el("span", { class: "num", text: `${tn(bucket.workouts, "session")} · ${tn(bucket.sets, "set")}` })
           ])
         )
     ])

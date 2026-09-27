@@ -1,4 +1,4 @@
-import { locale, t, tn } from "./i18n.js";
+import { locale, t } from "./i18n.js";
 
 export function el(tag, props = {}, children = []) {
   const node = document.createElement(tag);
@@ -125,10 +125,6 @@ export function formatNumber(value, digits = 1) {
   if (value === null || value === undefined || Number.isNaN(value)) return "-";
   const rounded = Math.round(value * 10 ** digits) / 10 ** digits;
   return String(rounded);
-}
-
-export function plural(count, key) {
-  return tn(count, key);
 }
 
 export function formatDuration(seconds) {
