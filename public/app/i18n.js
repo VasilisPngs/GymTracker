@@ -148,7 +148,7 @@ const PLURALS = {
 const MUSCLE_GROUPS = {
   Chest: "Στήθος",
   Back: "Πλάτη",
-  LowerBack: "Οσφυϊκοί",
+  LowerBack: "Ραχιαίοι",
   Shoulders: "Ώμοι",
   Traps: "Τραπεζοειδείς",
   Biceps: "Δικέφαλοι",
