@@ -35,7 +35,7 @@ export const MUSCLE_REGIONS = {
 
 export const SYNERGISTS = {
   Chest: ["Back", "Shoulders", "Triceps"],
-  Back: ["Shoulders", "Traps", "Biceps", "Forearms"],
+  Back: ["Shoulders", "Traps", "Biceps", "Triceps", "Forearms"],
   LowerBack: ["Quads", "Hamstrings", "Glutes", "Adductors"],
   Shoulders: ["Chest", "Back", "Traps", "Triceps"],
   Traps: ["Back", "Shoulders", "Biceps", "Forearms"],

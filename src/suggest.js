@@ -12,7 +12,7 @@ const DEFAULT_PAUSE_MS = 60000;
 
 const AREAS = {
   Chest: { Upper: "incline pressing and flyes", Middle: "flat pressing and flyes", Lower: "decline pressing, dips" },
-  Back: { Width: "lats: pulldowns, pull-ups, pullovers", Thickness: "mid back: rows" },
+  Back: { Width: "lats: pulldowns, pull-ups, straight-arm pulldowns", Thickness: "mid back: rows" },
   Shoulders: { Front: "front delts: overhead and front raises", Side: "side delts: lateral raises, upright rows", Rear: "rear delts: reverse flyes, face pulls" },
   Traps: { Upper: "shrugs", Middle: "rows with retraction, face pulls", Lower: "Y-raises, prone raises" },
   Neck: { Front: "neck flexion", Back: "neck extension", Side: "lateral neck flexion" },
@@ -35,7 +35,8 @@ const SYSTEM = [
   }),
   "Allowed secondary groups per main group (synergists that help move the load, never stabilisers):",
   ...MUSCLE_GROUPS.map((group) => `- ${group}: ${SYNERGISTS[group].join(", ") || "none"}`),
-  "Rules: muscle_group is the prime mover. region only when the exercise clearly emphasises one area of that group, else null. secondary lists only allowed groups that genuinely assist, each either Group or Group.Area when the assisting area is clear; use [] when none. If the text is not a recognisable exercise, return muscle_group null."
+  "Rules: muscle_group is the prime mover. region only when the exercise clearly emphasises one area of that group, else null. secondary lists only allowed groups that genuinely assist, each either Group or Group.Area when the assisting area is clear; use [] when none. If the text is not a recognisable exercise, return muscle_group null.",
+  "Pullovers: lying on a bench with a dumbbell or barbell is Chest with Back.Width and Triceps.LongHead as secondary; on a cable or machine, like straight-arm pulldowns, it is Back.Width with Triceps.LongHead as secondary."
 ].join("\n");
 
 const RESPONSE_SCHEMA = {
