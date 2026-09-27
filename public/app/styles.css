@@ -873,9 +873,13 @@ textarea {
   text-align: center;
   color: var(--text);
   padding: 32px var(--pad);
-  border: 1px dashed var(--border);
+  border: 1px solid var(--border);
   border-radius: var(--radius-l);
   font-size: 13px;
+}
+
+.card .empty {
+  border-radius: var(--radius-m);
 }
 
 .stat-grid {
@@ -1177,6 +1181,12 @@ body:has(.timer-bar:not([hidden])) .view {
 :focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 2px;
+}
+
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible {
+  outline: none;
 }
 
 .sheet-backdrop {
