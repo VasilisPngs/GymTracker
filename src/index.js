@@ -137,7 +137,7 @@ function readCursor(cursors, table) {
   return { rev: rev < 0 ? 0 : rev, id };
 }
 
-async function sync(request, env) {
+async function sync(request, env, ctx) {
   let payload;
   try {
     payload = await request.json();
@@ -149,16 +149,22 @@ async function sync(request, env) {
   if (mutations.length > MAX_MUTATIONS) return json({ error: "too_many_mutations" }, 413);
 
   const grouped = new Map();
-  try {
-    for (const mutation of mutations) {
-      const table = mutation && mutation.table;
-      if (!SCHEMA[table]) continue;
-      if (!grouped.has(table)) grouped.set(table, new Map());
-      const row = normalizeRow(table, mutation.row || {});
-      grouped.get(table).set(row.id, row);
+  const rejected = [];
+  for (const mutation of mutations) {
+    const table = mutation && mutation.table;
+    if (!SCHEMA[table]) continue;
+    let row;
+    try {
+      row = normalizeRow(table, mutation.row || {});
+    } catch (error) {
+      rejected.push(String(error.message).slice(0, 120));
+      continue;
     }
-  } catch (error) {
-    return json({ error: "invalid_row", detail: String(error.message).slice(0, 200) }, 400);
+    if (!grouped.has(table)) grouped.set(table, new Map());
+    grouped.get(table).set(row.id, row);
+  }
+  if (rejected.length > 0) {
+    ctx.waitUntil(recordError(env, { kind: "sync", message: `${rejected.length} rows rejected`, stack: rejected.slice(0, 5).join("\n"), route: "/api/sync" }));
   }
 
   let rev = null;
@@ -198,7 +204,7 @@ async function sync(request, env) {
     if (rows.length === PULL_LIMIT) hasMore = true;
   });
 
-  return json({ rev, cursors: nextCursors, changes, hasMore, serverTime: Date.now() });
+  return json({ rev, cursors: nextCursors, changes, hasMore, rejected: rejected.length, serverTime: Date.now() });
 }
 
 const REPORT_WINDOW_MS = 60000;
@@ -252,7 +258,7 @@ export default {
     if (access === "unavailable") return json({ error: "access_unavailable" }, 503);
     if (access !== "ok") return json({ error: "forbidden" }, 403);
     try {
-      return await route(request, env);
+      return await route(request, env, ctx);
     } catch (error) {
       return json({ error: "request_failed", detail: String(error && error.message).slice(0, 200) }, 500);
     }

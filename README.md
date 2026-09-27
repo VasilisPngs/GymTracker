@@ -62,6 +62,9 @@ table and no ownership columns: authentication is handled entirely by Cloudflare
 - `cursors` is a per-table `{ rev, id }` position. The response returns rows after that
   position (ordered by `rev, id`), the next cursors, and `hasMore` for pagination.
 - Conflict resolution is last-write-wins. Single user, so this is sufficient by design.
+- A row that fails validation is skipped and logged to `errors` instead of failing the
+  batch, so one bad row can never stall the outbox; the response reports how many were
+  rejected. The client keeps pushing until the outbox is empty, however large.
 
 Client-side, a mutation is a row write plus an outbox entry keyed by `[table, id]`,
 which coalesces repeated edits of the same row. Remote rows are never applied over a

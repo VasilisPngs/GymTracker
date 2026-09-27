@@ -105,15 +105,18 @@ export async function listOutbox(limit) {
   const slice = entries.slice(0, limit);
   if (slice.length === 0) return { total: entries.length, items: [] };
   const stores = [...new Set(slice.map((entry) => entry.table))];
+  const missing = [];
   const items = await transact(stores, "readonly", async (tx) => {
     const collected = [];
     for (const entry of slice) {
       const row = await promisify(tx.objectStore(entry.table).get(entry.id));
       if (row) collected.push({ table: entry.table, id: entry.id, queued_at: entry.queued_at, row });
+      else missing.push(entry);
     }
     return collected;
   });
-  return { total: entries.length, items };
+  if (missing.length > 0) await dropOutbox(missing);
+  return { total: entries.length - missing.length, items };
 }
 
 export async function clearOutbox(items) {
