@@ -109,7 +109,7 @@ function signIn() {
   location.href = `/?signin=${Date.now()}`;
 }
 
-const UPDATE_CHECK_MS = 900000;
+const UPDATE_CHECK_MS = 60000;
 
 function watchServiceWorker() {
   if (!("serviceWorker" in navigator)) return;
