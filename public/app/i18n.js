@@ -190,6 +190,7 @@ const MUSCLE_NAMES_EN = { LowerBack: "Lower back" };
 
 const MUSCLE_PARTS = {
   "Chest.Upper": [["Upper", "Άνω"], ["Upper chest", "Άνω στήθος"]],
+  "Chest.Middle": [["Middle", "Μέσο"], ["Middle chest", "Μέσο στήθος"]],
   "Chest.Lower": [["Lower", "Κάτω"], ["Lower chest", "Κάτω στήθος"]],
   "Back.Width": [["Width", "Φάρδος"], ["Back width", "Φάρδος πλάτης"]],
   "Back.Thickness": [["Thickness", "Πάχος"], ["Back thickness", "Πάχος πλάτης"]],
