@@ -7,6 +7,7 @@ export const MUSCLE_GROUPS = [
   "LowerBack",
   "Shoulders",
   "Traps",
+  "Neck",
   "Biceps",
   "Triceps",
   "Forearms",
@@ -24,6 +25,7 @@ export const MUSCLE_REGIONS = {
   Back: ["Width", "Thickness"],
   Shoulders: ["Front", "Side", "Rear"],
   Traps: ["Upper", "Middle", "Lower"],
+  Neck: ["Front", "Back", "Side"],
   Biceps: ["LongHead", "ShortHead", "Brachialis"],
   Triceps: ["LongHead", "LateralHead", "MedialHead"],
   Forearms: ["Flexors", "Extensors", "Brachioradialis"],
@@ -40,6 +42,7 @@ export const SYNERGISTS = {
   LowerBack: ["Quads", "Hamstrings", "Glutes", "Adductors"],
   Shoulders: ["Chest", "Back", "Traps", "Triceps"],
   Traps: ["Back", "Shoulders", "Biceps", "Forearms"],
+  Neck: ["Traps"],
   Biceps: ["Back", "Forearms"],
   Triceps: ["Chest", "Shoulders"],
   Forearms: ["Biceps"],
@@ -181,7 +184,7 @@ export function programsSorted() {
 
 export function lastTrained(programId) {
   const dates = list("workouts")
-    .filter((workout) => workout.program_id === programId && workoutExercises(workout.id).some((link) => workingSets(link.id).length > 0))
+    .filter((workout) => workout.program_id === programId && workout.finished_at && workoutExercises(workout.id).some((link) => workingSets(link.id).length > 0))
     .map((workout) => workout.performed_on)
     .sort();
   return dates.length > 0 ? dates[dates.length - 1] : null;
@@ -398,59 +401,46 @@ export async function addSet(workoutExerciseId, values = {}) {
     created_at: now(),
     deleted_at: null
   };
-  const entries = [{ table: "sets", row }];
-  if (link && !row.is_warmup) {
-    const target = targetFromRows(link, existing.filter((set) => !set.is_warmup).length + 1);
-    if (target) entries.push({ table: "program_exercises", row: target });
-  }
-  await commit(entries);
+  await commit([{ table: "sets", row }]);
   return row;
-}
-
-function targetFromRows(link, rows) {
-  const planned = plannedForLatest(link);
-  if (!planned || rows === 0 || planned.target_sets === rows) return null;
-  return { ...planned, target_sets: rows };
 }
 
 function plannedFor(link, programId) {
   return programExercises(programId).find((item) => item.exercise_id === link.exercise_id) || null;
 }
 
-function targetFromSets(row) {
-  const link = byId("workout_exercises", row.workout_exercise_id);
-  if (!link) return null;
+function targetAfter(link) {
   const planned = plannedForLatest(link);
   if (!planned) return null;
-  const done = setsOf(link.id)
-    .map((set) => (set.id === row.id ? row : set))
-    .filter((set) => !set.is_warmup && set.completed_at && set.weight_kg > 0 && set.reps > 0);
+  const working = setsOf(link.id).filter((set) => !set.is_warmup);
+  const done = working.filter((set) => set.completed_at && set.weight_kg > 0 && set.reps > 0);
   if (done.length === 0) return null;
   const last = done.reduce((latest, set) => (set.completed_at >= latest.completed_at ? set : latest));
-  if (planned.target_weight_kg === last.weight_kg && planned.target_reps === last.reps) return null;
-  return { ...planned, target_weight_kg: last.weight_kg, target_reps: last.reps };
+  const next = { ...planned, target_sets: working.length, target_weight_kg: last.weight_kg, target_reps: last.reps };
+  return next.target_sets === planned.target_sets && next.target_weight_kg === planned.target_weight_kg && next.target_reps === planned.target_reps ? null : next;
+}
+
+export async function finishWorkout(id, finishedAt = now()) {
+  const current = byId("workouts", id);
+  if (!current) return;
+  const entries = [{ table: "workouts", row: { ...current, finished_at: finishedAt } }];
+  for (const link of workoutExercises(id)) {
+    const target = targetAfter(link);
+    if (target) entries.push({ table: "program_exercises", row: target });
+  }
+  await commit(entries);
 }
 
 export async function updateSet(id, patch) {
   const current = byId("sets", id);
   if (!current) return;
-  const row = { ...current, ...patch };
-  const entries = [{ table: "sets", row }];
-  const target = targetFromSets(row);
-  if (target) entries.push({ table: "program_exercises", row: target });
-  await commit(entries);
+  await commit([{ table: "sets", row: { ...current, ...patch } }]);
 }
 
 export async function deleteSet(id) {
   const current = byId("sets", id);
   if (!current) return;
-  const entries = [{ table: "sets", row: { ...current, deleted_at: now() } }];
-  const link = byId("workout_exercises", current.workout_exercise_id);
-  if (link && !current.is_warmup) {
-    const target = targetFromRows(link, setsOf(link.id).filter((set) => !set.is_warmup && set.id !== id).length);
-    if (target) entries.push({ table: "program_exercises", row: target });
-  }
-  await commit(entries);
+  await commit([{ table: "sets", row: { ...current, deleted_at: now() } }]);
 }
 
 export function programExercises(programId) {
@@ -737,7 +727,7 @@ export function exerciseSessions(exerciseId) {
   const byWorkout = new Map();
   for (const link of index().linksByExercise.get(exerciseId) || []) {
     const workout = byId("workouts", link.workout_id);
-    if (!workout) continue;
+    if (!workout || !workout.finished_at) continue;
     const sets = workingSets(link.id);
     if (sets.length === 0) continue;
     const session = byWorkout.get(workout.id);
@@ -818,6 +808,7 @@ export function weeklyBreakdown(weeks = 8) {
   }
   const linksByWorkout = index().linksByWorkout;
   for (const workout of list("workouts")) {
+    if (!workout.finished_at) continue;
     const performed = new Date(`${workout.performed_on}T00:00:00`);
     const week = buckets.find((item) => performed >= item.start && performed < item.end);
     if (!week) continue;
