@@ -1,13 +1,9 @@
 import { checkAccess } from "./access.js";
-import { classify } from "./suggest.js";
-import { nameKey } from "../public/app/muscles.js";
 
 const MAX_BOUND_PARAMS = 90;
 const MAX_INSERT_STATEMENTS = 40;
 const PULL_LIMIT = 400;
 const MAX_MUTATIONS = 200;
-const SUGGEST_MIN = 3;
-const SUGGEST_MAX = 80;
 
 const text = (v) => (v === undefined || v === null ? null : String(v));
 const int = (v) => {
@@ -246,34 +242,8 @@ async function handleReport(request, env) {
   return json({ ok: true });
 }
 
-async function suggest(request, env, ctx) {
-  const payload = await request.json().catch(() => null);
-  const name = payload && typeof payload.name === "string" ? payload.name.trim().replace(/\s+/g, " ").slice(0, SUGGEST_MAX) : "";
-  if (name.length < SUGGEST_MIN) return json({ muscle: null });
-  const key = nameKey(name);
-  const cached = await env.DB.prepare("SELECT muscle_group, secondary FROM suggestions WHERE key = ?1").bind(key).first();
-  if (cached) return json({ muscle: cached.muscle_group ? cached : null });
-  if (!env.GEMINI_API_KEY) return json({ muscle: null });
-  try {
-    const result = await classify(env.GEMINI_API_KEY, name);
-    if (!result) return json({ muscle: null });
-    const { muscle } = result;
-    ctx.waitUntil(
-      env.DB.prepare("INSERT OR REPLACE INTO suggestions (key, muscle_group, secondary, model, created_at) VALUES (?1, ?2, ?3, ?4, ?5)")
-        .bind(key, muscle && muscle.muscle_group, muscle && muscle.secondary, result.model, Date.now())
-        .run()
-        .catch(() => {})
-    );
-    return json({ muscle });
-  } catch (error) {
-    ctx.waitUntil(recordError(env, { kind: "suggest", message: String(error && error.message), route: "/api/suggest" }));
-    return json({ muscle: null });
-  }
-}
-
 const ROUTES = {
   "/api/report": handleReport,
-  "/api/suggest": suggest,
   "/api/sync": sync
 };
 

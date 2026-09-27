@@ -1,38 +1,7 @@
 import { el, icon, clear, openSheet, searchField, toast } from "../dom.js";
 import { t, muscleGroupName, exerciseMuscleName } from "../i18n.js";
-import { MUSCLE_GROUPS, exercisesByRecent, createExercise, exerciseByName } from "../store.js";
-import { nameKey } from "../muscles.js";
+import { MUSCLE_GROUPS, exercisesByRecent, createExercise } from "../store.js";
 import { openExerciseMenu, muscleEditor } from "./exercises.js";
-
-const SUGGEST_MIN = 3;
-const SUGGEST_DELAY = 600;
-const SUGGEST_TIMEOUT = 6000;
-const CREATE_WAIT = 2500;
-const suggestions = new Map();
-
-function suggestMuscle(name) {
-  const known = exerciseByName(name);
-  if (known) return Promise.resolve({ muscle_group: known.muscle_group, secondary: known.secondary || null });
-  const key = nameKey(name);
-  if (!suggestions.has(key)) {
-    const request = fetch("/api/suggest", {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify({ name }),
-      redirect: "manual",
-      cache: "no-store",
-      signal: AbortSignal.timeout(SUGGEST_TIMEOUT)
-    })
-      .then((response) => (response.ok ? response.json() : Promise.reject(new Error(String(response.status)))))
-      .then((body) => (body && body.muscle && MUSCLE_GROUPS.includes(body.muscle.muscle_group) ? body.muscle : null))
-      .catch(() => {
-        suggestions.delete(key);
-        return null;
-      });
-    suggestions.set(key, request);
-  }
-  return suggestions.get(key);
-}
 
 export function openExercisePicker(onPick, title = t("addExercise")) {
   let query = "";
@@ -131,26 +100,6 @@ export function openExercisePicker(onPick, title = t("addExercise")) {
 function openExerciseCreator(initialName, onCreated) {
   let name = initialName || "";
   let muscle = { muscle_group: MUSCLE_GROUPS[0], secondary: null };
-  let touched = false;
-  let pending = null;
-  let timer = 0;
-  const editor = muscleEditor(muscle, (next) => {
-    touched = true;
-    muscle = next;
-  });
-  const guess = () => {
-    clearTimeout(timer);
-    const asked = name.trim();
-    if (touched || asked.length < SUGGEST_MIN) return (pending = null);
-    const request = suggestMuscle(asked);
-    pending = request;
-    request.then((next) => {
-      if (!next || touched || pending !== request) return;
-      muscle = next;
-      editor.show(next);
-    });
-    return request;
-  };
   openSheet((close) => [
     el("h2", { text: t("newExercise") }),
     el("input", {
@@ -159,11 +108,9 @@ function openExerciseCreator(initialName, onCreated) {
       value: name,
       oninput: (event) => {
         name = event.target.value;
-        clearTimeout(timer);
-        timer = setTimeout(guess, SUGGEST_DELAY);
       }
     }),
-    editor,
+    muscleEditor(muscle, (next) => (muscle = next)),
     el("button", {
       class: "btn primary block",
       type: "button",
@@ -171,13 +118,10 @@ function openExerciseCreator(initialName, onCreated) {
       onclick: async (event) => {
         if (!name.trim()) return toast(t("nameRequired"));
         event.currentTarget.disabled = true;
-        const request = guess();
-        if (request) await Promise.race([request, new Promise((resolve) => setTimeout(resolve, CREATE_WAIT))]);
         const exercise = await createExercise(name.trim(), muscle);
         close();
         if (onCreated) onCreated(exercise);
       }
     })
-  ], () => clearTimeout(timer));
-  guess();
+  ]);
 }

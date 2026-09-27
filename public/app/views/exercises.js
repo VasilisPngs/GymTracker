@@ -94,13 +94,8 @@ function toggleChip(label, pressed, onToggle) {
   });
 }
 
-const editorState = (exercise) => ({
-  group: exercise.muscle_group,
-  secondary: new Set(secondaryOf(exercise))
-});
-
 export function muscleEditor(exercise, onChange) {
-  let state = editorState(exercise);
+  const state = { group: exercise.muscle_group, secondary: new Set(secondaryOf(exercise)) };
   const node = el("div", { class: "muscle-editor" });
   const emit = () =>
     onChange({
@@ -145,10 +140,6 @@ export function muscleEditor(exercise, onChange) {
     );
   };
   paint();
-  node.show = (next) => {
-    state = editorState(next);
-    paint();
-  };
   return node;
 }
 
