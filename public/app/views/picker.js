@@ -1,7 +1,7 @@
 import { el, icon, clear, openSheet, searchField, toast } from "../dom.js";
-import { t, muscleGroupName } from "../i18n.js";
+import { t, muscleGroupName, exerciseMuscleName } from "../i18n.js";
 import { MUSCLE_GROUPS, exercisesByRecent, createExercise } from "../store.js";
-import { openExerciseMenu } from "./exercises.js";
+import { openExerciseMenu, muscleEditor } from "./exercises.js";
 
 export function openExercisePicker(onPick, title = t("addExercise")) {
   let query = "";
@@ -32,7 +32,7 @@ export function openExercisePicker(onPick, title = t("addExercise")) {
         el("div", { class: "picker-row" }, [
           el("button", { class: "list-item", type: "button", onclick: () => pick(exercise.id) }, [
             el("span", { class: "picker-name", text: exercise.name }),
-            el("span", { class: "badge", text: muscleGroupName(exercise.muscle_group) })
+            el("span", { class: "badge", text: exerciseMuscleName(exercise) })
           ]),
           el("button", {
             class: "btn small",
@@ -99,7 +99,7 @@ export function openExercisePicker(onPick, title = t("addExercise")) {
 
 function openExerciseCreator(initialName, onCreated) {
   let name = initialName || "";
-  let group = MUSCLE_GROUPS[0];
+  let muscle = { muscle_group: MUSCLE_GROUPS[0], region: null, secondary: null };
   openSheet((close) => [
     el("h2", { text: t("newExercise") }),
     el("input", {
@@ -110,18 +110,14 @@ function openExerciseCreator(initialName, onCreated) {
         name = event.target.value;
       }
     }),
-    el(
-      "select",
-      { onchange: (event) => (group = event.target.value) },
-      MUSCLE_GROUPS.map((item) => el("option", { value: item, text: muscleGroupName(item) }))
-    ),
+    muscleEditor(muscle, (next) => (muscle = next)),
     el("button", {
       class: "btn primary block",
       type: "button",
       text: t("create"),
       onclick: async () => {
         if (!name.trim()) return toast(t("nameRequired"));
-        const exercise = await createExercise(name.trim(), group);
+        const exercise = await createExercise(name.trim(), muscle);
         close();
         if (onCreated) onCreated(exercise);
       }

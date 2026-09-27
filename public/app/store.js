@@ -19,6 +19,40 @@ export const MUSCLE_GROUPS = [
   "Abs"
 ];
 
+export const MUSCLE_REGIONS = {
+  Chest: ["Upper", "Middle", "Lower"],
+  Back: ["Width", "Thickness"],
+  Shoulders: ["Front", "Side", "Rear"],
+  Traps: ["Upper", "Middle", "Lower"],
+  Biceps: ["LongHead", "ShortHead", "Brachialis"],
+  Triceps: ["LongHead", "LateralHead", "MedialHead"],
+  Forearms: ["Flexors", "Extensors", "Brachioradialis"],
+  Quads: ["RectusFemoris", "Outer", "Inner"],
+  Hamstrings: ["Outer", "Inner"],
+  Glutes: ["Maximus", "Medius"],
+  Calves: ["Gastrocnemius", "Soleus"],
+  Abs: ["Upper", "Lower", "Obliques"]
+};
+
+const validRegion = (group, region) => (MUSCLE_REGIONS[group] || []).includes(region);
+
+export function regionOf(exercise) {
+  return validRegion(exercise.muscle_group, exercise.region) ? exercise.region : null;
+}
+
+export function secondaryOf(exercise) {
+  if (!exercise.secondary) return [];
+  const seen = new Set([exercise.muscle_group]);
+  const targets = [];
+  for (const target of exercise.secondary.split(",")) {
+    const [group, region] = target.split(".");
+    if (!MUSCLE_GROUPS.includes(group) || seen.has(group) || (region !== undefined && !validRegion(group, region))) continue;
+    seen.add(group);
+    targets.push(target);
+  }
+  return targets;
+}
+
 export const storeEvents = new EventTarget();
 
 const cache = {
@@ -564,11 +598,13 @@ export async function startWorkoutFromProgram(programId, performed_on = todayISO
   return workout;
 }
 
-export async function createExercise(name, muscle_group) {
+export async function createExercise(name, muscle) {
   const row = {
     id: uid(),
     name,
-    muscle_group,
+    muscle_group: muscle.muscle_group,
+    region: muscle.region || null,
+    secondary: muscle.secondary || null,
     created_at: now(),
     deleted_at: null
   };
@@ -682,6 +718,12 @@ function startOfWeek(date) {
   return copy;
 }
 
+function credit(week, group, region, amount) {
+  week.byMuscle[group] += amount;
+  const regions = week.byRegion[group];
+  if (regions) regions[region || ""] = (regions[region || ""] || 0) + amount;
+}
+
 export function weeklyBreakdown(weeks = 8) {
   const buckets = [];
   const base = startOfWeek(new Date());
@@ -697,7 +739,8 @@ export function weeklyBreakdown(weeks = 8) {
       volume: 0,
       sets: 0,
       workouts: 0,
-      byMuscle: Object.fromEntries(MUSCLE_GROUPS.map((group) => [group, 0]))
+      byMuscle: Object.fromEntries(MUSCLE_GROUPS.map((group) => [group, 0])),
+      byRegion: Object.fromEntries(Object.keys(MUSCLE_REGIONS).map((group) => [group, {}]))
     });
   }
   const linksByWorkout = index().linksByWorkout;
@@ -715,7 +758,11 @@ export function weeklyBreakdown(weeks = 8) {
       week.volume += summary.volume;
       week.sets += sets.length;
       if (exercise && week.byMuscle[exercise.muscle_group] !== undefined) {
-        week.byMuscle[exercise.muscle_group] += sets.length;
+        credit(week, exercise.muscle_group, regionOf(exercise), sets.length);
+        for (const target of secondaryOf(exercise)) {
+          const [group, region] = target.split(".");
+          credit(week, group, region || null, sets.length / 2);
+        }
       }
     }
     if (counted) week.workouts += 1;
