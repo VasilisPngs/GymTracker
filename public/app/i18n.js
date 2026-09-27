@@ -111,6 +111,10 @@ const STRINGS = {
   workoutsThisWeek: ["Workouts this week", "Προπονήσεις αυτή την εβδομάδα"],
   workingSetsLabel: ["Working sets", "Κύρια σετ"],
   setsPerMuscle: ["Sets per muscle", "Σετ ανά μυϊκή ομάδα"],
+  muscleGroup: ["Muscle group", "Μυϊκή ομάδα"],
+  muscleRegion: ["Area (optional)", "Περιοχή (προαιρετικό)"],
+  alsoWorks: ["Also works (optional, counts as half a set)", "Δουλεύει και (προαιρετικό, μετράει μισό σετ)"],
+  generalRegion: ["General", "Γενικά"],
   progressPerExercise: ["Progress per exercise", "Πρόοδος ανά άσκηση"],
   lastWeekWas: ["Last week: {sessions} · {sets}", "Προηγούμενη εβδομάδα: {sessions} · {sets}"],
   thisWeek: ["This week (previous)", "Αυτή (προηγούμενη)"],
@@ -161,6 +165,43 @@ const MUSCLE_GROUPS = {
   Abductors: "Απαγωγοί",
   Calves: "Γάμπες",
   Abs: "Κοιλιακοί"
+};
+
+const MUSCLE_NAMES_EN = { LowerBack: "Lower back" };
+
+const MUSCLE_PARTS = {
+  "Chest.Upper": [["Upper", "Άνω"], ["Upper chest", "Άνω στήθος"]],
+  "Chest.Middle": [["Middle", "Μέσο"], ["Middle chest", "Μέσο στήθος"]],
+  "Chest.Lower": [["Lower", "Κάτω"], ["Lower chest", "Κάτω στήθος"]],
+  "Back.Width": [["Width", "Φάρδος"], ["Back width", "Φάρδος πλάτης"]],
+  "Back.Thickness": [["Thickness", "Πάχος"], ["Back thickness", "Πάχος πλάτης"]],
+  "Shoulders.Front": [["Front", "Εμπρός"], ["Front delts", "Εμπρός ώμοι"]],
+  "Shoulders.Side": [["Side", "Πλάγιοι"], ["Side delts", "Πλάγιοι ώμοι"]],
+  "Shoulders.Rear": [["Rear", "Πίσω"], ["Rear delts", "Πίσω ώμοι"]],
+  "Traps.Upper": [["Upper", "Άνω"], ["Upper traps", "Άνω τραπεζοειδείς"]],
+  "Traps.Middle": [["Middle", "Μέσοι"], ["Middle traps", "Μέσοι τραπεζοειδείς"]],
+  "Traps.Lower": [["Lower", "Κάτω"], ["Lower traps", "Κάτω τραπεζοειδείς"]],
+  "Biceps.LongHead": [["Long head", "Μακριά κεφαλή"], ["Biceps long head", "Μακριά κεφαλή δικεφάλου"]],
+  "Biceps.ShortHead": [["Short head", "Κοντή κεφαλή"], ["Biceps short head", "Κοντή κεφαλή δικεφάλου"]],
+  "Biceps.Brachialis": [["Brachialis", "Βραχιόνιος"], ["Brachialis", "Βραχιόνιος"]],
+  "Triceps.LongHead": [["Long head", "Μακριά κεφαλή"], ["Triceps long head", "Μακριά κεφαλή τρικεφάλου"]],
+  "Triceps.LateralHead": [["Lateral head", "Έξω κεφαλή"], ["Triceps lateral head", "Έξω κεφαλή τρικεφάλου"]],
+  "Triceps.MedialHead": [["Medial head", "Έσω κεφαλή"], ["Triceps medial head", "Έσω κεφαλή τρικεφάλου"]],
+  "Forearms.Flexors": [["Flexors", "Καμπτήρες"], ["Forearm flexors", "Καμπτήρες πήχη"]],
+  "Forearms.Extensors": [["Extensors", "Εκτείνοντες"], ["Forearm extensors", "Εκτείνοντες πήχη"]],
+  "Forearms.Brachioradialis": [["Brachioradialis", "Βραχιονοκερκιδικός"], ["Brachioradialis", "Βραχιονοκερκιδικός"]],
+  "Quads.RectusFemoris": [["Rectus femoris", "Ορθός μηριαίος"], ["Rectus femoris", "Ορθός μηριαίος"]],
+  "Quads.Outer": [["Outer", "Εξωτερικό"], ["Outer quad", "Εξωτερικό τετρακέφαλο"]],
+  "Quads.Inner": [["Teardrop", "Σταγόνα"], ["Teardrop (inner quad)", "Σταγόνα (εσωτερικό τετρακέφαλο)"]],
+  "Hamstrings.Outer": [["Outer", "Εξωτερικά"], ["Outer hamstrings", "Εξωτερικά δικέφαλα μηριαία"]],
+  "Hamstrings.Inner": [["Inner", "Εσωτερικά"], ["Inner hamstrings", "Εσωτερικά δικέφαλα μηριαία"]],
+  "Glutes.Maximus": [["Maximus", "Μέγας"], ["Gluteus maximus", "Μέγας γλουτιαίος"]],
+  "Glutes.Medius": [["Medius", "Μέσος"], ["Gluteus medius", "Μέσος γλουτιαίος"]],
+  "Calves.Gastrocnemius": [["Gastrocnemius", "Γαστροκνήμιος"], ["Gastrocnemius", "Γαστροκνήμιος"]],
+  "Calves.Soleus": [["Soleus", "Υποκνημίδιος"], ["Soleus", "Υποκνημίδιος"]],
+  "Abs.Upper": [["Upper", "Άνω"], ["Upper abs", "Άνω κοιλιακοί"]],
+  "Abs.Lower": [["Lower", "Κάτω"], ["Lower abs", "Κάτω κοιλιακοί"]],
+  "Abs.Obliques": [["Obliques", "Πλάγιοι"], ["Obliques", "Πλάγιοι κοιλιακοί"]]
 };
 
 export const i18nEvents = new EventTarget();
@@ -224,4 +265,10 @@ export function relativeDay(iso) {
   return t("trainedDaysAgo", { days });
 }
 
-export const muscleGroupName = (value) => translateFrom(MUSCLE_GROUPS, value);
+export const muscleGroupName = (value) => (current === "el" ? translateFrom(MUSCLE_GROUPS, value) : MUSCLE_NAMES_EN[value] || value);
+
+export const regionName = (group, region) => (MUSCLE_PARTS[`${group}.${region}`] || [[region, region]])[0][index];
+
+export const targetName = (target) => (MUSCLE_PARTS[target] ? MUSCLE_PARTS[target][1][index] : muscleGroupName(target.split(".")[0]));
+
+export const exerciseMuscleName = (exercise) => targetName(`${exercise.muscle_group}.${exercise.region}`);

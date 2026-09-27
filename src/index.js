@@ -23,6 +23,8 @@ const SCHEMA = {
     id: { cast: text, required: true },
     name: { cast: text, required: true },
     muscle_group: { cast: text, required: true },
+    region: { cast: text },
+    secondary: { cast: text },
     created_at: { cast: int, required: true },
     deleted_at: { cast: int }
   },

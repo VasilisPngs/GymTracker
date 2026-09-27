@@ -1,6 +1,9 @@
-import { el, icon, formatDate, formatNumber, plural, confirmSheet, openSheet } from "../dom.js";
+import { el, icon, clear, formatDate, formatNumber, plural, confirmSheet, openSheet } from "../dom.js";
 import {
   MUSCLE_GROUPS,
+  MUSCLE_REGIONS,
+  regionOf,
+  secondaryOf,
   byId,
   exerciseSessions,
   personalRecords,
@@ -10,7 +13,7 @@ import {
 } from "../store.js";
 import { sparkline } from "../chart.js";
 import { navigate } from "../router.js";
-import { t, muscleGroupName } from "../i18n.js";
+import { t, muscleGroupName, regionName, exerciseMuscleName } from "../i18n.js";
 
 export function renderExerciseDetail(container, params) {
   const exercise = byId("exercises", params.id);
@@ -29,7 +32,7 @@ export function renderExerciseDetail(container, params) {
           el("h1", { text: exercise.name }),
           el("div", {
             class: "tiny",
-            text: muscleGroupName(exercise.muscle_group)
+            text: exerciseMuscleName(exercise)
           })
         ]),
         el("button", {
@@ -82,6 +85,112 @@ export function renderExerciseDetail(container, params) {
   container.append(el("div", { class: "card" }, [el("h2", { text: t("sessionsHeading") }), list]));
 }
 
+function toggleChip(label, pressed, onToggle) {
+  return el("button", {
+    class: "chip",
+    type: "button",
+    text: label,
+    "aria-pressed": pressed ? "true" : "false",
+    onclick: (event) => onToggle(event.currentTarget)
+  });
+}
+
+function regionChips(group, selected, onSelect) {
+  const row = el(
+    "div",
+    { class: "chips wrap" },
+    MUSCLE_REGIONS[group].map((region) =>
+      toggleChip(regionName(group, region), selected === region, (chip) => {
+        const next = selected === region ? null : region;
+        selected = next;
+        for (const item of row.children) item.setAttribute("aria-pressed", item === chip && next ? "true" : "false");
+        onSelect(next);
+      })
+    )
+  );
+  return row;
+}
+
+export function muscleEditor(exercise, onChange) {
+  const state = {
+    group: exercise.muscle_group,
+    region: regionOf(exercise),
+    secondary: new Map(secondaryOf(exercise).map((target) => target.split(".")).map(([group, region]) => [group, region || null]))
+  };
+  const node = el("div", { class: "muscle-editor" });
+  const emit = () =>
+    onChange({
+      muscle_group: state.group,
+      region: state.region,
+      secondary: state.secondary.size ? [...state.secondary].map(([group, region]) => (region ? `${group}.${region}` : group)).join(",") : null
+    });
+  const paint = () => {
+    clear(node);
+    node.append(
+      el(
+        "select",
+        {
+          "aria-label": t("muscleGroup"),
+          onchange: (event) => {
+            state.group = event.target.value;
+            if (!(MUSCLE_REGIONS[state.group] || []).includes(state.region)) state.region = null;
+            state.secondary.delete(state.group);
+            emit();
+            paint();
+          }
+        },
+        MUSCLE_GROUPS.map((item) => el("option", { value: item, text: muscleGroupName(item), selected: item === state.group }))
+      )
+    );
+    if (MUSCLE_REGIONS[state.group]) {
+      node.append(
+        el("span", { class: "tiny", text: t("muscleRegion") }),
+        regionChips(state.group, state.region, (region) => {
+          state.region = region;
+          emit();
+        })
+      );
+    }
+    const refinements = el("div", { class: "muscle-refine" });
+    const paintRefinements = () => {
+      clear(refinements);
+      for (const group of MUSCLE_GROUPS) {
+        if (!state.secondary.has(group) || !MUSCLE_REGIONS[group]) continue;
+        refinements.append(
+          el("div", { class: "muscle-refine-row" }, [
+            el("span", { class: "tiny", text: muscleGroupName(group) }),
+            regionChips(group, state.secondary.get(group), (region) => {
+              state.secondary.set(group, region);
+              emit();
+            })
+          ])
+        );
+      }
+    };
+    node.append(
+      el("span", { class: "tiny", text: t("alsoWorks") }),
+      el(
+        "div",
+        { class: "chips wrap" },
+        MUSCLE_GROUPS.filter((group) => group !== state.group).map((group) =>
+          toggleChip(muscleGroupName(group), state.secondary.has(group), (chip) => {
+            const active = !state.secondary.has(group);
+            if (active) state.secondary.set(group, null);
+            else state.secondary.delete(group);
+            chip.setAttribute("aria-pressed", active ? "true" : "false");
+            paintRefinements();
+            emit();
+          })
+        )
+      ),
+      refinements
+    );
+    paintRefinements();
+  };
+  paint();
+  return node;
+}
+
 export function openExerciseMenu(exercise, onChange) {
   let name = exercise.name;
   openSheet((close) => [
@@ -94,11 +203,7 @@ export function openExerciseMenu(exercise, onChange) {
       },
       onkeydown: (event) => event.key === "Enter" && close()
     }),
-    el(
-      "select",
-      { onchange: (event) => updateExercise(exercise.id, { muscle_group: event.target.value }) },
-      MUSCLE_GROUPS.map((item) => el("option", { value: item, text: muscleGroupName(item), selected: item === exercise.muscle_group }))
-    ),
+    muscleEditor(exercise, (patch) => updateExercise(exercise.id, patch)),
     el("button", {
       class: "btn block danger",
       type: "button",

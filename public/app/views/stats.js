@@ -1,6 +1,6 @@
 import { el, icon, clear, formatDate, formatNumber, plural, searchField } from "../dom.js";
-import { MUSCLE_GROUPS, list, weeklyBreakdown, exerciseSessions } from "../store.js";
-import { t, muscleGroupName } from "../i18n.js";
+import { MUSCLE_GROUPS, MUSCLE_REGIONS, list, weeklyBreakdown, exerciseSessions } from "../store.js";
+import { t, muscleGroupName, regionName, exerciseMuscleName } from "../i18n.js";
 
 function progressRows() {
   const rows = [];
@@ -22,6 +22,15 @@ function progressRows() {
     });
   }
   return rows.sort((a, b) => (a.performed_on < b.performed_on ? 1 : a.performed_on > b.performed_on ? -1 : 0));
+}
+
+function regionSplit(group, week) {
+  const regions = MUSCLE_REGIONS[group];
+  const split = week.byRegion[group];
+  if (!regions || !regions.some((region) => split[region] > 0)) return null;
+  const parts = regions.map((region) => `${regionName(group, region)}\u00a0${formatNumber(split[region] || 0)}`);
+  if (split[""] > 0) parts.push(`${t("generalRegion")}\u00a0${formatNumber(split[""])}`);
+  return el("div", { class: "tiny", text: parts.join("\u00a0· ") });
 }
 
 export function renderStats(container) {
@@ -67,11 +76,11 @@ export function renderStats(container) {
           el("span", { class: "tiny", text: t("thisWeek") })
         ]),
         ...muscles.map((row) =>
-          el("div", { class: "row between" }, [
-            el("span", { text: muscleGroupName(row.group) }),
+          el("div", { class: "row between muscle-row" }, [
+            el("span", { class: "grow" }, [el("div", { text: muscleGroupName(row.group) }), regionSplit(row.group, current)]),
             el("span", { class: "num" }, [
-              el("span", { text: String(row.value) }),
-              el("span", { class: "tiny", text: ` (${row.before})` })
+              el("span", { text: formatNumber(row.value) }),
+              el("span", { class: "tiny", text: ` (${formatNumber(row.before)})` })
             ])
           ])
         )
@@ -96,7 +105,7 @@ export function renderStats(container) {
           el("a", { class: "list-item", href: `/exercise/${row.exercise.id}`, "data-link": "" }, [
             el("span", { class: "grow" }, [
               el("div", { text: row.exercise.name }),
-              el("div", { class: "tiny", text: muscleGroupName(row.exercise.muscle_group) })
+              el("div", { class: "tiny", text: exerciseMuscleName(row.exercise) })
             ]),
             el("span", { class: "tiny num", style: "text-align:right" }, [
               el("div", {}, [`${formatNumber(row.weight)} kg × ${row.reps}`, row.trend ? " " : null, row.trend ? icon(row.trend) : null])

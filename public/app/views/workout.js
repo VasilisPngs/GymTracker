@@ -1,5 +1,5 @@
 import { el, icon, append, clear, formatDate, formatDay, formatDuration, formatNumber, plural, stepper, openSheet, confirmSheet, moveRow, toast } from "../dom.js";
-import { t, muscleGroupName } from "../i18n.js";
+import { t, exerciseMuscleName } from "../i18n.js";
 import {
   byId,
   now,
@@ -124,7 +124,7 @@ function exerciseBlock(workout, link) {
       el("div", { class: "grow" }, [
         el("div", { class: "exercise-title", text: exercise.name }),
         el("div", { class: "tiny" }, [
-          el("span", { class: "badge", text: muscleGroupName(exercise.muscle_group) }),
+          el("span", { class: "badge", text: exerciseMuscleName(exercise) }),
           summary.count > 0 ? ` ${plural(summary.count, "set")}` : ` ${t("noWorkingSets")}`
         ])
       ]),

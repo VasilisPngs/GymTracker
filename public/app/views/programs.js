@@ -1,5 +1,5 @@
 import { el, icon, plural, stepper, openSheet, confirmSheet, moveRow, toast } from "../dom.js";
-import { t, muscleGroupName, relativeDay } from "../i18n.js";
+import { t, exerciseMuscleName, relativeDay } from "../i18n.js";
 import {
   byId,
   storeEvents,
@@ -71,7 +71,7 @@ function programRow(item) {
     el("div", { class: "exercise-head" }, [
       el("div", { class: "grow" }, [
         el("div", { class: "exercise-title", text: exercise.name }),
-        el("div", { class: "tiny" }, [el("span", { class: "badge", text: muscleGroupName(exercise.muscle_group) })])
+        el("div", { class: "tiny" }, [el("span", { class: "badge", text: exerciseMuscleName(exercise) })])
       ]),
       el("div", { class: "row" }, [
         el("button", {
