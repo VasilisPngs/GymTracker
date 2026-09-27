@@ -18,7 +18,7 @@ export const MUSCLE_GROUPS = [
 ];
 
 export const MUSCLE_REGIONS = {
-  Chest: ["Upper", "Lower"],
+  Chest: ["Upper", "Middle", "Lower"],
   Back: ["Width", "Thickness"],
   Shoulders: ["Front", "Side", "Rear"],
   Traps: ["Upper", "Middle", "Lower"],

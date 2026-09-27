@@ -11,7 +11,7 @@ const WINDOW_LIMIT = 12;
 const DEFAULT_PAUSE_MS = 60000;
 
 const MUSCLES = {
-  Chest: ["pectoralis major: shoulder horizontal adduction, flexion, and extension from overhead", { Upper: "clavicular head", Lower: "costal and abdominal fibres" }],
+  Chest: ["pectoralis major: shoulder horizontal adduction, flexion, and extension from overhead", { Upper: "clavicular head", Middle: "sternal head", Lower: "costal and abdominal fibres" }],
   Back: ["latissimus dorsi, teres major, rhomboids", { Width: "latissimus dorsi and teres major: shoulder extension and adduction", Thickness: "rhomboids and lower lats: scapular retraction with shoulder extension" }],
   LowerBack: ["erector spinae: spinal extension"],
   Shoulders: ["deltoids", { Front: "anterior deltoid: shoulder flexion", Side: "lateral deltoid: shoulder abduction", Rear: "posterior deltoid: horizontal abduction" }],
