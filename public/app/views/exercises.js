@@ -112,12 +112,14 @@ function regionChips(group, selected, onSelect) {
   return row;
 }
 
+const editorState = (exercise) => ({
+  group: exercise.muscle_group,
+  region: regionOf(exercise),
+  secondary: new Map(secondaryOf(exercise).map((target) => target.split(".")).map(([group, region]) => [group, region || null]))
+});
+
 export function muscleEditor(exercise, onChange) {
-  const state = {
-    group: exercise.muscle_group,
-    region: regionOf(exercise),
-    secondary: new Map(secondaryOf(exercise).map((target) => target.split(".")).map(([group, region]) => [group, region || null]))
-  };
+  let state = editorState(exercise);
   const node = el("div", { class: "muscle-editor" });
   const emit = () =>
     onChange({
@@ -191,6 +193,10 @@ export function muscleEditor(exercise, onChange) {
     paintRefinements();
   };
   paint();
+  node.show = (next) => {
+    state = editorState(next);
+    paint();
+  };
   return node;
 }
 
