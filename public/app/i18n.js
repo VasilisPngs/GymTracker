@@ -29,8 +29,9 @@ const STRINGS = {
 
   exercisesTitle: ["Exercises", "Ασκήσεις"],
   newExercise: ["New exercise", "Νέα άσκηση"],
-  exerciseNamePlaceholder: ["Name (e.g. Chest press, upstairs)", "Όνομα (π.χ. Πρέσα στήθους, πάνω)"],
+  exerciseNamePlaceholder: ["e.g. Chest press, upstairs", "π.χ. Πρέσα στήθους, πάνω"],
   muscleGroup: ["Muscle group", "Μυϊκή ομάδα"],
+  chooseGroup: ["Choose", "Επιλογή"],
   noExercises: ["No exercises yet. Add the first one.", "Καμία άσκηση ακόμα. Πρόσθεσε την πρώτη."],
   exerciseNotFound: ["Exercise not found.", "Η άσκηση δεν βρέθηκε."],
   lastDone: ["Last done {when}", "Τελευταία φορά {when}"],

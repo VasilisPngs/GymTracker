@@ -55,28 +55,30 @@ function summary(row) {
 function muscleSelect(value, onChange) {
   return el("label", { class: "field" }, [
     el("span", { class: "tiny", text: t("muscleGroup") }),
-    el(
-      "select",
-      { onchange: (event) => onChange(event.target.value) },
-      MUSCLE_GROUPS.map((group) => el("option", { value: group, text: muscleGroupName(group), selected: group === value }))
-    )
+    el("select", { onchange: (event) => onChange(event.target.value) }, [
+      value ? null : el("option", { value: "", text: t("chooseGroup"), disabled: true, selected: true }),
+      ...MUSCLE_GROUPS.map((group) => el("option", { value: group, text: muscleGroupName(group), selected: group === value }))
+    ])
   ]);
 }
 
 function openCreator(group) {
   let name = "";
-  let muscle = group || MUSCLE_GROUPS[0];
+  let muscle = group;
   openSheet(
-    (close) =>
-      el(
+    (close) => {
+      const create = el("button", { class: "btn primary grow", type: "submit", text: t("create"), disabled: true });
+      const validate = () => {
+        create.disabled = !name.trim() || !muscle;
+      };
+      return el(
         "form",
         {
           onsubmit: async (event) => {
             event.preventDefault();
-            const trimmed = name.trim();
-            if (!trimmed) return;
+            if (create.disabled) return;
             close();
-            const row = await createExercise(trimmed, muscle);
+            const row = await createExercise(name.trim(), muscle);
             navigate(`/exercise/${row.id}`);
           }
         },
@@ -85,22 +87,21 @@ function openCreator(group) {
           el("input", {
             type: "text",
             autocomplete: "off",
-            required: true,
             enterKeyHint: "done",
             placeholder: t("exerciseNamePlaceholder"),
             oninput: (event) => {
               name = event.target.value;
+              validate();
             }
           }),
           muscleSelect(muscle, (value) => {
             muscle = value;
+            validate();
           }),
-          el("div", { class: "row" }, [
-            el("button", { class: "btn grow", type: "button", text: t("cancel"), onclick: close }),
-            el("button", { class: "btn primary grow", type: "submit", text: t("create") })
-          ])
+          el("div", { class: "row" }, [el("button", { class: "btn grow", type: "button", text: t("cancel"), onclick: close }), create])
         ]
-      ),
+      );
+    },
     null,
     true
   );
