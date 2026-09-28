@@ -56,7 +56,7 @@ function render() {
     if (label) label.textContent = t(TAB_LABELS[tab.dataset.route]);
   }
   clear(view);
-  (VIEWS[route.name] || renderWorkout)(view, route.params);
+  (VIEWS[route.name] || renderWorkout)(view, route.params, key !== lastRouteKey);
   if (key !== lastRouteKey) {
     lastRouteKey = key;
     view.classList.remove("enter");

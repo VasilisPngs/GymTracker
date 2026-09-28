@@ -708,6 +708,44 @@ function startOfWeek(date) {
   return copy;
 }
 
+function emptyBucket(start, end) {
+  return {
+    key: todayISO(start),
+    start,
+    end,
+    volume: 0,
+    sets: 0,
+    workouts: 0,
+    byMuscle: Object.fromEntries(MUSCLE_GROUPS.map((group) => [group, 0]))
+  };
+}
+
+function fillBuckets(buckets) {
+  const linksByWorkout = index().linksByWorkout;
+  for (const workout of list("workouts")) {
+    if (!workout.finished_at) continue;
+    const performed = new Date(`${workout.performed_on}T00:00:00`);
+    const bucket = buckets.find((item) => performed >= item.start && performed < item.end);
+    if (!bucket) continue;
+    let counted = false;
+    for (const link of linksByWorkout.get(workout.id) || []) {
+      const exercise = cache.exercises.get(link.exercise_id);
+      const sets = workingSets(link.id);
+      if (sets.length === 0) continue;
+      counted = true;
+      const summary = summarizeSets(sets);
+      bucket.volume += summary.volume;
+      bucket.sets += sets.length;
+      if (exercise && bucket.byMuscle[exercise.muscle_group] !== undefined) {
+        bucket.byMuscle[exercise.muscle_group] += sets.length;
+        for (const group of secondaryOf(exercise)) bucket.byMuscle[group] += sets.length / 2;
+      }
+    }
+    if (counted) bucket.workouts += 1;
+  }
+  return buckets;
+}
+
 export function weeklyBreakdown(weeks = 8) {
   const buckets = [];
   const base = startOfWeek(new Date());
@@ -716,39 +754,21 @@ export function weeklyBreakdown(weeks = 8) {
     start.setDate(start.getDate() - index * 7);
     const end = new Date(start);
     end.setDate(end.getDate() + 7);
-    buckets.push({
-      key: todayISO(start),
-      start,
-      end,
-      volume: 0,
-      sets: 0,
-      workouts: 0,
-      byMuscle: Object.fromEntries(MUSCLE_GROUPS.map((group) => [group, 0]))
-    });
+    buckets.push(emptyBucket(start, end));
   }
-  const linksByWorkout = index().linksByWorkout;
-  for (const workout of list("workouts")) {
-    if (!workout.finished_at) continue;
-    const performed = new Date(`${workout.performed_on}T00:00:00`);
-    const week = buckets.find((item) => performed >= item.start && performed < item.end);
-    if (!week) continue;
-    let counted = false;
-    for (const link of linksByWorkout.get(workout.id) || []) {
-      const exercise = cache.exercises.get(link.exercise_id);
-      const sets = workingSets(link.id);
-      if (sets.length === 0) continue;
-      counted = true;
-      const summary = summarizeSets(sets);
-      week.volume += summary.volume;
-      week.sets += sets.length;
-      if (exercise && week.byMuscle[exercise.muscle_group] !== undefined) {
-        week.byMuscle[exercise.muscle_group] += sets.length;
-        for (const group of secondaryOf(exercise)) week.byMuscle[group] += sets.length / 2;
-      }
-    }
-    if (counted) week.workouts += 1;
-  }
-  return buckets;
+  return fillBuckets(buckets);
+}
+
+export function recentBreakdown(days = 7) {
+  const end = new Date();
+  end.setHours(0, 0, 0, 0);
+  end.setDate(end.getDate() + 1);
+  const middle = new Date(end);
+  middle.setDate(middle.getDate() - days);
+  const start = new Date(middle);
+  start.setDate(start.getDate() - days);
+  const [previous, current] = fillBuckets([emptyBucket(start, middle), emptyBucket(middle, end)]);
+  return { current, previous };
 }
 
 const BACKUP_COLUMNS = {

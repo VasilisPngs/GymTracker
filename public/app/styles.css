@@ -1539,21 +1539,44 @@ h1 + .tiny {
   text-decoration: none;
 }
 
-.cols {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) 4.5rem 4.5rem;
-  gap: var(--space-3);
-  align-items: center;
-}
-
-.cols > :not(:first-child) {
+.value {
+  min-width: 3rem;
   text-align: end;
+  font-weight: var(--fw-semibold);
 }
 
-.cols.head {
-  min-height: 0;
-  padding-block: var(--space-2);
-  color: var(--muted);
-  font-size: 12px;
+.delta {
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 3px;
+  min-width: 3.25rem;
+  font-size: 13px;
+}
+
+.filter-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+select.chip-select {
+  flex: none;
+  width: auto;
+  max-width: 50%;
+  field-sizing: content;
+  min-height: var(--control);
+  border-radius: var(--radius-full);
+  padding: 0 calc(var(--space-3) + 20px) 0 var(--space-3);
+  background-position: right var(--space-2) center;
+  background-size: 16px 16px;
+  font-size: 13px;
+  font-weight: var(--fw-medium);
+  transition: background-color var(--speed) var(--ease), border-color var(--speed) var(--ease);
+}
+
+select.chip-select.active {
+  background-color: var(--accent-soft);
+  border-color: color-mix(in srgb, var(--accent) 50%, transparent);
 }
 
