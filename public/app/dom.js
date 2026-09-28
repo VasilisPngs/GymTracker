@@ -42,7 +42,7 @@ const ICON_PATHS = {
   close: "M7 7l10 10M17 7L7 17",
   calendar: "M7 5h10a2.5 2.5 0 0 1 2.5 2.5v9A2.5 2.5 0 0 1 17 19H7a2.5 2.5 0 0 1-2.5-2.5v-9A2.5 2.5 0 0 1 7 5zM4.5 10h15M9 3v4M15 3v4",
   timer: "M19.5 13.5a7.5 7.5 0 1 1-15 0 7.5 7.5 0 0 1 15 0zM12 10v3.5l2.3 1.7M9.8 3h4.4",
-  swap: "M4.5 8h14M15 4.5 18.5 8 15 11.5M19.5 16h-14M9 12.5 5.5 16 9 19.5"
+  chevron: "M9.5 6l6 6-6 6"
 };
 
 const SOLID_ICONS = new Set(["up", "down"]);
@@ -53,6 +53,16 @@ export function icon(name) {
   }
   const kind = SOLID_ICONS.has(name) ? "icon solid trend" : "icon";
   return svg("svg", { class: kind, viewBox: "0 0 24 24", "aria-hidden": "true" }, svg("path", { d: ICON_PATHS[name] }));
+}
+
+export function edgeFade(strip) {
+  const edges = () => {
+    strip.classList.toggle("more-start", strip.scrollLeft > 1);
+    strip.classList.toggle("more-end", strip.scrollLeft + strip.clientWidth < strip.scrollWidth - 1);
+  };
+  strip.addEventListener("scroll", edges, { passive: true });
+  new ResizeObserver(edges).observe(strip);
+  return strip;
 }
 
 export function moveRow(index, count, labels, onMove) {
@@ -146,9 +156,11 @@ export function toast(message) {
   }, 2200);
 }
 
-export function openSheet(build, onClose) {
+export function openSheet(build, onClose, focusAlways = false) {
   const host = document.getElementById("sheet-host");
-  const sheet = el("div", { class: "sheet" });
+  const app = document.getElementById("app");
+  const opener = document.activeElement;
+  const sheet = el("div", { class: "sheet", role: "dialog", "aria-modal": "true" });
   const backdrop = el("div", { class: "sheet-backdrop" }, sheet);
   let closed = false;
   const close = () => {
@@ -160,6 +172,8 @@ export function openSheet(build, onClose) {
     });
     setTimeout(() => backdrop.remove(), 700);
     document.removeEventListener("keydown", onKey);
+    if (!host.querySelector(".sheet-backdrop:not(.closing)")) app.inert = false;
+    if (opener && opener.isConnected && !matchMedia("(pointer: coarse)").matches) opener.focus();
     if (onClose) onClose();
   };
   const onKey = (event) => {
@@ -170,10 +184,49 @@ export function openSheet(build, onClose) {
   });
   document.addEventListener("keydown", onKey);
   append(sheet, build(close));
+  const title = sheet.querySelector("h2");
+  if (title) {
+    title.id = `sheet-title-${host.children.length}`;
+    sheet.setAttribute("aria-labelledby", title.id);
+  }
   host.append(backdrop);
+  app.inert = true;
   const focusable = sheet.querySelector("input, select, textarea, button");
-  if (focusable && !matchMedia("(pointer: coarse)").matches) focusable.focus();
+  if (focusable && (focusAlways || !matchMedia("(pointer: coarse)").matches)) focusable.focus();
   return close;
+}
+
+export function cancelButton(close, label = t("cancel")) {
+  return el("button", { class: "btn block ghost", type: "button", text: label, onclick: close });
+}
+
+export function promptSheet(title, value, confirmLabel, options = {}) {
+  return new Promise((resolve) => {
+    let answer = null;
+    openSheet(
+      (close) => {
+        const field = options.multiline
+          ? el("textarea", { value: value || "", placeholder: options.placeholder })
+          : el("input", { type: "text", autocomplete: "off", value: value || "", placeholder: options.placeholder, enterKeyHint: "done" });
+        return el("form", {
+          onsubmit: (event) => {
+            event.preventDefault();
+            answer = field.value.trim();
+            close();
+          }
+        }, [
+          el("h2", { text: title }),
+          field,
+          el("div", { class: "row" }, [
+            el("button", { class: "btn grow", type: "button", text: t("cancel"), onclick: close }),
+            el("button", { class: "btn primary grow", type: "submit", text: confirmLabel })
+          ])
+        ]);
+      },
+      () => resolve(answer),
+      true
+    );
+  });
 }
 
 export function confirmSheet(title, message, confirmLabel) {
@@ -201,24 +254,38 @@ export function confirmSheet(title, message, confirmLabel) {
   });
 }
 
+const readDuration = (raw) => {
+  if (!raw.includes(":")) return Math.round(Number(raw));
+  const [minutes, seconds] = raw.split(":");
+  return Math.round(Number(minutes || 0) * 60 + Number(seconds || 0));
+};
+
 export function stepper(value, step, min, onCommit, options = {}) {
+  const show = (next) => (next === null || next === undefined ? "" : options.duration ? formatDuration(next) : String(next));
+  const read = (raw) => (options.duration ? readDuration(raw) : options.decimal ? Number(raw) : Math.round(Number(raw)));
+  let current = value === null || value === undefined ? null : value;
   const input = el("input", {
     type: "text",
     inputMode: options.decimal ? "decimal" : "numeric",
-    placeholder: "0",
-    value: value === null || value === undefined ? "" : String(value),
+    placeholder: options.duration ? "0:00" : "0",
+    value: show(current),
     onchange: (event) => {
       const raw = event.target.value.replace(",", ".").trim();
-      if (raw === "") return onCommit(null);
-      const parsed = options.decimal ? Number(raw) : Math.round(Number(raw));
-      onCommit(Number.isFinite(parsed) ? Math.max(min, parsed) : null);
+      if (raw === "") {
+        current = null;
+        return onCommit(null);
+      }
+      const parsed = read(raw);
+      current = Number.isFinite(parsed) ? Math.max(min, parsed) : null;
+      input.value = show(current);
+      onCommit(current);
     },
     onfocus: (event) => event.target.select()
   });
   const bump = (delta) => {
-    const current = Number(input.value.replace(",", ".")) || 0;
-    const next = Math.max(min, Math.round((current + delta) * 100) / 100);
-    input.value = String(next);
+    const next = Math.max(min, Math.round(((current || 0) + delta) * 100) / 100);
+    current = next;
+    input.value = show(next);
     onCommit(next);
   };
   return el("div", { class: "stepper" }, [

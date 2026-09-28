@@ -20,8 +20,29 @@ function syncShell() {
   const bar = document.querySelector(TAB_SELECTOR);
   if (!bar) return;
   const bottom = getComputedStyle(bar).getPropertyValue("--bottom-bar").trim() === "1";
-  if (bottom) root.style.setProperty("--tabbar", `${Math.round(bar.getBoundingClientRect().height)}px`);
+  if (bottom) root.style.setProperty("--tabbar", `${Math.round(innerHeight - bar.getBoundingClientRect().top)}px`);
   else root.style.removeProperty("--tabbar");
+}
+
+let barFrame = 0;
+
+function paintBars() {
+  barFrame = 0;
+  const root = document.documentElement;
+  const scrolled = scrollY > 0;
+  const bar = document.querySelector(".view .list-bar");
+  const top = document.querySelector(TOP_SELECTOR);
+  const stuck = Boolean(scrolled && bar && top && bar.getBoundingClientRect().top <= top.getBoundingClientRect().bottom + 0.5);
+  if (stuck) {
+    const height = `${bar.offsetHeight}px`;
+    if (root.style.getPropertyValue("--bar-h") !== height) root.style.setProperty("--bar-h", height);
+  }
+  root.classList.toggle("scrolled", scrolled);
+  root.classList.toggle("bar-stuck", stuck);
+}
+
+export function watchBars() {
+  if (!barFrame) barFrame = requestAnimationFrame(paintBars);
 }
 
 export function scrollViewTop() {
@@ -39,6 +60,8 @@ export function startShell() {
     if (node) observer.observe(node);
   }
   addEventListener("resize", syncShell);
+  addEventListener("resize", watchBars);
+  addEventListener("scroll", watchBars, { passive: true });
   addEventListener("orientationchange", syncShell);
   addEventListener("pageshow", syncShell);
 }

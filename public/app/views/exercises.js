@@ -1,4 +1,4 @@
-import { el, icon, clear, formatDate, formatNumber, confirmSheet, openSheet } from "../dom.js";
+import { el, icon, clear, formatDate, formatNumber, confirmSheet, openSheet, cancelButton } from "../dom.js";
 import {
   MUSCLE_GROUPS,
   SYNERGISTS,
@@ -57,9 +57,10 @@ export function renderExerciseDetail(container, params) {
   if (sessions.length >= 2) {
     const chart = sparkline(sessions.map((session) => (session.best ? session.best.weight_kg : 0)));
     container.append(
-      el("div", { class: "card" }, [
-        el("div", { class: "row between" }, [el("h2", { text: t("topSet") }), el("span", { class: "tiny", text: tn(sessions.length, "session") })]),
-        chart
+      el("section", { class: "group" }, [
+        el("h2", { text: t("topSet") }),
+        el("div", { class: "card" }, chart),
+        el("p", { class: "tiny group-note", text: tn(sessions.length, "session") })
       ])
     );
   }
@@ -77,11 +78,12 @@ export function renderExerciseDetail(container, params) {
           el("div", { text: formatDate(session.workout.performed_on, true) }),
           el("div", { class: "tiny", text: describeSets(session.sets) })
         ]),
-        el("span", { class: "tiny num", style: "text-align:right", text: session.best ? `${formatNumber(session.best.weight_kg)} kg` : "" })
+        el("span", { class: "row-value num", text: session.best ? `${formatNumber(session.best.weight_kg)} kg` : "" }),
+        icon("chevron")
       ])
     );
   }
-  container.append(el("div", { class: "card" }, [el("h2", { text: t("sessionsHeading") }), list]));
+  container.append(el("section", { class: "group" }, [el("h2", { text: t("sessionsHeading") }), el("div", { class: "card flush" }, list)]));
 }
 
 function toggleChip(label, pressed, onToggle) {
@@ -168,7 +170,8 @@ export function openExerciseMenu(exercise, onChange) {
           onChange(true);
         }
       }
-    })
+    }),
+    cancelButton(close, t("done"))
   ], () => {
     const trimmed = name.trim();
     if (trimmed && trimmed !== exercise.name) updateExercise(exercise.id, { name: trimmed });

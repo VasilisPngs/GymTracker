@@ -1,4 +1,4 @@
-import { el, icon, append, clear, formatDate, formatDay, formatDuration, formatNumber, stepper, openSheet, confirmSheet, moveRow, toast } from "../dom.js";
+import { el, icon, clear, formatDate, formatDay, formatDuration, formatNumber, stepper, openSheet, confirmSheet, promptSheet, cancelButton, moveRow, toast } from "../dom.js";
 import { t, exerciseMuscleName, tn } from "../i18n.js";
 import {
   byId,
@@ -29,9 +29,12 @@ import { navigate } from "../router.js";
 
 const RESUME_WINDOW_MS = 12 * 60 * 60 * 1000;
 
+const editing = new Set();
+let shownWorkout = null;
 let clock = null;
 
 const resumable = (workout) => (workout.started_at || 0) >= now() - RESUME_WINDOW_MS;
+const repaint = () => navigate(location.pathname);
 
 function openWorkout() {
   return workoutsSorted().find((workout) => !workout.finished_at && resumable(workout)) || null;
@@ -81,9 +84,10 @@ function restRow(seconds, title, onCommit, extra) {
       type: "button",
       "aria-label": title,
       onclick: () =>
-        openSheet(() => [
+        openSheet((close) => [
           el("h2", { text: title }),
-          el("label", { class: "field" }, [el("span", { class: "tiny", text: t("colRest") }), stepper(seconds, 15, 0, onCommit)])
+          el("label", { class: "field" }, [el("span", { class: "tiny", text: t("colRest") }), stepper(seconds, 15, 0, onCommit, { duration: true })]),
+          cancelButton(close, t("done"))
         ])
     },
     el(
@@ -117,8 +121,19 @@ function openSetMenu(set) {
         deleteSet(set.id);
         close();
       }
-    })
+    }),
+    cancelButton(close)
   ]);
+}
+
+async function editExerciseNote(link) {
+  const note = await promptSheet(link.notes ? t("editNote") : t("addNote"), link.notes || "", t("save"), { placeholder: t("setupPlaceholder") });
+  if (note !== null) updateWorkoutExercise(link.id, { notes: note || null });
+}
+
+async function editWorkoutNotes(workout) {
+  const notes = await promptSheet(t("sessionNotes"), workout.notes || "", t("save"), { multiline: true, placeholder: t("sessionNotes") });
+  if (notes !== null) updateWorkout(workout.id, { notes: notes || null });
 }
 
 function exerciseBlock(workout, link) {
@@ -138,31 +153,18 @@ function exerciseBlock(workout, link) {
           summary.count > 0 ? ` ${tn(summary.count, "set")}` : ` ${t("noWorkingSets")}`
         ])
       ]),
-      el("div", { class: "row" }, [
-        el("button", {
-          class: "btn small ghost",
-          type: "button",
-          onclick: () => openExercisePicker((exerciseId) => replaceWorkoutExercise(link.id, exerciseId), t("replaceExercise"))
-        }, [icon("swap"), t("replace")]),
-        el("button", {
-          class: "btn small ghost",
-          type: "button",
-          "aria-label": t("ariaExerciseOptions"),
-          onclick: () => openExerciseMenu(workout, link, exercise)
-        }, icon("more"))
-      ])
+      el("button", {
+        class: "btn small ghost",
+        type: "button",
+        "aria-label": t("ariaExerciseOptions"),
+        onclick: () => openExerciseMenu(workout, link, exercise)
+      }, icon("more"))
     ])
   ]);
 
-  block.append(
-    el("input", {
-      type: "text",
-      class: "setup-note",
-      placeholder: t("setupPlaceholder"),
-      value: link.notes || "",
-      onchange: (event) => updateWorkoutExercise(link.id, { notes: event.target.value.trim() || null })
-    })
-  );
+  if (link.notes) {
+    block.append(el("button", { class: "exercise-note", type: "button", text: link.notes, onclick: () => editExerciseNote(link) }));
+  }
 
   if (previous) {
     const today = workoutExercises(workout.id)
@@ -224,8 +226,27 @@ function exerciseBlock(workout, link) {
 }
 
 function openExerciseMenu(workout, link, exercise) {
+  const links = workoutExercises(workout.id);
   openSheet((close) => [
     el("h2", { text: exercise.name }),
+    el("button", {
+      class: "btn block",
+      type: "button",
+      text: t("replaceExercise"),
+      onclick: () => {
+        close();
+        openExercisePicker((exerciseId) => replaceWorkoutExercise(link.id, exerciseId), t("replaceExercise"));
+      }
+    }),
+    el("button", {
+      class: "btn block",
+      type: "button",
+      text: link.notes ? t("editNote") : t("addNote"),
+      onclick: () => {
+        close();
+        editExerciseNote(link);
+      }
+    }),
     el("button", {
       class: "btn block",
       type: "button",
@@ -236,8 +257,8 @@ function openExerciseMenu(workout, link, exercise) {
       }
     }),
     moveRow(
-      workoutExercises(workout.id).findIndex((row) => row.id === link.id),
-      workoutExercises(workout.id).length,
+      links.findIndex((row) => row.id === link.id),
+      links.length,
       [t("moveUp"), t("moveDown")],
       (direction) => {
         moveWorkoutExercise(link.id, direction);
@@ -253,7 +274,8 @@ function openExerciseMenu(workout, link, exercise) {
         const confirmed = await confirmSheet(t("removeExercise"), t("removeExerciseBody", { name: exercise.name }), t("remove"));
         if (confirmed) removeWorkoutExercise(link.id);
       }
-    })
+    }),
+    cancelButton(close)
   ]);
 }
 
@@ -287,6 +309,88 @@ function workoutTotals(workout) {
   return { sets };
 }
 
+async function finish(workout) {
+  await finishWorkout(workout.id, resumable(workout) ? now() : lastActivity(workout));
+  stopRest();
+  keepAwake(false);
+  toast(t("workoutFinished"));
+  navigate("/");
+}
+
+function dateField(workout, readOnly) {
+  if (readOnly) return el("span", { class: "date-field" }, el("span", { class: "date-text", text: formatDay(workout.performed_on) }));
+  return el("label", { class: "date-field" }, [
+    el("span", { class: "date-text", text: formatDay(workout.performed_on) }),
+    icon("calendar"),
+    el("input", {
+      type: "date",
+      class: "date-input",
+      "aria-label": t("workoutDate"),
+      value: workout.performed_on,
+      onclick: (event) => {
+        if (matchMedia("(pointer: coarse)").matches) return;
+        try {
+          event.target.showPicker();
+        } catch {}
+      },
+      onchange: (event) => updateWorkout(workout.id, { performed_on: event.target.value || workout.performed_on })
+    })
+  ]);
+}
+
+function workoutAction(workout, readOnly) {
+  if (!workout.finished_at) {
+    return el("button", { class: "btn small primary", type: "button", text: t("finishShort"), title: t("finishWorkout"), onclick: () => finish(workout) });
+  }
+  if (readOnly) {
+    return el("button", {
+      class: "btn small",
+      type: "button",
+      text: t("edit"),
+      onclick: () => {
+        editing.add(workout.id);
+        repaint();
+      }
+    });
+  }
+  return el("button", {
+    class: "btn small primary",
+    type: "button",
+    text: t("done"),
+    onclick: () => {
+      editing.delete(workout.id);
+      repaint();
+    }
+  });
+}
+
+function renderSummary(container, links) {
+  for (const link of links) {
+    const exercise = byId("exercises", link.exercise_id);
+    if (!exercise) continue;
+    const sets = setsOf(link.id);
+    const ordered = sets.filter((set) => set.is_warmup).concat(sets.filter((set) => !set.is_warmup));
+    const list = el("div", { class: "list compact" });
+    let index = 0;
+    for (const set of ordered) {
+      list.append(
+        el("div", { class: set.completed_at ? "list-item" : "list-item soft" }, [
+          el("span", { class: set.is_warmup ? "set-no warm" : "set-no", text: set.is_warmup ? t("warmupMark") : String(++index) }),
+          el("span", { class: "grow num", text: `${formatNumber(set.weight_kg || 0)} kg × ${set.reps || 0}` })
+        ])
+      );
+    }
+    if (ordered.length === 0) list.append(el("div", { class: "empty", text: t("noWorkingSets") }));
+    container.append(
+      el("section", { class: "group" }, [
+        el("h2", {}, el("a", { class: "plain-link", href: `/exercise/${exercise.id}`, "data-link": "", text: exercise.name })),
+        el("div", { class: "card flush" }, list),
+        link.notes ? el("p", { class: "tiny group-note", text: link.notes }) : null
+      ])
+    );
+  }
+}
+
 export function renderWorkout(container, params) {
   const workout = params.id ? byId("workouts", params.id) : openWorkout();
   if (!workout) {
@@ -295,61 +399,52 @@ export function renderWorkout(container, params) {
     return;
   }
 
+  if (shownWorkout !== workout.id) {
+    editing.clear();
+    shownWorkout = workout.id;
+  }
   keepAwake(!workout.finished_at && resumable(workout));
+  const readOnly = Boolean(workout.finished_at) && !editing.has(workout.id);
   const totals = workoutTotals(workout);
   const links = workoutExercises(workout.id);
 
-  const bar = el("div", { class: "list-bar" });
-  container.append(bar);
-
-  bar.append(
-    el("div", { class: "card tight" }, [
-      el("div", { class: "row between" }, [
-        el("div", { class: "row" }, [
-          el("label", { class: "date-field" }, [
-            el("span", { class: "date-text", text: formatDay(workout.performed_on) }),
-            icon("calendar"),
-            el("input", {
-              type: "date",
-              class: "date-input",
-              "aria-label": t("workoutDate"),
-              value: workout.performed_on,
-              onclick: (event) => {
-                if (matchMedia("(pointer: coarse)").matches) return;
-                try {
-                  event.target.showPicker();
-                } catch {}
-              },
-              onchange: (event) => updateWorkout(workout.id, { performed_on: event.target.value || workout.performed_on })
-            })
-          ]),
-          workoutClock(workout)
-        ]),
+  container.append(
+    el("div", { class: "list-bar" }, [
+      el("div", { class: "row" }, [
+        dateField(workout, readOnly),
+        workoutClock(workout),
+        el("span", { class: "grow" }),
         el("button", {
           class: "btn small ghost",
           type: "button",
           "aria-label": t("ariaWorkoutOptions"),
           onclick: () => openWorkoutMenu(workout)
-        }, icon("more"))
-      ]),
-      el("input", {
-        type: "text",
-        placeholder: t("sessionNamePlaceholder"),
-        value: workout.title || "",
-        onchange: (event) => updateWorkout(workout.id, { title: event.target.value.trim() || null })
-      }),
-      el("div", {
-        class: "tiny",
-        text: [
-          tn(links.length, "exercise"),
-          tn(totals.sets, "workingSet"),
-          workout.finished_at ? t("finished") : null
-        ]
-          .filter(Boolean)
-          .join(" · ")
-      })
+        }, icon("more")),
+        workoutAction(workout, readOnly)
+      ])
     ])
   );
+
+  container.append(
+    el("div", { class: "page-head" }, [
+      el("div", { class: "grow" }, [
+        el("h1", { text: workout.title || t("workout") }),
+        el("div", {
+          class: "tiny",
+          text: [tn(links.length, "exercise"), tn(totals.sets, "workingSet"), workout.finished_at ? t("finished") : null].filter(Boolean).join(" · ")
+        })
+      ])
+    ])
+  );
+
+  if (workout.notes) {
+    container.append(el("button", { class: "card note-card", type: "button", text: workout.notes, onclick: () => editWorkoutNotes(workout) }));
+  }
+
+  if (readOnly) {
+    renderSummary(container, links);
+    return;
+  }
 
   if (links.length === 0) {
     container.append(el("div", { class: "empty", text: t("noExercisesYet") }));
@@ -367,36 +462,11 @@ export function renderWorkout(container, params) {
 
   container.append(
     el("button", {
-      class: "btn primary block",
+      class: "btn block",
       type: "button",
       onclick: () => openExercisePicker((exerciseId) => addExerciseToWorkout(workout.id, exerciseId))
     }, [icon("plus"), t("addExercise")])
   );
-
-  container.append(
-    el("textarea", {
-      placeholder: t("sessionNotes"),
-      value: workout.notes || "",
-      onchange: (event) => updateWorkout(workout.id, { notes: event.target.value.trim() || null })
-    })
-  );
-
-  if (!workout.finished_at) {
-    container.append(
-      el("button", {
-        class: "btn block",
-        type: "button",
-        text: t("finishWorkout"),
-        onclick: async () => {
-          await finishWorkout(workout.id, resumable(workout) ? now() : lastActivity(workout));
-          stopRest();
-          keepAwake(false);
-          toast(t("workoutFinished"));
-          navigate("/");
-        }
-      })
-    );
-  }
 }
 
 function openWorkoutMenu(workout) {
@@ -414,6 +484,25 @@ function openWorkoutMenu(workout) {
         })
       : null,
     el("button", {
+      class: "btn block",
+      type: "button",
+      text: t("rename"),
+      onclick: async () => {
+        close();
+        const title = await promptSheet(t("rename"), workout.title || "", t("save"), { placeholder: t("sessionNamePlaceholder") });
+        if (title !== null) updateWorkout(workout.id, { title: title || null });
+      }
+    }),
+    el("button", {
+      class: "btn block",
+      type: "button",
+      text: t("sessionNotes"),
+      onclick: () => {
+        close();
+        editWorkoutNotes(workout);
+      }
+    }),
+    el("button", {
       class: "btn block danger",
       type: "button",
       text: t("deleteWorkout"),
@@ -426,6 +515,7 @@ function openWorkoutMenu(workout) {
           navigate("/");
         }
       }
-    })
+    }),
+    cancelButton(close)
   ]);
 }

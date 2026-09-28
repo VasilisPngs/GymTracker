@@ -15,22 +15,16 @@ function plan(item) {
 }
 
 function programCard(program) {
-  if (program.exercises.length === 0) {
-    return el("div", { class: "card" }, [el("h2", { text: program.title }), el("div", { class: "tiny", text: t("programEmpty") })]);
-  }
-  return el("div", { class: "card" }, [
-    el("h2", { text: program.title }),
-    el(
-      "div",
-      { class: "list" },
-      program.exercises.map((item) =>
-        el("div", { class: "list-item" }, [
-          el("span", { class: "grow" }, [el("div", { text: item.name }), el("div", { class: "tiny", text: plan(item) })]),
-          el("span", { class: "badge", text: exerciseMuscleName(item) })
-        ])
-      )
-    )
-  ]);
+  const rows =
+    program.exercises.length === 0
+      ? [el("div", { class: "empty", text: t("programEmpty") })]
+      : program.exercises.map((item) =>
+          el("div", { class: "list-item" }, [
+            el("span", { class: "grow" }, [el("div", { text: item.name }), el("div", { class: "tiny", text: plan(item) })]),
+            el("span", { class: "badge", text: exerciseMuscleName(item) })
+          ])
+        );
+  return el("section", { class: "group" }, [el("h2", { text: program.title }), el("div", { class: "card flush" }, el("div", { class: "list" }, rows))]);
 }
 
 export function renderShare(container) {

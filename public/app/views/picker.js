@@ -1,4 +1,4 @@
-import { el, icon, clear, openSheet, searchField, toast } from "../dom.js";
+import { el, icon, clear, openSheet, searchField, toast, edgeFade } from "../dom.js";
 import { t, muscleGroupName, exerciseMuscleName } from "../i18n.js";
 import { MUSCLE_GROUPS, exercisesByRecent, createExercise, nameKey } from "../store.js";
 import { openExerciseMenu, muscleEditor } from "./exercises.js";
@@ -15,12 +15,7 @@ export function openExercisePicker(onPick, title = t("addExercise")) {
       (exercise) => (!group || exercise.muscle_group === group) && (!needle || nameKey(exercise.name).includes(needle))
     );
     if (needle && !matches.some((exercise) => nameKey(exercise.name) === needle)) {
-      listNode.append(
-        el("button", { class: "list-item", type: "button", onclick: () => createFromQuery() }, [
-          el("span", { class: "grow", text: t("createNamed", { name: query.trim() }) }),
-          el("span", { class: "badge" }, icon("plus"))
-        ])
-      );
+      listNode.append(el("button", { class: "list-action", type: "button", onclick: () => createFromQuery() }, [icon("plus"), t("createNamed", { name: query.trim() })]));
     }
     if (matches.length === 0 && !needle) {
       listNode.append(el("div", { class: "empty", text: t("noExerciseMatch") }));
@@ -28,17 +23,29 @@ export function openExercisePicker(onPick, title = t("addExercise")) {
     for (const exercise of matches) {
       listNode.append(
         el("div", { class: "picker-row" }, [
-          el("button", { class: "list-item", type: "button", onclick: () => pick(exercise.id) }, [
+          el("button", { class: "picker-pick", type: "button", onclick: () => pick(exercise.id) }, [
             el("span", { class: "picker-name", text: exercise.name }),
             el("span", { class: "badge", text: exerciseMuscleName(exercise) })
           ]),
           el("button", {
-            class: "btn small",
+            class: "btn small ghost",
             type: "button",
             "aria-label": t("exerciseOptions"),
             onclick: () => openExerciseMenu(exercise, paint)
           }, icon("more"))
         ])
+      );
+    }
+    if (!needle) {
+      listNode.append(
+        el("button", {
+          class: "list-action",
+          type: "button",
+          onclick: () => {
+            if (closeSheet) closeSheet();
+            openExerciseCreator("", (exercise) => onPick(exercise.id));
+          }
+        }, [icon("plus"), t("createNewExercise")])
       );
     }
   };
@@ -64,7 +71,7 @@ export function openExercisePicker(onPick, title = t("addExercise")) {
         paint();
       }
     }),
-    el(
+    edgeFade(el(
       "div",
       { class: "chips" },
       ["All", ...MUSCLE_GROUPS].map((name) =>
@@ -81,17 +88,8 @@ export function openExercisePicker(onPick, title = t("addExercise")) {
           }
         })
       )
-    ),
-    listNode,
-    el("button", {
-      class: "btn block",
-      type: "button",
-      text: t("createNewExercise"),
-      onclick: () => {
-        if (closeSheet) closeSheet();
-        openExerciseCreator(query, (exercise) => onPick(exercise.id));
-      }
-    })
+    )),
+    el("div", { class: "card flush" }, listNode)
   ]);
 }
 
@@ -109,17 +107,20 @@ function openExerciseCreator(initialName, onCreated) {
       }
     }),
     muscleEditor(muscle, (next) => (muscle = next)),
-    el("button", {
-      class: "btn primary block",
-      type: "button",
-      text: t("create"),
-      onclick: async (event) => {
-        if (!name.trim()) return toast(t("nameRequired"));
-        event.currentTarget.disabled = true;
-        const exercise = await createExercise(name.trim(), muscle);
-        close();
-        if (onCreated) onCreated(exercise);
-      }
-    })
+    el("div", { class: "row" }, [
+      el("button", { class: "btn grow", type: "button", text: t("cancel"), onclick: close }),
+      el("button", {
+        class: "btn primary grow",
+        type: "button",
+        text: t("create"),
+        onclick: async (event) => {
+          if (!name.trim()) return toast(t("nameRequired"));
+          event.currentTarget.disabled = true;
+          const exercise = await createExercise(name.trim(), muscle);
+          close();
+          if (onCreated) onCreated(exercise);
+        }
+      })
+    ])
   ]);
 }

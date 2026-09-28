@@ -3,8 +3,8 @@ import { exportData, planImport, applyImport } from "../store.js";
 import { t, language, languages, setLanguage, tn } from "../i18n.js";
 import { themeMode, themeModes, setTheme } from "../theme.js";
 
-function field(label, control) {
-  return el("label", { class: "field" }, [el("span", { class: "tiny", text: label }), control]);
+function row(label, control) {
+  return el("label", { class: "list-item" }, [el("span", { class: "grow", text: label }), control]);
 }
 
 async function download() {
@@ -59,52 +59,62 @@ export function renderSettings(container) {
   container.append(el("div", { class: "list-bar" }, [el("h1", { text: t("settingsTitle") })]));
 
   container.append(
-    el("div", { class: "card" }, [
+    el("section", { class: "group" }, [
       el("h2", { text: t("appearance") }),
-      field(
-        t("theme"),
-        el(
-          "select",
-          {
-            onchange: (event) => {
-              const next = event.target.value;
-              event.target.blur();
-              setTheme(next);
-            }
-          },
-          themeModes().map((mode) =>
-            el("option", {
-              value: mode,
-              text: t(`theme${mode[0].toUpperCase()}${mode.slice(1)}`),
-              selected: mode === themeMode()
-            })
+      el("div", { class: "card flush" }, [
+        el("div", { class: "list" }, [
+          row(
+            t("theme"),
+            el(
+              "select",
+              {
+                class: "row-select",
+                onchange: (event) => {
+                  const next = event.target.value;
+                  event.target.blur();
+                  setTheme(next);
+                }
+              },
+              themeModes().map((mode) =>
+                el("option", {
+                  value: mode,
+                  text: t(`theme${mode[0].toUpperCase()}${mode.slice(1)}`),
+                  selected: mode === themeMode()
+                })
+              )
+            )
+          ),
+          row(
+            t("language"),
+            el(
+              "select",
+              {
+                class: "row-select",
+                onchange: (event) => {
+                  const next = event.target.value;
+                  event.target.blur();
+                  setLanguage(next);
+                }
+              },
+              languages().map((code) =>
+                el("option", { value: code, text: code === "el" ? "Ελληνικά" : "English", selected: code === language() })
+              )
+            )
           )
-        )
-      ),
-      field(
-        t("language"),
-        el(
-          "select",
-          {
-            onchange: (event) => {
-              const next = event.target.value;
-              event.target.blur();
-              setLanguage(next);
-            }
-          },
-          languages().map((code) =>
-            el("option", { value: code, text: code === "el" ? "Ελληνικά" : "English", selected: code === language() })
-          )
-        )
-      )
+        ])
+      ])
     ])
   );
 
   container.append(
-    el("div", { class: "card" }, [
+    el("section", { class: "group" }, [
       el("h2", { text: t("backup") }),
-      el("button", { class: "btn block", type: "button", text: t("exportBackup"), onclick: download }),
-      el("button", { class: "btn block", type: "button", text: t("importBackup"), onclick: pickBackup })
+      el("div", { class: "card flush" }, [
+        el("div", { class: "list" }, [
+          el("button", { class: "list-action", type: "button", text: t("exportBackup"), onclick: download }),
+          el("button", { class: "list-action", type: "button", text: t("importBackup"), onclick: pickBackup })
+        ])
+      ])
     ])
   );
 }
