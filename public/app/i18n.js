@@ -43,6 +43,7 @@ const STRINGS = {
     "Το \u00ab{name}\u00bb θα αφαιρεθεί. Οι ολοκληρωμένες προπονήσεις παραμένουν."
   ],
   startNow: ["Start now", "Έναρξη τώρα"],
+  startEmpty: ["Start empty workout", "Κενή προπόνηση"],
   shareProgram: ["Share program", "Κοινοποίηση προγράμματος"],
   shareAllPrograms: ["Share all programs", "Κοινοποίηση όλων των προγραμμάτων"],
   linkCopied: ["Link copied", "Ο σύνδεσμος αντιγράφηκε"],
@@ -56,7 +57,7 @@ const STRINGS = {
   alreadyYours: ["already in your exercises", "υπάρχει ήδη στις ασκήσεις σου"],
   colSets: ["Sets", "Σετ"],
   colTargetReps: ["Reps", "Επαναλήψεις"],
-  colTargetWeight: ["Kg", "Κιλά"],
+  colWeight: ["Weight ({unit})", "Βάρος ({unit})"],
   colRest: ["Rest", "Διάλειμμα"],
   restAfterSet: ["Rest after set {n}", "Διάλειμμα μετά το σετ {n}"],
   addRest: ["Rest", "Διάλειμμα"],
@@ -89,7 +90,6 @@ const STRINGS = {
   addWarmup: ["Warm-up", "Ζέσταμα"],
   warmupMark: ["W", "Ζ"],
   colSet: ["#", "#"],
-  colKg: ["Kg", "Κιλά"],
   colReps: ["Reps", "Επαναλήψεις"],
   setOptions: ["Set options", "Επιλογές σετ"],
   markWorking: ["Mark as working set", "Ορισμός ως κύριο σετ"],
@@ -113,7 +113,8 @@ const STRINGS = {
 
   search: ["Search", "Αναζήτηση"],
   exerciseNotFound: ["Exercise not found.", "Η άσκηση δεν βρέθηκε."],
-  heaviest: ["Heaviest (kg)", "Μέγιστα κιλά"],
+  heaviest: ["Heaviest ({unit})", "Μέγιστο βάρος ({unit})"],
+  mostReps: ["Most reps", "Περισσότερες επαναλήψεις"],
   sessionsLabel: ["Sessions", "Προπονήσεις"],
   sessionsHeading: ["Sessions", "Προπονήσεις"],
   noLoggedSets: ["No logged sets for this exercise.", "Δεν υπάρχουν καταγεγραμμένα σετ για αυτή την άσκηση."],
@@ -131,12 +132,16 @@ const STRINGS = {
   muscleGroup: ["Primary muscle group", "Κύρια μυϊκή ομάδα"],
   secondaryMuscles: ["Secondary muscles (optional, count as half a set)", "Δευτερεύοντες μύες (προαιρετικό, μετράνε μισό σετ)"],
   progressPerExercise: ["Progress per exercise", "Πρόοδος ανά άσκηση"],
-  previousDaysWere: ["The 7 days before: {sessions} · {sets}", "Τις 7 μέρες πριν: {sessions} · {sets}"],
-  muscleNote: ["Last 7 days. The change is against the 7 days before.", "Τελευταίες 7 μέρες. Η αλλαγή είναι σε σχέση με τις 7 πριν."],
+  baselineWas: ["Weekly average before: {sessions} · {sets}", "Εβδομαδιαίος μέσος όρος πριν: {sessions} · {sets}"],
+  muscleNote: ["Last 7 days, compared with your weekly average before them.", "Τελευταίες 7 μέρες, σε σύγκριση με τον εβδομαδιαίο μέσο όρο πριν από αυτές."],
+  muscleNoteNew: ["Last 7 days.", "Τελευταίες 7 μέρες."],
   showAll: ["Show all ({n})", "Εμφάνιση όλων ({n})"],
   previousWeeks: ["Previous weeks", "Προηγούμενες εβδομάδες"],
   settingsTitle: ["Settings", "Ρυθμίσεις"],
-  appearance: ["Appearance", "Εμφάνιση"],
+  preferences: ["Preferences", "Προτιμήσεις"],
+  weightUnit: ["Weight unit", "Μονάδα βάρους"],
+  unitKg: ["Kilograms (kg)", "Κιλά (kg)"],
+  unitLb: ["Pounds (lb)", "Λίβρες (lb)"],
   backup: ["Backup", "Αντίγραφο"],
   language: ["Language", "Γλώσσα"],
   theme: ["Theme", "Θέμα"],
@@ -169,7 +174,8 @@ const PLURALS = {
   exercise: [["exercise", "exercises"], ["άσκηση", "ασκήσεις"]],
   workingSet: [["working set", "working sets"], ["κύριο σετ", "κύρια σετ"]],
   session: [["session", "sessions"], ["προπόνηση", "προπονήσεις"]],
-  program: [["program", "programs"], ["πρόγραμμα", "προγράμματα"]]
+  program: [["program", "programs"], ["πρόγραμμα", "προγράμματα"]],
+  rep: [["rep", "reps"], ["επανάληψη", "επαναλήψεις"]]
 };
 
 const MUSCLE_GROUPS = {

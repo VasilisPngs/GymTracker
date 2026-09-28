@@ -25,6 +25,7 @@ import {
 import { startRest, stopRest, keepAwake } from "../timer.js";
 import { openExercisePicker } from "./picker.js";
 import { renderPrograms } from "./programs.js";
+import { unit, toUnit, fromUnit, weightStep, setLabel } from "../units.js";
 import { navigate } from "../router.js";
 
 const RESUME_WINDOW_MS = 12 * 60 * 60 * 1000;
@@ -60,7 +61,7 @@ function setRow(set, index, rest) {
       title: t("setOptions"),
       onclick: () => openSetMenu(set)
     }),
-    stepper(set.weight_kg, 2.5, 0, (value) => updateSet(set.id, { weight_kg: value }), { decimal: true }),
+    stepper(toUnit(set.weight_kg), weightStep(), 0, (value) => updateSet(set.id, { weight_kg: fromUnit(value) }), { decimal: true }),
     stepper(set.reps, 1, 0, (value) => updateSet(set.id, { reps: value })),
     el("button", {
       class: "check",
@@ -136,6 +137,11 @@ async function editWorkoutNotes(workout) {
   if (notes !== null) updateWorkout(workout.id, { notes: notes || null });
 }
 
+function effort(sets) {
+  const volume = summarizeSets(sets).volume;
+  return volume > 0 ? volume : sets.reduce((total, set) => total + (set.reps || 0), 0);
+}
+
 function exerciseBlock(workout, link) {
   const exercise = byId("exercises", link.exercise_id);
   if (!exercise) return null;
@@ -170,8 +176,8 @@ function exerciseBlock(workout, link) {
     const today = workoutExercises(workout.id)
       .filter((row) => row.exercise_id === exercise.id)
       .flatMap((row) => workingSets(row.id));
-    const done = summarizeSets(today).volume;
-    const before = summarizeSets(previous.sets.slice(0, Math.max(today.length, 1))).volume;
+    const done = effort(today);
+    const before = effort(previous.sets.slice(0, Math.max(today.length, 1)));
     const delta = before > 0 ? ((done - before) / before) * 100 : 0;
     const trend = done > 0 && before > 0;
     block.append(
@@ -190,7 +196,7 @@ function exerciseBlock(workout, link) {
     block.append(
       el("div", { class: "set-grid header" }, [
         el("span", { text: t("colSet") }),
-        el("span", { text: t("colKg") }),
+        el("span", { text: t("colWeight", { unit: unit() }) }),
         el("span", { text: t("colReps") }),
         el("span", { text: "" })
       ])
@@ -376,7 +382,7 @@ function renderSummary(container, links) {
       list.append(
         el("div", { class: set.completed_at ? "list-item" : "list-item soft" }, [
           el("span", { class: set.is_warmup ? "set-no warm" : "set-no", text: set.is_warmup ? t("warmupMark") : String(++index) }),
-          el("span", { class: "grow num", text: `${formatNumber(set.weight_kg || 0)} kg × ${set.reps || 0}` })
+          el("span", { class: "grow num", text: setLabel(set.weight_kg, set.reps) })
         ])
       );
     }

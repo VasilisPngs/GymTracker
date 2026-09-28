@@ -13,6 +13,7 @@ import {
 import { sparkline } from "../chart.js";
 import { navigate } from "../router.js";
 import { t, muscleGroupName, exerciseMuscleName, tn } from "../i18n.js";
+import { unit, toUnit, formatWeight } from "../units.js";
 
 export function renderExerciseDetail(container, params) {
   const exercise = byId("exercises", params.id);
@@ -23,6 +24,7 @@ export function renderExerciseDetail(container, params) {
 
   const sessions = exerciseSessions(exercise.id);
   const records = personalRecords(exercise.id);
+  const loaded = Boolean(records.heaviest && records.heaviest.weight_kg > 0);
 
   container.append(
     el("div", { class: "list-bar" }, [
@@ -47,18 +49,18 @@ export function renderExerciseDetail(container, params) {
   container.append(
     el("div", { class: "stat-grid" }, [
       el("div", { class: "stat" }, [
-        el("b", { class: "num", text: records.heaviest ? formatNumber(records.heaviest.weight_kg) : "-" }),
-        el("span", { class: "tiny", text: t("heaviest") })
+        el("b", { class: "num", text: loaded ? formatNumber(toUnit(records.heaviest.weight_kg)) : records.mostReps ? String(records.mostReps.reps) : "-" }),
+        el("span", { class: "tiny", text: loaded ? t("heaviest", { unit: unit() }) : t("mostReps") })
       ]),
       el("div", { class: "stat" }, [el("b", { class: "num", text: String(records.sessions) }), el("span", { class: "tiny", text: t("sessionsLabel") })])
     ])
   );
 
   if (sessions.length >= 2) {
-    const chart = sparkline(sessions.map((session) => (session.best ? session.best.weight_kg : 0)));
+    const chart = sparkline(sessions.map((session) => (session.best ? (loaded ? session.best.weight_kg : session.best.reps) : 0)));
     container.append(
       el("section", { class: "group" }, [
-        el("h2", { text: t("topSet") }),
+        el("h2", { text: loaded ? t("topSet") : t("mostReps") }),
         el("div", { class: "card" }, chart),
         el("p", { class: "tiny group-note", text: tn(sessions.length, "session") })
       ])
@@ -78,7 +80,7 @@ export function renderExerciseDetail(container, params) {
           el("div", { text: formatDate(session.workout.performed_on, true) }),
           el("div", { class: "tiny", text: describeSets(session.sets) })
         ]),
-        el("span", { class: "row-value num", text: session.best ? `${formatNumber(session.best.weight_kg)} kg` : "" }),
+        el("span", { class: "row-value num", text: session.best ? (session.best.weight_kg > 0 ? formatWeight(session.best.weight_kg) : tn(session.best.reps, "rep")) : "" }),
         icon("chevron")
       ])
     );
