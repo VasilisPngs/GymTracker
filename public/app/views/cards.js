@@ -317,7 +317,7 @@ export function renderExercise(container, params) {
     el("section", { class: "group" }, [
       el("h2", { text: t("machineSettings") }),
       el("button", {
-        class: row.settings ? "card note-card settings" : "card note-card settings empty-value",
+        class: row.settings ? "card note-card" : "card note-card empty-value",
         type: "button",
         text: row.settings || t("addSettings"),
         onclick: () => editText(row, "settings", t("machineSettings"), t("settingsPlaceholder"))

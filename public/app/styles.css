@@ -893,6 +893,12 @@ body:has(.timer-bar:not([hidden])) .view {
   margin: 0;
 }
 
+.sheet form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
 @keyframes slide-up {
   from { transform: translateY(100%); }
   to { transform: none; }
@@ -1197,21 +1203,14 @@ h1 + .tiny {
 .note-card {
   width: 100%;
   font: inherit;
-  font-size: 13px;
   color: var(--text);
   text-align: start;
   white-space: pre-wrap;
   cursor: pointer;
 }
 
-.note-card.settings {
-  font-size: inherit;
-  font-weight: var(--fw-medium);
-}
-
 .note-card.empty-value {
   color: var(--accent);
-  font-weight: normal;
 }
 
 .sets-card {
