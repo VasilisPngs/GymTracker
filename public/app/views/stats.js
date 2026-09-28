@@ -1,6 +1,9 @@
 import { el, icon, clear, formatDate, formatNumber, searchField } from "../dom.js";
-import { MUSCLE_GROUPS, list, weeklyBreakdown, exerciseSessions, nameKey } from "../store.js";
+import { MUSCLE_GROUPS, list, weeklyBreakdown, recentBreakdown, exerciseSessions, nameKey } from "../store.js";
 import { t, muscleGroupName, exerciseMuscleName, tn } from "../i18n.js";
+
+const PREVIEW_ROWS = 8;
+const view = { muscle: "", expanded: false };
 
 function progressRows() {
   const rows = [];
@@ -24,10 +27,98 @@ function progressRows() {
   return rows.sort((a, b) => (a.performed_on < b.performed_on ? 1 : a.performed_on > b.performed_on ? -1 : 0));
 }
 
-export function renderStats(container) {
-  const buckets = weeklyBreakdown(8);
-  const current = buckets[buckets.length - 1];
-  const previous = buckets[buckets.length - 2];
+function change(value, before) {
+  const delta = value - before;
+  if (delta === 0) return el("span", { class: "delta soft", text: "–" });
+  return el("span", { class: "delta soft num" }, [icon(delta > 0 ? "up" : "down"), formatNumber(Math.abs(delta))]);
+}
+
+function progressGroup(progress) {
+  const listNode = el("div", { class: "list" });
+  let query = "";
+
+  const paint = () => {
+    clear(listNode);
+    const needle = nameKey(query);
+    const matches = progress.filter(
+      (row) => (!view.muscle || row.exercise.muscle_group === view.muscle) && (!needle || nameKey(row.exercise.name).includes(needle))
+    );
+    if (matches.length === 0) {
+      listNode.append(el("div", { class: "empty", text: t("noExerciseMatch") }));
+      return;
+    }
+    const capped = !needle && !view.muscle && !view.expanded && matches.length > PREVIEW_ROWS;
+    for (const row of capped ? matches.slice(0, PREVIEW_ROWS) : matches) {
+      listNode.append(
+        el("a", { class: "list-item", href: `/exercise/${row.exercise.id}`, "data-link": "" }, [
+          el("span", { class: "grow" }, [
+            el("div", { text: row.exercise.name }),
+            el("div", { class: "tiny", text: exerciseMuscleName(row.exercise) })
+          ]),
+          el("span", { class: "row-value num" }, [`${formatNumber(row.weight)} kg × ${row.reps}`, row.trend ? icon(row.trend) : null]),
+          icon("chevron")
+        ])
+      );
+    }
+    if (capped) {
+      listNode.append(
+        el("button", {
+          class: "list-action",
+          type: "button",
+          text: t("showAll", { n: matches.length }),
+          onclick: () => {
+            view.expanded = true;
+            paint();
+          }
+        })
+      );
+    }
+  };
+
+  const groups = MUSCLE_GROUPS.filter((group) => progress.some((row) => row.exercise.muscle_group === group));
+  if (!groups.includes(view.muscle)) view.muscle = "";
+  const picker = el(
+    "select",
+    {
+      class: view.muscle ? "chip-select active" : "chip-select",
+      "aria-label": t("muscleGroup"),
+      onchange: (event) => {
+        view.muscle = event.target.value;
+        picker.classList.toggle("active", Boolean(view.muscle));
+        paint();
+      }
+    },
+    [
+      el("option", { value: "", text: t("all"), selected: view.muscle === "" }),
+      ...groups.map((group) => el("option", { value: group, text: muscleGroupName(group), selected: group === view.muscle }))
+    ]
+  );
+
+  paint();
+  return el("section", { class: "group" }, [
+    el("h2", { text: t("progressPerExercise") }),
+    el("div", { class: "filter-row" }, [
+      searchField({
+        class: "grow",
+        placeholder: t("searchExercises"),
+        oninput: (event) => {
+          query = event.target.value;
+          paint();
+        }
+      }),
+      picker
+    ]),
+    el("div", { class: "card flush" }, listNode)
+  ]);
+}
+
+export function renderStats(container, params, entering) {
+  if (entering) {
+    view.muscle = "";
+    view.expanded = false;
+  }
+  const { current, previous } = recentBreakdown(7);
+  const weeks = weeklyBreakdown(8);
 
   container.append(el("div", { class: "list-bar" }, [el("h1", { text: t("statsTitle") })]));
 
@@ -35,11 +126,11 @@ export function renderStats(container) {
     el("div", { class: "stat-grid" }, [
       el("div", { class: "stat" }, [
         el("b", { class: "num", text: String(current.workouts) }),
-        el("span", { class: "tiny", text: t("workoutsThisWeek") })
+        el("span", { class: "tiny", text: t("workoutsRecent") })
       ]),
       el("div", { class: "stat" }, [
-        el("b", { class: "num", text: String(current.sets) }),
-        el("span", { class: "tiny", text: t("workingSetsLabel") })
+        el("b", { class: "num", text: formatNumber(current.sets) }),
+        el("span", { class: "tiny", text: t("setsRecent") })
       ])
     ])
   );
@@ -47,7 +138,7 @@ export function renderStats(container) {
   container.append(
     el("div", {
       class: "tiny",
-      text: t("lastWeekWas", { sessions: tn(previous.workouts, "session"), sets: tn(previous.sets, "set") })
+      text: t("previousDaysWere", { sessions: tn(previous.workouts, "session"), sets: tn(previous.sets, "set") })
     })
   );
 
@@ -64,63 +155,19 @@ export function renderStats(container) {
       el("section", { class: "group" }, [
         el("h2", { text: t("setsPerMuscle") }),
         el("div", { class: "card flush" }, [
-          el("div", { class: "list compact" }, [
-            el("div", { class: "list-item cols head" }, [
-              el("span", { text: t("muscleCol") }),
-              el("span", { text: t("thisWeekCol") }),
-              el("span", { text: t("lastWeekCol") })
-            ]),
-            ...muscles.map((row) =>
-              el("div", { class: "list-item cols" }, [
-                el("span", { text: muscleGroupName(row.group) }),
-                el("span", { class: "num", text: formatNumber(row.value) }),
-                el("span", { class: "num soft", text: formatNumber(row.before) })
+          el(
+            "div",
+            { class: "list compact" },
+            muscles.map((row) =>
+              el("div", { class: "list-item" }, [
+                el("span", { class: "grow", text: muscleGroupName(row.group) }),
+                el("span", { class: "value num", text: formatNumber(row.value) }),
+                change(row.value, row.before)
               ])
             )
-          ])
-        ])
-      ])
-    );
-  }
-
-  const progress = progressRows();
-  if (progress.length > 0) {
-    const listNode = el("div", { class: "list" });
-    let query = "";
-    const paint = () => {
-      clear(listNode);
-      const needle = nameKey(query);
-      const matches = progress.filter((row) => !needle || nameKey(row.exercise.name).includes(needle));
-      if (matches.length === 0) {
-        listNode.append(el("div", { class: "empty", text: t("noExerciseMatch") }));
-        return;
-      }
-      for (const row of matches) {
-        listNode.append(
-          el("a", { class: "list-item", href: `/exercise/${row.exercise.id}`, "data-link": "" }, [
-            el("span", { class: "grow" }, [
-              el("div", { text: row.exercise.name }),
-              el("div", { class: "tiny", text: exerciseMuscleName(row.exercise) })
-            ]),
-            el("span", { class: "row-value num" }, [`${formatNumber(row.weight)} kg × ${row.reps}`, row.trend ? icon(row.trend) : null]),
-            icon("chevron")
-          ])
-        );
-      }
-    };
-    paint();
-
-    container.append(
-      el("section", { class: "group" }, [
-        el("h2", { text: t("progressPerExercise") }),
-        searchField({
-          placeholder: t("searchExercises"),
-          oninput: (event) => {
-            query = event.target.value;
-            paint();
-          }
-        }),
-        el("div", { class: "card flush" }, listNode)
+          )
+        ]),
+        el("p", { class: "tiny group-note", text: t("muscleNote") })
       ])
     );
   }
@@ -132,7 +179,7 @@ export function renderStats(container) {
         el(
           "div",
           { class: "list compact" },
-          buckets
+          weeks
             .slice(0, -1)
             .reverse()
             .map((bucket) =>
@@ -145,4 +192,7 @@ export function renderStats(container) {
       ])
     ])
   );
+
+  const progress = progressRows();
+  if (progress.length > 0) container.append(progressGroup(progress));
 }
