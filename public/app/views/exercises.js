@@ -1,19 +1,9 @@
-import { el, icon, clear, formatDate, formatNumber, confirmSheet, openSheet, cancelButton } from "../dom.js";
-import {
-  MUSCLE_GROUPS,
-  SYNERGISTS,
-  secondaryOf,
-  byId,
-  exerciseSessions,
-  personalRecords,
-  updateExercise,
-  deleteExercise,
-  describeSets
-} from "../store.js";
+import { el, icon, clear, formatDate, confirmSheet, openSheet, cancelButton } from "../dom.js";
+import { MUSCLE_GROUPS, SYNERGISTS, secondaryOf, byId, exerciseSessions, exerciseHasSets, updateExercise, deleteExercise } from "../store.js";
 import { sparkline } from "../chart.js";
 import { navigate } from "../router.js";
 import { t, muscleGroupName, exerciseMuscleName, tn } from "../i18n.js";
-import { unit, toUnit, formatWeight } from "../units.js";
+import { EXERCISE_TYPES, CARDIO, typeOf, typeName, isCardio, canSwitch, setLabel, describeSets, recordFor } from "../types.js";
 
 export function renderExerciseDetail(container, params) {
   const exercise = byId("exercises", params.id);
@@ -22,19 +12,18 @@ export function renderExerciseDetail(container, params) {
     return;
   }
 
+  const type = typeOf(exercise);
   const sessions = exerciseSessions(exercise.id);
-  const records = personalRecords(exercise.id);
-  const loaded = Boolean(records.heaviest && records.heaviest.weight_kg > 0);
+  const record = recordFor(type, sessions.flatMap((session) => session.sets));
+  const peak = (sets) => sets.reduce((top, set) => Math.max(top, record.pick(set)), 0);
+  const best = peak(sessions.flatMap((session) => session.sets));
 
   container.append(
     el("div", { class: "list-bar" }, [
       el("div", { class: "row between" }, [
         el("div", { class: "grow" }, [
           el("h1", { text: exercise.name }),
-          el("div", {
-            class: "tiny",
-            text: exerciseMuscleName(exercise)
-          })
+          el("div", { class: "tiny", text: [exerciseMuscleName(exercise), typeName(type)].join(" · ") })
         ]),
         el("button", {
           class: "btn small ghost",
@@ -48,20 +37,16 @@ export function renderExerciseDetail(container, params) {
 
   container.append(
     el("div", { class: "stat-grid" }, [
-      el("div", { class: "stat" }, [
-        el("b", { class: "num", text: loaded ? formatNumber(toUnit(records.heaviest.weight_kg)) : records.mostReps ? String(records.mostReps.reps) : "-" }),
-        el("span", { class: "tiny", text: loaded ? t("heaviest", { unit: unit() }) : t("mostReps") })
-      ]),
-      el("div", { class: "stat" }, [el("b", { class: "num", text: String(records.sessions) }), el("span", { class: "tiny", text: t("sessionsLabel") })])
+      el("div", { class: "stat" }, [el("b", { class: "num", text: best > 0 ? record.format(best) : "-" }), el("span", { class: "tiny", text: record.label })]),
+      el("div", { class: "stat" }, [el("b", { class: "num", text: String(sessions.length) }), el("span", { class: "tiny", text: t("sessionsLabel") })])
     ])
   );
 
   if (sessions.length >= 2) {
-    const chart = sparkline(sessions.map((session) => (session.best ? (loaded ? session.best.weight_kg : session.best.reps) : 0)));
     container.append(
       el("section", { class: "group" }, [
-        el("h2", { text: loaded ? t("topSet") : t("mostReps") }),
-        el("div", { class: "card" }, chart),
+        el("h2", { text: record.label }),
+        el("div", { class: "card" }, sparkline(sessions.map((session) => peak(session.sets)))),
         el("p", { class: "tiny group-note", text: tn(sessions.length, "session") })
       ])
     );
@@ -78,9 +63,9 @@ export function renderExerciseDetail(container, params) {
       el("a", { class: "list-item", href: `/workout/${session.workout.id}`, "data-link": "" }, [
         el("span", { class: "grow" }, [
           el("div", { text: formatDate(session.workout.performed_on, true) }),
-          el("div", { class: "tiny", text: describeSets(session.sets) })
+          el("div", { class: "tiny", text: describeSets(session.sets, type) })
         ]),
-        el("span", { class: "row-value num", text: session.best ? (session.best.weight_kg > 0 ? formatWeight(session.best.weight_kg) : tn(session.best.reps, "rep")) : "" }),
+        el("span", { class: "row-value num", text: session.best ? setLabel(session.best, type) : "" }),
         icon("chevron")
       ])
     );
@@ -147,6 +132,45 @@ export function muscleEditor(exercise, onChange) {
   return node;
 }
 
+export function profileEditor(initial, locked, onChange) {
+  const origin = typeOf(initial);
+  const profile = { type: origin, muscle_group: initial.muscle_group, secondary: initial.secondary ?? null };
+  const node = el("div", { class: "muscle-editor" });
+  const paint = () => {
+    clear(node);
+    node.append(
+      el("span", { class: "tiny", text: t("exerciseType") }),
+      el(
+        "select",
+        {
+          "aria-label": t("exerciseType"),
+          onchange: (event) => {
+            const next = event.target.value;
+            if (isCardio(next)) Object.assign(profile, { muscle_group: CARDIO, secondary: null });
+            else if (profile.muscle_group === CARDIO) Object.assign(profile, { muscle_group: MUSCLE_GROUPS[0], secondary: null });
+            profile.type = next;
+            onChange({ ...profile });
+            paint();
+          }
+        },
+        EXERCISE_TYPES.map((type) => el("option", { value: type, text: typeName(type), selected: type === profile.type, disabled: locked && !canSwitch(origin, type) }))
+      )
+    );
+    if (locked) node.append(el("span", { class: "tiny soft", text: t("typeLocked") }));
+    if (profile.type === "bodyweight") node.append(el("span", { class: "tiny soft", text: t("signedHint") }));
+    if (!isCardio(profile.type)) {
+      node.append(
+        muscleEditor(profile, (muscle) => {
+          Object.assign(profile, muscle);
+          onChange({ ...profile });
+        })
+      );
+    }
+  };
+  paint();
+  return node;
+}
+
 export function openExerciseMenu(exercise, onChange) {
   let name = exercise.name;
   openSheet((close) => [
@@ -159,7 +183,7 @@ export function openExerciseMenu(exercise, onChange) {
       },
       onkeydown: (event) => event.key === "Enter" && close()
     }),
-    muscleEditor(exercise, (patch) => updateExercise(exercise.id, patch)),
+    profileEditor(exercise, exerciseHasSets(exercise.id), (patch) => updateExercise(exercise.id, patch)),
     el("button", {
       class: "btn block danger",
       type: "button",

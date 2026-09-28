@@ -1,7 +1,8 @@
-import { el, icon, clear, formatDate, formatNumber, searchField } from "../dom.js";
+import { el, icon, clear, formatDate, formatNumber, formatDuration, searchField } from "../dom.js";
 import { MUSCLE_GROUPS, list, weeklyBreakdown, recentBreakdown, exerciseSessions, nameKey } from "../store.js";
 import { t, muscleGroupName, exerciseMuscleName, tn } from "../i18n.js";
-import { setLabel } from "../units.js";
+import { CARDIO, typeOf, compare, setLabel } from "../types.js";
+import { formatDistance } from "../units.js";
 
 const PREVIEW_ROWS = 8;
 const view = { muscle: "", expanded: false };
@@ -11,16 +12,13 @@ function progressRows() {
   for (const exercise of list("exercises")) {
     const sessions = exerciseSessions(exercise.id);
     if (sessions.length === 0) continue;
+    const type = typeOf(exercise);
     const last = sessions[sessions.length - 1];
     const previous = sessions.length > 1 ? sessions[sessions.length - 2] : null;
-    const weight = last.best ? last.best.weight_kg || 0 : 0;
-    const reps = last.best ? last.best.reps || 0 : 0;
-    const before = previous && previous.best ? [previous.best.weight_kg || 0, previous.best.reps || 0] : null;
-    const change = before === null ? 0 : weight - before[0] || reps - before[1];
+    const change = last.best && previous && previous.best ? compare(last.best, previous.best, type) : 0;
     rows.push({
       exercise,
-      weight,
-      reps,
+      label: last.best ? setLabel(last.best, type) : "",
       performed_on: last.workout.performed_on,
       trend: change === 0 ? null : change > 0 ? "up" : "down"
     });
@@ -28,11 +26,11 @@ function progressRows() {
   return rows.sort((a, b) => (a.performed_on < b.performed_on ? 1 : a.performed_on > b.performed_on ? -1 : 0));
 }
 
-function change(value, before) {
+function change(value, before, format = formatNumber) {
   if (before === null) return null;
   const delta = Math.round((value - before) * 10) / 10;
   if (delta === 0) return el("span", { class: "delta soft", text: "–" });
-  return el("span", { class: "delta soft num" }, [icon(delta > 0 ? "up" : "down"), formatNumber(Math.abs(delta))]);
+  return el("span", { class: "delta soft num" }, [icon(delta > 0 ? "up" : "down"), format(Math.abs(delta))]);
 }
 
 function progressGroup(progress) {
@@ -57,7 +55,7 @@ function progressGroup(progress) {
             el("div", { text: row.exercise.name }),
             el("div", { class: "tiny", text: exerciseMuscleName(row.exercise) })
           ]),
-          el("span", { class: "row-value num" }, [setLabel(row.weight, row.reps), row.trend ? icon(row.trend) : null]),
+          el("span", { class: "row-value num" }, [row.label, row.trend ? icon(row.trend) : null]),
           icon("chevron")
         ])
       );
@@ -77,7 +75,7 @@ function progressGroup(progress) {
     }
   };
 
-  const groups = MUSCLE_GROUPS.filter((group) => progress.some((row) => row.exercise.muscle_group === group));
+  const groups = [...MUSCLE_GROUPS, CARDIO].filter((group) => progress.some((row) => row.exercise.muscle_group === group));
   if (!groups.includes(view.muscle)) view.muscle = "";
   const picker = el(
     "select",
@@ -170,6 +168,31 @@ export function renderStats(container, params, entering) {
               ])
             )
           )
+        ]),
+        el("p", { class: "tiny group-note", text: baseline ? t("muscleNote") : t("muscleNoteNew") })
+      ])
+    );
+  }
+
+  const cardio = current.cardio;
+  const cardioBefore = baseline ? baseline.cardio : null;
+  if (cardio.seconds > 0 || cardio.metres > 0 || (cardioBefore && (cardioBefore.seconds > 0 || cardioBefore.metres > 0))) {
+    container.append(
+      el("section", { class: "group" }, [
+        el("h2", { text: t("cardio") }),
+        el("div", { class: "card flush" }, [
+          el("div", { class: "list compact" }, [
+            el("div", { class: "list-item" }, [
+              el("span", { class: "grow", text: t("cardioTime") }),
+              el("span", { class: "value num", text: formatDuration(cardio.seconds) }),
+              change(cardio.seconds, cardioBefore ? cardioBefore.seconds : null, formatDuration)
+            ]),
+            el("div", { class: "list-item" }, [
+              el("span", { class: "grow", text: t("cardioDistance") }),
+              el("span", { class: "value num", text: formatDistance(cardio.metres, "long") }),
+              change(cardio.metres, cardioBefore ? cardioBefore.metres : null, (value) => formatDistance(value, "long"))
+            ])
+          ])
         ]),
         el("p", { class: "tiny group-note", text: baseline ? t("muscleNote") : t("muscleNoteNew") })
       ])

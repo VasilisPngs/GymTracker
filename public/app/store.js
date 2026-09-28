@@ -1,5 +1,5 @@
 import { TABLES, readAll, writeRows, snapshot, purgeDeleted } from "./db.js";
-import { formatWeight } from "./units.js";
+import { CARDIO, typeOf, isCardio, hasValue, compare, measure } from "./types.js";
 import { scheduleSync, syncEvents } from "./sync.js";
 import { MUSCLE_GROUPS, secondaryOf, nameKey } from "./muscles.js";
 
@@ -198,6 +198,8 @@ function setRows(linkId, template, stamp, from = 0) {
       position: from + index,
       reps: set.reps ?? null,
       weight_kg: set.weight_kg ?? null,
+      duration_seconds: set.duration_seconds ?? null,
+      distance_m: set.distance_m ?? null,
       is_warmup: set.is_warmup ? 1 : 0,
       rest_seconds: set.is_warmup ? null : set.rest_seconds ?? null,
       completed_at: null,
@@ -252,7 +254,7 @@ export async function replaceWorkoutExercise(linkId, exerciseId) {
     for (const set of open) entries.push({ table: "sets", row: { ...set, deleted_at: stamp } });
     entries.push(...setRows(target.id, latest.sets, stamp));
   } else {
-    for (const set of open) entries.push({ table: "sets", row: { ...set, workout_exercise_id: target.id, weight_kg: null } });
+    for (const set of open) entries.push({ table: "sets", row: { ...set, workout_exercise_id: target.id, weight_kg: null, duration_seconds: null, distance_m: null } });
   }
   await commit(entries);
 }
@@ -327,6 +329,8 @@ export async function addSet(workoutExerciseId, values = {}) {
     position: nextPosition(existing),
     reps: values.reps ?? previous?.reps ?? null,
     weight_kg: values.weight_kg ?? previous?.weight_kg ?? null,
+    duration_seconds: values.duration_seconds ?? previous?.duration_seconds ?? null,
+    distance_m: values.distance_m ?? previous?.distance_m ?? null,
     is_warmup: warmup,
     rest_seconds: rest,
     completed_at: null,
@@ -341,15 +345,25 @@ function plannedFor(link, programId) {
   return programExercises(programId).find((item) => item.exercise_id === link.exercise_id) || null;
 }
 
+const TARGET_KEYS = ["target_sets", "target_reps", "target_weight_kg", "target_duration_seconds", "target_distance_m"];
+
 function targetAfter(link) {
   const planned = plannedForLatest(link);
   if (!planned) return null;
+  const type = typeOf(byId("exercises", link.exercise_id));
   const working = setsOf(link.id).filter((set) => !set.is_warmup);
-  const done = working.filter((set) => set.completed_at && set.weight_kg > 0 && set.reps > 0);
+  const done = working.filter((set) => set.completed_at && hasValue(set, type) && (type !== "weight_reps" || set.weight_kg > 0));
   if (done.length === 0) return null;
   const last = done.reduce((latest, set) => (set.completed_at >= latest.completed_at ? set : latest));
-  const next = { ...planned, target_sets: working.length, target_weight_kg: last.weight_kg, target_reps: last.reps };
-  return next.target_sets === planned.target_sets && next.target_weight_kg === planned.target_weight_kg && next.target_reps === planned.target_reps ? null : next;
+  const next = {
+    ...planned,
+    target_sets: working.length,
+    target_weight_kg: last.weight_kg ?? null,
+    target_reps: last.reps ?? null,
+    target_duration_seconds: last.duration_seconds ?? null,
+    target_distance_m: last.distance_m ?? null
+  };
+  return TARGET_KEYS.every((key) => (next[key] ?? null) === (planned[key] ?? null)) ? null : next;
 }
 
 export async function finishWorkout(id, finishedAt = now()) {
@@ -421,6 +435,8 @@ function latestTargets(exerciseId) {
     target_sets: working.length || null,
     target_reps: last?.reps ?? null,
     target_weight_kg: last?.weight_kg ?? null,
+    target_duration_seconds: last?.duration_seconds ?? null,
+    target_distance_m: last?.distance_m ?? null,
     rest_seconds: working[0]?.rest_seconds ?? null,
     notes: latest?.previous.link.notes ?? null
   };
@@ -448,6 +464,7 @@ export async function importPrograms(shared) {
           id: uid(),
           name: planned.name,
           muscle_group: planned.muscle_group,
+          type: typeOf(planned),
           secondary: planned.secondary,
           created_at: stamp,
           deleted_at: null
@@ -465,6 +482,8 @@ export async function importPrograms(shared) {
           target_sets: planned.target_sets,
           target_reps: planned.target_reps,
           target_weight_kg: latestTargets(exercise.id).target_weight_kg,
+          target_duration_seconds: planned.target_duration_seconds ?? null,
+          target_distance_m: planned.target_distance_m ?? null,
           rest_seconds: planned.rest_seconds,
           notes: planned.notes,
           edited_at: stamp,
@@ -494,7 +513,7 @@ export async function addProgramExercise(programId, exerciseId) {
   return row;
 }
 
-const PLANNED_TARGETS = ["target_sets", "target_reps", "target_weight_kg", "rest_seconds"];
+const PLANNED_TARGETS = ["target_sets", "target_reps", "target_weight_kg", "target_duration_seconds", "target_distance_m", "rest_seconds"];
 
 export async function updateProgramExercise(id, patch) {
   const current = byId("program_exercises", id);
@@ -516,6 +535,8 @@ export async function replaceProgramExercise(id, exerciseId) {
         target_sets: latest.target_sets ?? current.target_sets,
         target_reps: latest.target_reps ?? current.target_reps,
         target_weight_kg: latest.target_weight_kg,
+        target_duration_seconds: latest.target_duration_seconds,
+        target_distance_m: latest.target_distance_m,
         rest_seconds: latest.rest_seconds ?? current.rest_seconds,
         notes: latest.notes,
         edited_at: null
@@ -579,6 +600,8 @@ export async function startWorkoutFromProgram(programId, performed_on = todayISO
             Array.from({ length: Math.max(planned.target_sets || 0, 0) }, (_, index) => ({
               reps: planned.target_reps,
               weight_kg: planned.target_weight_kg,
+              duration_seconds: planned.target_duration_seconds,
+              distance_m: planned.target_distance_m,
               is_warmup: 0,
               rest_seconds: restFor(plan, index, planned.rest_seconds)
             }))
@@ -607,12 +630,13 @@ export async function startEmptyWorkout(performed_on = todayISO()) {
   return workout;
 }
 
-export async function createExercise(name, muscle) {
+export async function createExercise(name, muscle, type = "weight_reps") {
   const row = {
     id: uid(),
     name,
-    muscle_group: muscle.muscle_group,
-    secondary: secondaryOf(muscle).join(",") || null,
+    muscle_group: isCardio(type) ? CARDIO : muscle.muscle_group,
+    type,
+    secondary: isCardio(type) ? null : secondaryOf(muscle).join(",") || null,
     created_at: now(),
     deleted_at: null
   };
@@ -641,31 +665,28 @@ export async function deleteExercise(id) {
   await commit(entries);
 }
 
+export function linkType(workoutExerciseId) {
+  const link = byId("workout_exercises", workoutExerciseId);
+  return typeOf(link ? byId("exercises", link.exercise_id) : null);
+}
+
+export function exerciseHasSets(exerciseId) {
+  return children(index().linksByExercise, exerciseId).some((link) => setsOf(link.id).length > 0);
+}
+
 export function workingSets(workoutExerciseId) {
-  return setsOf(workoutExerciseId).filter((set) => !set.is_warmup && set.completed_at && set.reps > 0);
+  const type = linkType(workoutExerciseId);
+  return setsOf(workoutExerciseId).filter((set) => !set.is_warmup && set.completed_at && hasValue(set, type));
 }
 
-export function describeSets(sets) {
-  const groups = [];
-  for (const set of sets) {
-    const key = `${set.reps}x${set.weight_kg}`;
-    const last = groups[groups.length - 1];
-    if (last && last.key === key) last.count += 1;
-    else groups.push({ key, count: 1, reps: set.reps, weight: set.weight_kg });
-  }
-  return groups.map((group) => (group.weight > 0 ? `${group.count}×${group.reps} @ ${formatWeight(group.weight)}` : `${group.count}×${group.reps}`)).join(" · ");
-}
-
-export function summarizeSets(sets) {
+export function summarizeSets(sets, type = "weight_reps") {
   let volume = 0;
   let best = null;
   for (const set of sets) {
-    const weight = set.weight_kg || 0;
-    const reps = set.reps || 0;
-    volume += weight * reps;
-    if (!best || weight > best.weight || (weight === best.weight && reps > best.reps)) best = { weight, reps, set };
+    volume += measure(set, type);
+    if (!best || compare(set, best, type) > 0) best = set;
   }
-  return { volume, best: best ? best.set : null, count: sets.length };
+  return { volume, best, count: sets.length };
 }
 
 export function exerciseSessions(exerciseId) {
@@ -686,8 +707,9 @@ export function exerciseSessions(exerciseId) {
     }
     session.sets.push(...sets);
   }
+  const type = typeOf(byId("exercises", exerciseId));
   const sessions = [...byWorkout.values()].map(({ workout, link, sets }) => {
-    const summary = summarizeSets(sets);
+    const summary = summarizeSets(sets, type);
     return { workout, link, sets, volume: summary.volume, best: summary.best };
   });
   return sessions.sort((a, b) =>
@@ -707,19 +729,6 @@ export function lastPerformance(exerciseId, workoutId) {
   return sessions.length > 0 ? sessions[sessions.length - 1] : null;
 }
 
-export function personalRecords(exerciseId) {
-  const sessions = exerciseSessions(exerciseId);
-  let heaviest = null;
-  let mostReps = null;
-  for (const session of sessions) {
-    for (const set of session.sets) {
-      if (!heaviest || (set.weight_kg || 0) > (heaviest.weight_kg || 0)) heaviest = set;
-      if (!mostReps || (set.reps || 0) > (mostReps.reps || 0)) mostReps = set;
-    }
-  }
-  return { heaviest, mostReps, sessions: sessions.length };
-}
-
 function startOfWeek(date) {
   const copy = new Date(date);
   const day = (copy.getDay() + 6) % 7;
@@ -736,6 +745,7 @@ function emptyBucket(start, end) {
     volume: 0,
     sets: 0,
     workouts: 0,
+    cardio: { seconds: 0, metres: 0 },
     byMuscle: Object.fromEntries(MUSCLE_GROUPS.map((group) => [group, 0]))
   };
 }
@@ -750,11 +760,18 @@ function fillBuckets(buckets) {
     let counted = false;
     for (const link of linksByWorkout.get(workout.id) || []) {
       const exercise = cache.exercises.get(link.exercise_id);
+      const type = typeOf(exercise);
       const sets = workingSets(link.id);
       if (sets.length === 0) continue;
       counted = true;
-      const summary = summarizeSets(sets);
-      bucket.volume += summary.volume;
+      if (isCardio(type)) {
+        for (const set of sets) {
+          bucket.cardio.seconds += set.duration_seconds || 0;
+          bucket.cardio.metres += set.distance_m || 0;
+        }
+        continue;
+      }
+      bucket.volume += summarizeSets(sets, type).volume;
       bucket.sets += sets.length;
       if (exercise && bucket.byMuscle[exercise.muscle_group] !== undefined) {
         bucket.byMuscle[exercise.muscle_group] += sets.length;
@@ -798,18 +815,19 @@ export function recentBreakdown(days = 7, weeks = 4) {
   const baseline = {
     workouts: before.workouts / span,
     sets: before.sets / span,
+    cardio: { seconds: before.cardio.seconds / span, metres: before.cardio.metres / span },
     byMuscle: Object.fromEntries(Object.entries(before.byMuscle).map(([group, value]) => [group, value / span]))
   };
   return { current, baseline };
 }
 
 const BACKUP_COLUMNS = {
-  exercises: ["id", "name", "muscle_group", "secondary", "created_at"],
+  exercises: ["id", "name", "muscle_group", "type", "secondary", "created_at"],
   programs: ["id", "title", "position", "created_at"],
   workouts: ["id", "performed_on", "program_id", "title", "notes", "started_at", "finished_at", "created_at"],
-  program_exercises: ["id", "program_id", "exercise_id", "position", "target_sets", "target_reps", "target_weight_kg", "rest_seconds", "notes", "edited_at", "created_at"],
+  program_exercises: ["id", "program_id", "exercise_id", "position", "target_sets", "target_reps", "target_weight_kg", "target_duration_seconds", "target_distance_m", "rest_seconds", "notes", "edited_at", "created_at"],
   workout_exercises: ["id", "workout_id", "exercise_id", "position", "rest_after_seconds", "notes", "created_at"],
-  sets: ["id", "workout_exercise_id", "position", "reps", "weight_kg", "is_warmup", "rest_seconds", "completed_at", "created_at"]
+  sets: ["id", "workout_exercise_id", "position", "reps", "weight_kg", "duration_seconds", "distance_m", "is_warmup", "rest_seconds", "completed_at", "created_at"]
 };
 
 const BACKUP_PARENTS = {
@@ -821,7 +839,7 @@ const BACKUP_PARENTS = {
 const positioned = (row) => Number.isFinite(row.position);
 
 const BACKUP_REQUIRED = {
-  exercises: (row) => typeof row.name === "string" && row.name.trim() !== "" && MUSCLE_GROUPS.includes(row.muscle_group),
+  exercises: (row) => typeof row.name === "string" && row.name.trim() !== "" && (MUSCLE_GROUPS.includes(row.muscle_group) || row.muscle_group === CARDIO),
   programs: (row) => typeof row.title === "string" && row.title.trim() !== "" && positioned(row),
   workouts: (row) => typeof row.performed_on === "string" && /^\d{4}-\d{2}-\d{2}$/.test(row.performed_on),
   program_exercises: positioned,
@@ -840,6 +858,7 @@ export function planImport(payload) {
       if (!raw || typeof raw.id !== "string" || !raw.id || raw.deleted_at || cache[table].has(raw.id) || !Number.isFinite(raw.created_at)) continue;
       const row = Object.fromEntries(columns.map((column) => [column, raw[column] ?? null]));
       row.deleted_at = null;
+      if (table === "exercises") row.type = typeOf(row);
       if (BACKUP_REQUIRED[table] && !BACKUP_REQUIRED[table](row)) continue;
       if ((BACKUP_PARENTS[table] || []).some(([key, parent]) => !present(parent, row[key]))) continue;
       adding[table].set(row.id, row);

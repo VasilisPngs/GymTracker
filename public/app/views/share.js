@@ -1,17 +1,13 @@
-import { el, clear, formatDuration, toast } from "../dom.js";
+import { el, clear, toast } from "../dom.js";
 import { t, exerciseMuscleName } from "../i18n.js";
 import { exerciseByName, importPrograms } from "../store.js";
 import { decodePrograms } from "../share.js";
 import { rememberActive } from "./programs.js";
+import { typeOf, planText } from "../types.js";
 import { navigate } from "../router.js";
 
 function plan(item) {
-  const parts = [];
-  if (item.target_sets && item.target_reps) parts.push(`${item.target_sets} × ${item.target_reps}`);
-  else if (item.target_sets) parts.push(`${item.target_sets} ×`);
-  if (item.rest_seconds) parts.push(formatDuration(item.rest_seconds));
-  if (exerciseByName(item.name)) parts.push(t("alreadyYours"));
-  return parts.join(" · ");
+  return [planText(item, typeOf(item)), exerciseByName(item.name) ? t("alreadyYours") : null].filter(Boolean).join(" · ");
 }
 
 function programCard(program) {
