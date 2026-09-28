@@ -1,4 +1,4 @@
-import { listOutbox, clearOutbox, applyRemote, getMeta, setMeta, countOutbox } from "./db.js";
+import { listOutbox, clearOutbox, applyRemote, prune, getMeta, setMeta, countOutbox } from "./db.js";
 
 const ENDPOINT = "/api/sync";
 const PUSH_BATCH = 100;
@@ -76,13 +76,22 @@ async function cycle() {
     const cursors = await getMeta("cursors", {});
     const payload = {
       cursors,
+      deletions: await getMeta("deletions", null),
       mutations: items.map((item) => ({ table: item.table, row: item.row }))
     };
     const result = await postSync(payload);
     const applied = await applyRemote(result.changes || {});
     await setMeta("cursors", result.cursors || cursors);
     await clearOutbox(items);
-    if (applied > 0) syncEvents.dispatchEvent(new CustomEvent("changed"));
+    const pruned = result.live || items.some((item) => item.row.deleted_at) ? await prune(result.live) : { removed: 0, missing: [] };
+    if (result.deletions !== undefined) await setMeta("deletions", result.deletions);
+    if (applied > 0 || pruned.removed > 0) syncEvents.dispatchEvent(new CustomEvent("changed"));
+    if (pruned.missing.length > 0 && !result.hasMore) {
+      const next = { ...(result.cursors || cursors) };
+      for (const table of pruned.missing) next[table] = { rev: 0, id: "" };
+      await setMeta("cursors", next);
+      continue;
+    }
     const remaining = total - items.length;
     if (remaining <= 0 && !result.hasMore) return;
   }

@@ -1,4 +1,4 @@
-import { t } from "./i18n.js";
+import { t, locale } from "./i18n.js";
 
 export function el(tag, props = {}, children = []) {
   const node = document.createElement(tag);
@@ -70,6 +70,8 @@ export function clear(node) {
   while (node.firstChild) node.firstChild.remove();
   return node;
 }
+
+export const formatNumber = (value) => new Intl.NumberFormat(locale(), { maximumFractionDigits: 2, useGrouping: false }).format(value);
 
 export function formatDuration(seconds) {
   const total = Math.max(0, Math.round(seconds));
@@ -195,13 +197,13 @@ const readDuration = (raw) => {
 };
 
 export function stepper(value, step, min, onCommit, options = {}) {
-  const show = (next) => (next === null || next === undefined ? "" : options.duration ? formatDuration(next) : String(next));
+  const show = (next) => (next === null || next === undefined ? "" : options.duration ? formatDuration(next) : formatNumber(next));
   const read = (raw) => (options.duration ? readDuration(raw) : options.decimal ? Number(raw) : Math.round(Number(raw)));
   let current = value === null || value === undefined ? null : value;
   const input = el("input", {
     type: "text",
     inputMode: options.decimal ? "decimal" : "numeric",
-    placeholder: options.duration ? "0:00" : "0",
+    placeholder: options.duration ? "0:00" : "–",
     value: show(current),
     onchange: (event) => {
       const raw = event.target.value.replace(",", ".").trim();
