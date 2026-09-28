@@ -24,6 +24,19 @@ function syncShell() {
   else root.style.removeProperty("--tabbar");
 }
 
+let viewport = "";
+
+function syncViewport() {
+  const host = document.getElementById("sheet-host");
+  const view = visualViewport;
+  const next = `${view.offsetTop}|${view.height}|${innerHeight}`;
+  if (!host || next === viewport) return;
+  viewport = next;
+  host.style.setProperty("--vv-top", `${view.offsetTop}px`);
+  host.style.setProperty("--vv-height", `${view.height}px`);
+  host.style.setProperty("--keyboard", `${Math.max(0, innerHeight - view.height)}px`);
+}
+
 let barFrame = 0;
 
 function paintBars() {
@@ -64,4 +77,8 @@ export function startShell() {
   addEventListener("scroll", watchBars, { passive: true });
   addEventListener("orientationchange", syncShell);
   addEventListener("pageshow", syncShell);
+  if (!window.visualViewport) return;
+  syncViewport();
+  visualViewport.addEventListener("resize", syncViewport);
+  visualViewport.addEventListener("scroll", syncViewport);
 }
