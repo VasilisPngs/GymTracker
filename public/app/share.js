@@ -1,4 +1,5 @@
 import { MUSCLE_GROUPS, byId, programExercises, secondaryOf } from "./store.js";
+import { CARDIO, EXERCISE_TYPES, typeOf, isCardio } from "./types.js";
 
 const VERSION = 1;
 const MAX_PROGRAMS = 20;
@@ -13,16 +14,21 @@ async function transform(bytes, stream) {
 const text = (value, max) => (typeof value === "string" ? value.trim().slice(0, max) : "");
 
 const count = (value, max) => (Number.isInteger(value) && value > 0 ? Math.min(value, max) : null);
+const amount = (value, max) => (Number.isFinite(value) && value > 0 ? Math.min(value, max) : null);
 
 function compact(program) {
   const exercises = [];
   for (const item of programExercises(program.id)) {
     const exercise = byId("exercises", item.exercise_id);
     const entry = { n: exercise.name, g: exercise.muscle_group };
+    const type = typeOf(exercise);
+    if (type !== "weight_reps") entry.k = type;
     const secondary = secondaryOf(exercise).join(",");
     if (secondary) entry.s = secondary;
     if (item.target_sets) entry.ts = item.target_sets;
     if (item.target_reps) entry.tr = item.target_reps;
+    if (item.target_duration_seconds) entry.td = item.target_duration_seconds;
+    if (item.target_distance_m) entry.tg = item.target_distance_m;
     if (item.rest_seconds) entry.rs = item.rest_seconds;
     if (item.notes) entry.no = item.notes;
     exercises.push(entry);
@@ -44,15 +50,19 @@ function sanitize(data) {
     const exercises = [];
     for (const item of Array.isArray(raw && raw.e) ? raw.e.slice(0, MAX_EXERCISES) : []) {
       const name = text(item && item.n, MAX_NAME);
-      const group = item && item.g;
-      if (!name || !MUSCLE_GROUPS.includes(group)) continue;
-      const secondary = secondaryOf({ muscle_group: group, secondary: text(item.s, 400) }).join(",") || null;
+      const type = EXERCISE_TYPES.includes(item && item.k) ? item.k : "weight_reps";
+      const group = isCardio(type) ? CARDIO : item && item.g;
+      if (!name || (!isCardio(type) && !MUSCLE_GROUPS.includes(group))) continue;
+      const secondary = isCardio(type) ? null : secondaryOf({ muscle_group: group, secondary: text(item.s, 400) }).join(",") || null;
       exercises.push({
         name,
         muscle_group: group,
+        type: typeOf({ type }),
         secondary,
         target_sets: count(item.ts, 20),
         target_reps: count(item.tr, 100),
+        target_duration_seconds: count(item.td, 86400),
+        target_distance_m: amount(item.tg, 1000000),
         rest_seconds: count(item.rs, 900),
         notes: text(item.no, MAX_NOTES) || null
       });

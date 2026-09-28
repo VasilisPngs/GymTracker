@@ -1,4 +1,4 @@
-import { el, icon, stepper, openSheet, confirmSheet, promptSheet, cancelButton, moveRow, toast, edgeFade, formatDuration } from "../dom.js";
+import { el, icon, stepper, openSheet, confirmSheet, promptSheet, cancelButton, moveRow, toast, edgeFade } from "../dom.js";
 import { t, exerciseMuscleName, relativeDay, tn } from "../i18n.js";
 import {
   byId,
@@ -21,21 +21,12 @@ import {
 import { openExercisePicker } from "./picker.js";
 import { shareLink } from "../share.js";
 import { navigate } from "../router.js";
-import { unit, toUnit, fromUnit, weightStep, formatWeight } from "../units.js";
+import { typeOf, fieldsFor, planText } from "../types.js";
 
 function programSummary(program) {
   const items = programExercises(program.id);
   const sets = items.reduce((total, item) => total + (item.target_sets || 0), 0);
   return { exercises: items.length, sets };
-}
-
-function planText(item) {
-  const parts = [];
-  if (item.target_sets && item.target_reps) parts.push(`${item.target_sets} × ${item.target_reps}`);
-  else if (item.target_sets) parts.push(tn(item.target_sets, "set"));
-  if (item.target_weight_kg) parts.push(formatWeight(item.target_weight_kg));
-  if (item.rest_seconds) parts.push(formatDuration(item.rest_seconds));
-  return parts.join(" · ");
 }
 
 async function startProgram(programId) {
@@ -67,7 +58,7 @@ function programRow(item) {
   return el("button", { class: "list-item", type: "button", onclick: () => openProgramExerciseSheet(item) }, [
     el("span", { class: "grow" }, [
       el("div", { text: exercise.name }),
-      el("div", { class: "tiny", text: [exerciseMuscleName(exercise), planText(item)].filter(Boolean).join(" · ") }),
+      el("div", { class: "tiny", text: [exerciseMuscleName(exercise), planText(item, typeOf(exercise))].filter(Boolean).join(" · ") }),
       item.notes ? el("div", { class: "tiny soft", text: item.notes }) : null
     ]),
     icon("chevron")
@@ -82,8 +73,9 @@ function openProgramExerciseSheet(item) {
     el("div", { class: "sheet-head" }, [el("h2", { text: exercise.name }), el("p", { class: "muted", text: exerciseMuscleName(exercise) })]),
     el("div", { class: "program-fields" }, [
       field(t("colSets"), stepper(item.target_sets, 1, 0, (value) => updateProgramExercise(item.id, { target_sets: value }))),
-      field(t("colTargetReps"), stepper(item.target_reps, 1, 0, (value) => updateProgramExercise(item.id, { target_reps: value }))),
-      field(t("colWeight", { unit: unit() }), stepper(toUnit(item.target_weight_kg), weightStep(), 0, (value) => updateProgramExercise(item.id, { target_weight_kg: fromUnit(value) }), { decimal: true })),
+      ...fieldsFor(typeOf(exercise)).map((spec) =>
+        field(spec.label(), stepper(spec.read(item[spec.target]), spec.step(), spec.min, (value) => updateProgramExercise(item.id, { [spec.target]: spec.write(value) }), spec.options))
+      ),
       field(t("colRest"), stepper(item.rest_seconds, 15, 0, (value) => updateProgramExercise(item.id, { rest_seconds: value }), { duration: true }))
     ]),
     el("input", {

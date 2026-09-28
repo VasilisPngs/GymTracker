@@ -19,13 +19,12 @@ import {
   addSet,
   updateSet,
   deleteSet,
-  lastPerformance,
-  describeSets
+  lastPerformance
 } from "../store.js";
 import { startRest, stopRest, keepAwake } from "../timer.js";
 import { openExercisePicker } from "./picker.js";
 import { renderPrograms } from "./programs.js";
-import { unit, toUnit, fromUnit, weightStep, setLabel } from "../units.js";
+import { typeOf, fieldsFor, setLabel, describeSets } from "../types.js";
 import { navigate } from "../router.js";
 
 const RESUME_WINDOW_MS = 12 * 60 * 60 * 1000;
@@ -49,7 +48,11 @@ function lastActivity(workout) {
   return last || workout.started_at || now();
 }
 
-function setRow(set, index, rest) {
+function fieldStepper(field, row, commit) {
+  return stepper(field.read(row[field.column]), field.step(), field.min, (value) => commit({ [field.column]: field.write(value) }), field.options);
+}
+
+function setRow(set, index, rest, type) {
   const classes = ["set-grid"];
   if (set.completed_at) classes.push("done");
   if (set.is_warmup) classes.push("warmup");
@@ -61,8 +64,7 @@ function setRow(set, index, rest) {
       title: t("setOptions"),
       onclick: () => openSetMenu(set)
     }),
-    stepper(toUnit(set.weight_kg), weightStep(), 0, (value) => updateSet(set.id, { weight_kg: fromUnit(value) }), { decimal: true }),
-    stepper(set.reps, 1, 0, (value) => updateSet(set.id, { reps: value })),
+    ...fieldsFor(type).map((field) => fieldStepper(field, set, (patch) => updateSet(set.id, patch))),
     el("button", {
       class: "check",
       type: "button",
@@ -137,17 +139,14 @@ async function editWorkoutNotes(workout) {
   if (notes !== null) updateWorkout(workout.id, { notes: notes || null });
 }
 
-function effort(sets) {
-  const volume = summarizeSets(sets).volume;
-  return volume > 0 ? volume : sets.reduce((total, set) => total + (set.reps || 0), 0);
-}
 
 function exerciseBlock(workout, link) {
   const exercise = byId("exercises", link.exercise_id);
   if (!exercise) return null;
+  const type = typeOf(exercise);
   const sets = setsOf(link.id);
   const working = sets.filter((set) => !set.is_warmup);
-  const summary = summarizeSets(working.filter((set) => set.completed_at && set.reps > 0));
+  const summary = summarizeSets(workingSets(link.id), type);
   const previous = lastPerformance(exercise.id, workout.id);
 
   const block = el("section", { class: "exercise-block" }, [
@@ -176,14 +175,14 @@ function exerciseBlock(workout, link) {
     const today = workoutExercises(workout.id)
       .filter((row) => row.exercise_id === exercise.id)
       .flatMap((row) => workingSets(row.id));
-    const done = effort(today);
-    const before = effort(previous.sets.slice(0, Math.max(today.length, 1)));
+    const done = summarizeSets(today, type).volume;
+    const before = summarizeSets(previous.sets.slice(0, Math.max(today.length, 1)), type).volume;
     const delta = before > 0 ? ((done - before) / before) * 100 : 0;
     const trend = done > 0 && before > 0;
     block.append(
       el("div", { class: "hint" }, [
         el("span", {}, [
-          t("lastSession", { date: formatDate(previous.workout.performed_on), sets: describeSets(previous.sets) }),
+          t("lastSession", { date: formatDate(previous.workout.performed_on), sets: describeSets(previous.sets, type) }),
           trend ? " · " : null,
           trend ? icon(delta >= 0 ? "up" : "down") : null,
           trend ? ` ${formatNumber(Math.abs(delta), 0)}%` : null
@@ -196,8 +195,7 @@ function exerciseBlock(workout, link) {
     block.append(
       el("div", { class: "set-grid header" }, [
         el("span", { text: t("colSet") }),
-        el("span", { text: t("colWeight", { unit: unit() }) }),
-        el("span", { text: t("colReps") }),
+        ...fieldsFor(type).map((field) => el("span", { text: field.label() })),
         el("span", { text: "" })
       ])
     );
@@ -207,7 +205,7 @@ function exerciseBlock(workout, link) {
   const lastWorking = working[working.length - 1];
   for (const set of sets.filter((set) => set.is_warmup).concat(working)) {
     const last = set === lastWorking;
-    block.append(setRow(set, set.is_warmup ? index : index++, last ? link.rest_after_seconds : set.rest_seconds));
+    block.append(setRow(set, set.is_warmup ? index : index++, last ? link.rest_after_seconds : set.rest_seconds, type));
     if (!set.is_warmup && !last) {
       block.append(restRow(set.rest_seconds, t("restAfterSet", { n: index }), (value) => updateSet(set.id, { rest_seconds: value })));
     }
@@ -316,6 +314,14 @@ function workoutTotals(workout) {
 }
 
 async function finish(workout) {
+  if (!workoutExercises(workout.id).some((link) => workingSets(link.id).length > 0)) {
+    if (!(await confirmSheet(t("discardWorkout"), t("discardWorkoutBody"), t("discard")))) return;
+    await deleteWorkout(workout.id);
+    stopRest();
+    keepAwake(false);
+    navigate("/");
+    return;
+  }
   await finishWorkout(workout.id, resumable(workout) ? now() : lastActivity(workout));
   stopRest();
   keepAwake(false);
@@ -374,6 +380,7 @@ function renderSummary(container, links) {
   for (const link of links) {
     const exercise = byId("exercises", link.exercise_id);
     if (!exercise) continue;
+    const type = typeOf(exercise);
     const sets = setsOf(link.id);
     const ordered = sets.filter((set) => set.is_warmup).concat(sets.filter((set) => !set.is_warmup));
     const list = el("div", { class: "list compact" });
@@ -382,7 +389,7 @@ function renderSummary(container, links) {
       list.append(
         el("div", { class: set.completed_at ? "list-item" : "list-item soft" }, [
           el("span", { class: set.is_warmup ? "set-no warm" : "set-no", text: set.is_warmup ? t("warmupMark") : String(++index) }),
-          el("span", { class: "grow num", text: setLabel(set.weight_kg, set.reps) })
+          el("span", { class: "grow num", text: setLabel(set, type) })
         ])
       );
     }

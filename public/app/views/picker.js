@@ -1,7 +1,8 @@
 import { el, icon, clear, openSheet, searchField, toast, edgeFade } from "../dom.js";
 import { t, muscleGroupName, exerciseMuscleName } from "../i18n.js";
 import { MUSCLE_GROUPS, exercisesByRecent, createExercise, nameKey } from "../store.js";
-import { openExerciseMenu, muscleEditor } from "./exercises.js";
+import { openExerciseMenu, profileEditor } from "./exercises.js";
+import { CARDIO } from "../types.js";
 
 export function openExercisePicker(onPick, title = t("addExercise")) {
   let query = "";
@@ -74,7 +75,7 @@ export function openExercisePicker(onPick, title = t("addExercise")) {
     edgeFade(el(
       "div",
       { class: "chips" },
-      ["All", ...MUSCLE_GROUPS].map((name) =>
+      ["All", ...MUSCLE_GROUPS, CARDIO].map((name) =>
         el("button", {
           class: "chip",
           type: "button",
@@ -95,7 +96,7 @@ export function openExercisePicker(onPick, title = t("addExercise")) {
 
 function openExerciseCreator(initialName, onCreated) {
   let name = initialName || "";
-  let muscle = { muscle_group: MUSCLE_GROUPS[0], secondary: null };
+  let profile = { type: "weight_reps", muscle_group: MUSCLE_GROUPS[0], secondary: null };
   openSheet((close) => [
     el("h2", { text: t("newExercise") }),
     el("input", {
@@ -106,7 +107,7 @@ function openExerciseCreator(initialName, onCreated) {
         name = event.target.value;
       }
     }),
-    muscleEditor(muscle, (next) => (muscle = next)),
+    profileEditor(profile, false, (next) => (profile = next)),
     el("div", { class: "row" }, [
       el("button", { class: "btn grow", type: "button", text: t("cancel"), onclick: close }),
       el("button", {
@@ -116,7 +117,7 @@ function openExerciseCreator(initialName, onCreated) {
         onclick: async (event) => {
           if (!name.trim()) return toast(t("nameRequired"));
           event.currentTarget.disabled = true;
-          const exercise = await createExercise(name.trim(), muscle);
+          const exercise = await createExercise(name.trim(), profile, profile.type);
           close();
           if (onCreated) onCreated(exercise);
         }
