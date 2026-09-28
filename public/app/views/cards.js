@@ -1,0 +1,344 @@
+import { el, icon, stepper, openSheet, confirmSheet, promptSheet, cancelButton, moveRow, edgeFade, formatDuration } from "../dom.js";
+import { t, tn, muscleGroupName, relativeDay } from "../i18n.js";
+import {
+  MUSCLE_GROUPS,
+  exercise,
+  exercisesIn,
+  groupsInUse,
+  setsOf,
+  isDone,
+  lastDone,
+  createExercise,
+  updateExercise,
+  deleteExercise,
+  moveExercise,
+  addSet,
+  updateSet,
+  deleteSet,
+  toggleSet
+} from "../store.js";
+import { unit, toUnit, fromUnit, weightStep } from "../units.js";
+import { startRest } from "../timer.js";
+import { navigate } from "../router.js";
+
+const GROUP_KEY = "gymtracker.group";
+
+function storedGroup() {
+  try {
+    return localStorage.getItem(GROUP_KEY);
+  } catch {
+    return null;
+  }
+}
+
+function rememberGroup(group) {
+  try {
+    if (group) localStorage.setItem(GROUP_KEY, group);
+    else localStorage.removeItem(GROUP_KEY);
+  } catch {}
+}
+
+function range(values, format) {
+  if (values.length === 0) return null;
+  const low = Math.min(...values);
+  const high = Math.max(...values);
+  return low === high ? format(low) : `${format(low)}–${format(high)}`;
+}
+
+function summary(row) {
+  const sets = setsOf(row.id);
+  if (sets.length === 0) return row.settings || "";
+  const weight = range(sets.map((set) => set.weight_kg).filter((kg) => kg > 0), (kg) => String(toUnit(kg)));
+  const reps = range(sets.map((set) => set.reps).filter((count) => count > 0), String);
+  return [weight ? `${weight} ${unit()}` : null, reps ? `${sets.length} × ${reps}` : tn(sets.length, "set")].filter(Boolean).join(" · ");
+}
+
+function muscleSelect(value, onChange) {
+  return el("label", { class: "field" }, [
+    el("span", { class: "tiny", text: t("muscleGroup") }),
+    el(
+      "select",
+      { onchange: (event) => onChange(event.target.value) },
+      MUSCLE_GROUPS.map((group) => el("option", { value: group, text: muscleGroupName(group), selected: group === value }))
+    )
+  ]);
+}
+
+function openCreator(group) {
+  let name = "";
+  let muscle = group || MUSCLE_GROUPS[0];
+  openSheet(
+    (close) =>
+      el(
+        "form",
+        {
+          onsubmit: async (event) => {
+            event.preventDefault();
+            const trimmed = name.trim();
+            if (!trimmed) return;
+            close();
+            const row = await createExercise(trimmed, muscle);
+            navigate(`/exercise/${row.id}`);
+          }
+        },
+        [
+          el("h2", { text: t("newExercise") }),
+          el("input", {
+            type: "text",
+            autocomplete: "off",
+            required: true,
+            enterKeyHint: "done",
+            placeholder: t("exerciseNamePlaceholder"),
+            oninput: (event) => {
+              name = event.target.value;
+            }
+          }),
+          muscleSelect(muscle, (value) => {
+            muscle = value;
+          }),
+          el("div", { class: "row" }, [
+            el("button", { class: "btn grow", type: "button", text: t("cancel"), onclick: close }),
+            el("button", { class: "btn primary grow", type: "submit", text: t("create") })
+          ])
+        ]
+      ),
+    null,
+    true
+  );
+}
+
+function groupChips(groups, active) {
+  const chip = (group, label) =>
+    el("button", {
+      class: "chip",
+      type: "button",
+      text: label,
+      "aria-pressed": group === active ? "true" : "false",
+      onclick: () => {
+        rememberGroup(group);
+        navigate("/");
+      }
+    });
+  const strip = el("div", { class: "chips", role: "group", "aria-label": t("muscleGroup") }, [chip(null, t("all")), ...groups.map((group) => chip(group, muscleGroupName(group)))]);
+  requestAnimationFrame(() => {
+    const pressed = strip.querySelector('[aria-pressed="true"]');
+    if (!pressed) return;
+    const over = pressed.getBoundingClientRect().right - strip.getBoundingClientRect().right;
+    if (over > 0) strip.scrollLeft += over + 32;
+  });
+  return edgeFade(strip);
+}
+
+function exerciseRow(row) {
+  const sets = setsOf(row.id);
+  const done = sets.filter(isDone).length;
+  const last = lastDone(row.id);
+  const detail = [summary(row), last ? relativeDay(last) : null].filter(Boolean).join(" · ");
+  return el("a", { class: "list-item", href: `/exercise/${row.id}`, "data-link": "" }, [
+    el("span", { class: "grow" }, [el("div", { text: row.name }), detail ? el("div", { class: "tiny", text: detail }) : null]),
+    done > 0 ? el("span", { class: "row-value ticked num", text: `${done}/${sets.length}` }) : null,
+    icon("chevron")
+  ]);
+}
+
+export function renderExercises(container) {
+  const groups = groupsInUse();
+  const stored = storedGroup();
+  const active = groups.includes(stored) ? stored : null;
+  if (groups.length > 1) container.append(el("div", { class: "list-bar" }, groupChips(groups, active)));
+  container.append(
+    el("div", { class: "page-head" }, [
+      el("h1", { text: t("exercisesTitle") }),
+      el("button", { class: "btn small ghost", type: "button", "aria-label": t("newExercise"), onclick: () => openCreator(active) }, icon("plus"))
+    ])
+  );
+  if (groups.length === 0) {
+    container.append(
+      el("div", { class: "empty" }, [
+        el("p", { text: t("noExercises") }),
+        el("button", { class: "btn primary", type: "button", text: t("newExercise"), onclick: () => openCreator(null) })
+      ])
+    );
+    return;
+  }
+  for (const group of active ? [active] : groups) {
+    container.append(
+      el("section", { class: "group" }, [
+        el("h2", { text: muscleGroupName(group) }),
+        el("div", { class: "card flush" }, el("div", { class: "list" }, exercisesIn(group).map(exerciseRow)))
+      ])
+    );
+  }
+}
+
+async function editText(row, column, title, placeholder) {
+  const value = await promptSheet(title, row[column] || "", t("save"), { placeholder, multiline: column === "notes" });
+  if (value !== null) updateExercise(row.id, { [column]: value || null });
+}
+
+function editRest(row) {
+  openSheet((close) => [
+    el("h2", { text: t("rest") }),
+    stepper(row.rest_seconds, 15, 0, (value) => updateExercise(row.id, { rest_seconds: value || null }), { duration: true }),
+    el("p", { class: "tiny", text: t("restHint") }),
+    cancelButton(close, t("done"))
+  ]);
+}
+
+function openSetMenu(set, index) {
+  openSheet((close) => [
+    el("h2", { text: t("setOptions", { n: index + 1 }) }),
+    el("button", {
+      class: "btn block danger",
+      type: "button",
+      text: t("deleteSet"),
+      onclick: () => {
+        deleteSet(set.id);
+        close();
+      }
+    }),
+    cancelButton(close)
+  ]);
+}
+
+function openMenu(row) {
+  const siblings = exercisesIn(row.muscle_group);
+  openSheet((close) => [
+    el("h2", { text: row.name }),
+    el("button", {
+      class: "btn block",
+      type: "button",
+      text: t("rename"),
+      onclick: async () => {
+        close();
+        const name = await promptSheet(t("rename"), row.name, t("save"), { placeholder: t("exerciseNamePlaceholder") });
+        if (name) updateExercise(row.id, { name });
+      }
+    }),
+    el("button", {
+      class: "btn block",
+      type: "button",
+      text: row.notes ? t("editNote") : t("addNote"),
+      onclick: () => {
+        close();
+        editText(row, "notes", t("note"), t("note"));
+      }
+    }),
+    muscleSelect(row.muscle_group, (value) => updateExercise(row.id, { muscle_group: value })),
+    moveRow(
+      siblings.findIndex((item) => item.id === row.id),
+      siblings.length,
+      [t("moveUp"), t("moveDown")],
+      (direction) => {
+        moveExercise(row.id, direction);
+        close();
+      }
+    ),
+    el("button", {
+      class: "btn block danger",
+      type: "button",
+      text: t("deleteExercise"),
+      onclick: async () => {
+        close();
+        if (!(await confirmSheet(t("deleteExercise"), t("deleteExerciseBody"), t("delete")))) return;
+        await deleteExercise(row.id);
+        navigate("/");
+      }
+    }),
+    cancelButton(close, t("done"))
+  ]);
+}
+
+function setRow(row, set, index) {
+  const done = isDone(set);
+  return el("div", { class: done ? "set-grid done" : "set-grid" }, [
+    el("button", { class: "set-index", type: "button", text: String(index + 1), "aria-label": t("setOptions", { n: index + 1 }), onclick: () => openSetMenu(set, index) }),
+    stepper(toUnit(set.weight_kg), weightStep(), 0, (value) => updateSet(set.id, { weight_kg: fromUnit(value) }), { decimal: true }),
+    stepper(set.reps, 1, 0, (value) => updateSet(set.id, { reps: value })),
+    el(
+      "button",
+      {
+        class: "check",
+        type: "button",
+        "aria-pressed": done ? "true" : "false",
+        "aria-label": t("ariaCompleteSet"),
+        onclick: async () => {
+          if (await toggleSet(set.id)) startRest(row.rest_seconds);
+        }
+      },
+      icon("check")
+    )
+  ]);
+}
+
+export function renderExercise(container, params) {
+  const row = exercise(params.id);
+  if (!row) {
+    container.append(el("div", { class: "empty", text: t("exerciseNotFound") }));
+    return;
+  }
+  const sets = setsOf(row.id);
+  const last = lastDone(row.id);
+
+  container.append(
+    el("div", { class: "list-bar" }, [
+      el("div", { class: "row between" }, [
+        el("div", { class: "grow" }, [
+          el("h1", { text: row.name }),
+          el("div", { class: "tiny", text: [muscleGroupName(row.muscle_group), last ? t("lastDone", { when: relativeDay(last) }) : t("neverDone")].join(" · ") })
+        ]),
+        el("button", { class: "btn small ghost", type: "button", "aria-label": t("exerciseOptions"), onclick: () => openMenu(row) }, icon("more"))
+      ])
+    ])
+  );
+
+  container.append(
+    el("section", { class: "group" }, [
+      el("h2", { text: t("machineSettings") }),
+      el("button", {
+        class: row.settings ? "card note-card settings" : "card note-card settings empty-value",
+        type: "button",
+        text: row.settings || t("addSettings"),
+        onclick: () => editText(row, "settings", t("machineSettings"), t("settingsPlaceholder"))
+      })
+    ])
+  );
+
+  const card = el("div", { class: "card flush sets-card" });
+  if (sets.length > 0) {
+    card.append(
+      el("div", { class: "set-grid header" }, [
+        el("span", { text: t("colSet") }),
+        el("span", { text: t("colWeight", { unit: unit() }) }),
+        el("span", { text: t("colReps") }),
+        el("span")
+      ])
+    );
+  }
+  sets.forEach((set, index) => card.append(setRow(row, set, index)));
+  card.append(
+    el("div", { class: "exercise-foot" }, [
+      el("button", { class: "btn small grow", type: "button", onclick: () => addSet(row.id) }, [icon("plus"), t("addSet")]),
+      el("button", { class: "btn small", type: "button", "aria-label": t("rest"), onclick: () => editRest(row) }, [
+        icon("timer"),
+        el("span", { class: "num", text: row.rest_seconds ? formatDuration(row.rest_seconds) : t("restOff") })
+      ])
+    ])
+  );
+  container.append(
+    el("section", { class: "group" }, [
+      el("h2", { text: t("setsHeading") }),
+      card,
+      sets.some(isDone) ? el("p", { class: "tiny group-note", text: t("setsNote") }) : null
+    ])
+  );
+
+  if (row.notes) {
+    container.append(
+      el("section", { class: "group" }, [
+        el("h2", { text: t("note") }),
+        el("button", { class: "card note-card", type: "button", text: row.notes, onclick: () => editText(row, "notes", t("note"), t("note")) })
+      ])
+    );
+  }
+}

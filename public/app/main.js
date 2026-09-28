@@ -3,10 +3,7 @@ import { startShell, scrollViewTop, watchBars } from "./shell.js";
 import { initStore, storeEvents } from "./store.js";
 import { startSync, syncEvents, getSyncState, requestSync } from "./sync.js";
 import { currentRoute, startRouter } from "./router.js";
-import { renderWorkout } from "./views/workout.js";
-import { renderExerciseDetail } from "./views/exercises.js";
-import { renderStats } from "./views/stats.js";
-import { renderShare } from "./views/share.js";
+import { renderExercises, renderExercise } from "./views/cards.js";
 import { renderSettings } from "./views/settings.js";
 import { t, applyLanguage, i18nEvents } from "./i18n.js";
 import { applyTheme, themeEvents } from "./theme.js";
@@ -17,22 +14,14 @@ const pill = document.getElementById("sync-pill");
 const tabs = [...document.querySelectorAll(".tab")];
 
 const VIEWS = {
-  workout: renderWorkout,
-  exercise: renderExerciseDetail,
-  share: renderShare,
-  stats: renderStats,
+  exercises: renderExercises,
+  exercise: renderExercise,
   settings: renderSettings
 };
 
-const TAB_LABELS = { workout: "tabWorkout", stats: "tabStats", settings: "tabSettings" };
+const TAB_LABELS = { exercises: "tabExercises", settings: "tabSettings" };
 
-const TAB_FOR_ROUTE = {
-  workout: "workout",
-  exercise: "workout",
-  share: "workout",
-  stats: "stats",
-  settings: "settings"
-};
+const TAB_FOR_ROUTE = { exercises: "exercises", exercise: "exercises", settings: "settings" };
 
 let lastRouteKey = "";
 let deferredRender = false;
@@ -57,7 +46,7 @@ function render() {
     if (label) label.textContent = t(TAB_LABELS[tab.dataset.route]);
   }
   clear(view);
-  (VIEWS[route.name] || renderWorkout)(view, route.params, key !== lastRouteKey);
+  (VIEWS[route.name] || renderExercises)(view, route.params);
   if (key !== lastRouteKey) {
     lastRouteKey = key;
     view.classList.remove("enter");

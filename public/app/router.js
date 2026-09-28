@@ -1,9 +1,6 @@
 const ROUTES = [
-  { pattern: /^\/$/, name: "workout", params: () => ({}) },
-  { pattern: /^\/workout\/([\w-]+)$/, name: "workout", params: (match) => ({ id: match[1] }) },
+  { pattern: /^\/$/, name: "exercises", params: () => ({}) },
   { pattern: /^\/exercise\/([\w-]+)$/, name: "exercise", params: (match) => ({ id: match[1] }) },
-  { pattern: /^\/share$/, name: "share", params: () => ({}) },
-  { pattern: /^\/stats$/, name: "stats", params: () => ({}) },
   { pattern: /^\/settings$/, name: "settings", params: () => ({}) }
 ];
 
@@ -15,7 +12,7 @@ export function currentRoute() {
     const match = path.match(route.pattern);
     if (match) return { name: route.name, params: route.params(match) };
   }
-  return { name: "workout", params: {} };
+  return { name: "exercises", params: {} };
 }
 
 export function navigate(path, replace = false) {

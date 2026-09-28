@@ -2,7 +2,7 @@
   "id": "/",
   "name": "GymTracker",
   "short_name": "GymTracker",
-  "description": "Private training log with offline-first sync.",
+  "description": "Your current weights, sets and machine settings for every exercise.",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
