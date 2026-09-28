@@ -146,15 +146,27 @@ export async function setMeta(key, value) {
   });
 }
 
-export async function purgeDeleted() {
-  await transact([...TABLES, "outbox"], "readwrite", async (tx) => {
+export async function prune(live = null) {
+  return transact([...TABLES, "outbox"], "readwrite", async (tx) => {
     const outbox = tx.objectStore("outbox");
+    let removed = 0;
+    const missing = [];
     for (const table of TABLES) {
+      const keep = live && Array.isArray(live[table]) ? new Set(live[table]) : null;
       const store = tx.objectStore(table);
-      for (const row of await promisify(store.getAll())) {
-        if (row.deleted_at && !(await promisify(outbox.get([table, row.id])))) store.delete(row.id);
+      const rows = await promisify(store.getAll());
+      for (const row of rows) {
+        if (!row.deleted_at && (!keep || keep.has(row.id))) continue;
+        if (await promisify(outbox.get([table, row.id]))) continue;
+        store.delete(row.id);
+        removed += 1;
+      }
+      if (keep && keep.size > 0) {
+        const present = new Set(rows.map((row) => row.id));
+        if ([...keep].some((id) => !present.has(id))) missing.push(table);
       }
     }
+    return { removed, missing };
   });
 }
 

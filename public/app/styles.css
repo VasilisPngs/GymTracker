@@ -1,5 +1,5 @@
 :root {
-  --set-columns: 36px minmax(0, 1fr) minmax(0, 1fr) var(--control);
+  --set-columns: 36px minmax(0, 1.2fr) minmax(0, 1fr) var(--control);
   color-scheme: dark light;
   --bg: #0b0c0f;
   --surface: #14161b;
@@ -584,27 +584,6 @@ textarea {
   border-radius: var(--radius-full);
 }
 
-@media (max-width: 22.5rem) {
-  :root {
-    --set-columns: 32px minmax(0, 1fr) minmax(0, 1fr) var(--control);
-  }
-
-  .set-grid {
-    column-gap: 5px;
-    margin: 0 var(--space-1);
-    padding-inline: 2px;
-  }
-
-  .stepper button {
-    width: 28px;
-  }
-
-  .set-index {
-    width: 32px;
-    height: 32px;
-  }
-}
-
 .set-grid.header {
   text-align: center;
   color: var(--text);
@@ -680,6 +659,27 @@ textarea {
 }
 .stepper input:focus {
   background: transparent;
+}
+
+@media (max-width: 22.5rem) {
+  :root {
+    --set-columns: 28px minmax(0, 1.2fr) minmax(0, 1fr) var(--control);
+  }
+
+  .set-grid {
+    column-gap: 5px;
+    margin: 0 var(--space-1);
+    padding-inline: 2px;
+  }
+
+  .stepper button {
+    width: 26px;
+  }
+
+  .set-index {
+    width: 28px;
+    height: 28px;
+  }
 }
 
 .check {
@@ -791,6 +791,8 @@ textarea {
 }
 
 select.row-select {
+  align-self: stretch;
+  margin-block: calc(-1 * var(--space-3));
   width: auto;
   min-height: 0;
   field-sizing: content;
@@ -1178,6 +1180,14 @@ textarea:focus-visible {
   align-items: flex-start;
   justify-content: space-between;
   gap: var(--space-3);
+}
+
+.page-head.center {
+  align-items: center;
+}
+
+.row.top {
+  align-items: flex-start;
 }
 
 h1 + .tiny {

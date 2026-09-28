@@ -25,8 +25,7 @@ const SCHEMA = {
     notes: { cast: text },
     rest_seconds: { cast: int },
     position: { cast: int, required: true },
-    created_at: { cast: int, required: true },
-    deleted_at: { cast: int }
+    created_at: { cast: int, required: true }
   },
   exercise_sets: {
     id: { cast: text, required: true },
@@ -35,8 +34,7 @@ const SCHEMA = {
     weight_kg: { cast: real },
     reps: { cast: int },
     done_at: { cast: int },
-    created_at: { cast: int, required: true },
-    deleted_at: { cast: int }
+    created_at: { cast: int, required: true }
   }
 };
 
@@ -93,6 +91,17 @@ function readCursor(cursors, table) {
   return { rev: rev < 0 ? 0 : rev, id };
 }
 
+function buildDeletes(table, ids) {
+  const statements = [];
+  for (let i = 0; i < ids.length; i += MAX_BOUND_PARAMS) {
+    const chunk = ids.slice(i, i + MAX_BOUND_PARAMS);
+    const placeholders = chunk.map(() => "?").join(", ");
+    statements.push({ sql: `DELETE FROM ${table} WHERE id IN (${placeholders})`, params: chunk });
+    if (table === "exercises") statements.push({ sql: `DELETE FROM exercise_sets WHERE exercise_id IN (${placeholders})`, params: chunk });
+  }
+  return statements;
+}
+
 async function sync(request, env, ctx) {
   let payload;
   try {
@@ -104,35 +113,44 @@ async function sync(request, env, ctx) {
   const mutations = Array.isArray(payload.mutations) ? payload.mutations : [];
   if (mutations.length > MAX_MUTATIONS) return json({ error: "too_many_mutations" }, 413);
 
-  const grouped = new Map();
+  const grouped = new Map(TABLES.map((table) => [table, new Map()]));
   const rejected = [];
   for (const mutation of mutations) {
     const table = mutation && mutation.table;
     if (!SCHEMA[table]) continue;
-    let row;
-    try {
-      row = normalizeRow(table, mutation.row || {});
-    } catch (error) {
-      rejected.push(String(error.message).slice(0, 120));
+    const input = mutation.row || {};
+    const id = text(input.id);
+    if (!id) continue;
+    if (input.deleted_at) {
+      grouped.get(table).set(id, null);
       continue;
     }
-    if (!grouped.has(table)) grouped.set(table, new Map());
-    grouped.get(table).set(row.id, row);
+    try {
+      grouped.get(table).set(id, normalizeRow(table, input));
+    } catch (error) {
+      rejected.push(String(error.message).slice(0, 120));
+    }
   }
   if (rejected.length > 0) {
     ctx.waitUntil(recordError(env, { kind: "sync", message: `${rejected.length} rows rejected`, stack: rejected.slice(0, 5).join("\n"), route: "/api/sync" }));
   }
 
+  const upserts = [];
+  const deletes = [];
+  for (const [table, rows] of grouped) {
+    const kept = [...rows.values()].filter(Boolean);
+    const gone = [...rows].filter(([, row]) => row === null).map(([id]) => id);
+    if (kept.length > 0) upserts.push(...buildUpserts(table, kept));
+    if (gone.length > 0) deletes.push(...buildDeletes(table, gone));
+  }
+
   let rev = null;
-  if (grouped.size > 0) {
-    const statements = [];
-    for (const [table, rows] of grouped) {
-      statements.push(...buildUpserts(table, [...rows.values()]));
-    }
-    if (statements.length > MAX_INSERT_STATEMENTS) return json({ error: "batch_too_large" }, 413);
+  if (upserts.length + deletes.length > 0) {
+    if (upserts.length + deletes.length > MAX_INSERT_STATEMENTS) return json({ error: "batch_too_large" }, 413);
     const results = await env.DB.batch([
-      env.DB.prepare("UPDATE sync_rev SET value = value + 1 WHERE id = 1 RETURNING value"),
-      ...statements.map((s) => env.DB.prepare(s.sql).bind(...s.params))
+      env.DB.prepare("UPDATE sync_rev SET value = value + 1, deletions = deletions + ?1 WHERE id = 1 RETURNING value").bind(deletes.length > 0 ? 1 : 0),
+      ...[...upserts, ...deletes].map((s) => env.DB.prepare(s.sql).bind(...s.params)),
+      env.DB.prepare("DELETE FROM exercise_sets WHERE exercise_id NOT IN (SELECT id FROM exercises)")
     ]);
     rev = results[0].results[0].value;
   }
@@ -145,14 +163,13 @@ async function sync(request, env, ctx) {
     ).bind(cursor.rev, cursor.id, PULL_LIMIT);
   });
 
-  const results = await env.DB.batch(pulls);
+  const results = await env.DB.batch([...pulls, env.DB.prepare("SELECT deletions FROM sync_rev WHERE id = 1")]);
   const changes = {};
   const nextCursors = {};
   let hasMore = false;
 
-  results.forEach((result, index) => {
-    const table = TABLES[index];
-    const rows = result.results || [];
+  TABLES.forEach((table, index) => {
+    const rows = results[index].results || [];
     changes[table] = rows;
     const cursor = readCursor(cursors, table);
     const last = rows[rows.length - 1];
@@ -160,7 +177,14 @@ async function sync(request, env, ctx) {
     if (rows.length === PULL_LIMIT) hasMore = true;
   });
 
-  return json({ rev, cursors: nextCursors, changes, hasMore, rejected: rejected.length, serverTime: Date.now() });
+  const deletions = results[TABLES.length].results[0].deletions;
+  let live = null;
+  if (payload.deletions !== deletions) {
+    const ids = await env.DB.batch(TABLES.map((table) => env.DB.prepare(`SELECT id FROM ${table}`)));
+    live = Object.fromEntries(TABLES.map((table, index) => [table, (ids[index].results || []).map((row) => row.id)]));
+  }
+
+  return json({ rev, cursors: nextCursors, changes, hasMore, deletions, live, rejected: rejected.length, serverTime: Date.now() });
 }
 
 const REPORT_WINDOW_MS = 60000;
@@ -184,11 +208,7 @@ function recordError(env, entry) {
 }
 
 function prune(env, now) {
-  const cutoff = now - RETENTION_MS;
-  return env.DB.batch([
-    ...TABLES.map((table) => env.DB.prepare(`DELETE FROM ${table} WHERE deleted_at < ?1`).bind(cutoff)),
-    env.DB.prepare("DELETE FROM errors WHERE at < ?1").bind(cutoff)
-  ]);
+  return env.DB.prepare("DELETE FROM errors WHERE at < ?1").bind(now - RETENTION_MS).run();
 }
 
 async function handleReport(request, env) {

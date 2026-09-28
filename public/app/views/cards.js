@@ -1,4 +1,4 @@
-import { el, icon, stepper, openSheet, confirmSheet, promptSheet, cancelButton, moveRow, edgeFade, formatDuration } from "../dom.js";
+import { el, icon, stepper, openSheet, confirmSheet, promptSheet, cancelButton, moveRow, edgeFade, formatDuration, formatNumber } from "../dom.js";
 import { t, tn, muscleGroupName, relativeDay } from "../i18n.js";
 import {
   MUSCLE_GROUPS,
@@ -47,7 +47,7 @@ function range(values, format) {
 function summary(row) {
   const sets = setsOf(row.id);
   if (sets.length === 0) return row.settings || "";
-  const weight = range(sets.map((set) => set.weight_kg).filter((kg) => kg > 0), String);
+  const weight = range(sets.map((set) => set.weight_kg).filter((kg) => kg > 0), formatNumber);
   const reps = range(sets.map((set) => set.reps).filter((count) => count > 0), String);
   return [weight ? `${weight} kg` : null, reps ? `${sets.length} × ${reps}` : tn(sets.length, "set")].filter(Boolean).join(" · ");
 }
@@ -146,7 +146,7 @@ export function renderExercises(container) {
   const active = groups.includes(stored) ? stored : null;
   if (groups.length > 1) container.append(el("div", { class: "list-bar" }, groupChips(groups, active)));
   container.append(
-    el("div", { class: "page-head" }, [
+    el("div", { class: "page-head center" }, [
       el("h1", { text: t("exercisesTitle") }),
       el("button", { class: "btn small ghost", type: "button", "aria-label": t("newExercise"), onclick: () => openCreator(active) }, icon("plus"))
     ])
@@ -214,15 +214,6 @@ function openMenu(row) {
         if (name) updateExercise(row.id, { name });
       }
     }),
-    el("button", {
-      class: "btn block",
-      type: "button",
-      text: row.notes ? t("editNote") : t("addNote"),
-      onclick: () => {
-        close();
-        editText(row, "notes", t("note"), t("note"));
-      }
-    }),
     muscleSelect(row.muscle_group, (value) => updateExercise(row.id, { muscle_group: value })),
     moveRow(
       siblings.findIndex((item) => item.id === row.id),
@@ -281,25 +272,13 @@ export function renderExercise(container, params) {
 
   container.append(
     el("div", { class: "list-bar" }, [
-      el("div", { class: "row between" }, [
+      el("div", { class: "row between top" }, [
         el("div", { class: "grow" }, [
           el("h1", { text: row.name }),
           el("div", { class: "tiny", text: [muscleGroupName(row.muscle_group), last ? t("lastDone", { when: relativeDay(last) }) : t("neverDone")].join(" · ") })
         ]),
         el("button", { class: "btn small ghost", type: "button", "aria-label": t("exerciseOptions"), onclick: () => openMenu(row) }, icon("more"))
       ])
-    ])
-  );
-
-  container.append(
-    el("section", { class: "group" }, [
-      el("h2", { text: t("machineSettings") }),
-      el("button", {
-        class: row.settings ? "card note-card settings" : "card note-card settings empty-value",
-        type: "button",
-        text: row.settings || t("addSettings"),
-        onclick: () => editText(row, "settings", t("machineSettings"), t("settingsPlaceholder"))
-      })
     ])
   );
 
@@ -318,10 +297,12 @@ export function renderExercise(container, params) {
   card.append(
     el("div", { class: "exercise-foot" }, [
       el("button", { class: "btn small grow", type: "button", onclick: () => addSet(row.id) }, [icon("plus"), t("addSet")]),
-      el("button", { class: "btn small", type: "button", "aria-label": t("rest"), onclick: () => editRest(row) }, [
-        icon("timer"),
-        el("span", { class: "num", text: row.rest_seconds ? formatDuration(row.rest_seconds) : t("restOff") })
-      ])
+      sets.length > 0
+        ? el("button", { class: "btn small", type: "button", "aria-label": t("rest"), onclick: () => editRest(row) }, [
+            icon("timer"),
+            el("span", { class: "num", text: row.rest_seconds ? formatDuration(row.rest_seconds) : t("restOff") })
+          ])
+        : null
     ])
   );
   container.append(
@@ -332,12 +313,27 @@ export function renderExercise(container, params) {
     ])
   );
 
-  if (row.notes) {
-    container.append(
-      el("section", { class: "group" }, [
-        el("h2", { text: t("note") }),
-        el("button", { class: "card note-card", type: "button", text: row.notes, onclick: () => editText(row, "notes", t("note"), t("note")) })
-      ])
-    );
-  }
+  container.append(
+    el("section", { class: "group" }, [
+      el("h2", { text: t("machineSettings") }),
+      el("button", {
+        class: row.settings ? "card note-card settings" : "card note-card settings empty-value",
+        type: "button",
+        text: row.settings || t("addSettings"),
+        onclick: () => editText(row, "settings", t("machineSettings"), t("settingsPlaceholder"))
+      })
+    ])
+  );
+
+  container.append(
+    el("section", { class: "group" }, [
+      el("h2", { text: t("notes") }),
+      el("button", {
+        class: row.notes ? "card note-card" : "card note-card empty-value",
+        type: "button",
+        text: row.notes || t("addNotes"),
+        onclick: () => editText(row, "notes", t("notes"), t("notes"))
+      })
+    ])
+  );
 }
