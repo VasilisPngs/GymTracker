@@ -28,13 +28,15 @@ let viewport = "";
 
 function syncViewport() {
   const host = document.getElementById("sheet-host");
+  if (!host) return;
   const view = visualViewport;
-  const next = `${view.offsetTop}|${view.height}|${innerHeight}`;
-  if (!host || next === viewport) return;
+  const cover = Math.max(innerHeight, matchMedia("(pointer: coarse)").matches ? screenHeight() : 0);
+  const lift = Math.max(0, Math.round(cover - view.offsetTop - view.height));
+  const next = `${cover}|${lift}`;
+  if (next === viewport) return;
   viewport = next;
-  host.style.setProperty("--vv-top", `${view.offsetTop}px`);
-  host.style.setProperty("--vv-height", `${view.height}px`);
-  host.style.setProperty("--keyboard", `${Math.max(0, innerHeight - view.height)}px`);
+  host.style.setProperty("--sheet-cover", `${cover}px`);
+  host.style.setProperty("--sheet-lift", `${lift}px`);
 }
 
 let barFrame = 0;
@@ -42,6 +44,7 @@ let barFrame = 0;
 function paintBars() {
   barFrame = 0;
   const root = document.documentElement;
+  if (root.classList.contains("locked")) return;
   const scrolled = scrollY > 0;
   const bar = document.querySelector(".view .list-bar");
   const top = document.querySelector(TOP_SELECTOR);
@@ -74,6 +77,7 @@ export function startShell() {
   }
   addEventListener("resize", syncShell);
   addEventListener("resize", watchBars);
+  addEventListener("resize", syncViewport);
   addEventListener("scroll", watchBars, { passive: true });
   addEventListener("orientationchange", syncShell);
   addEventListener("pageshow", syncShell);
