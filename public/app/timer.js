@@ -24,7 +24,6 @@ function beep() {
     oscillator.start();
     oscillator.stop(audioContext.currentTime + 0.6);
   } catch {}
-  if (navigator.vibrate) navigator.vibrate([120, 60, 120]);
 }
 
 function warmAudio() {
@@ -41,7 +40,7 @@ function build(bar) {
   value = el("span", { class: "timer-value num" });
   bar.append(
     value,
-    el("button", { class: "btn small ghost", type: "button", text: "-30", onclick: () => adjust(-30) }),
+    el("button", { class: "btn small ghost", type: "button", text: "−30", onclick: () => adjust(-30) }),
     el("button", { class: "btn small ghost", type: "button", text: "+30", onclick: () => adjust(30) }),
     el("button", { class: "btn small primary", type: "button", text: t("timerSkip"), onclick: stopRest })
   );

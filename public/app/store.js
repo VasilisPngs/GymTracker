@@ -1,19 +1,18 @@
 import { TABLES, readAll, writeRows, snapshot, prune } from "./db.js";
 import { scheduleSync, syncEvents } from "./sync.js";
-import { MUSCLE_GROUPS } from "./muscles.js";
 
-export { MUSCLE_GROUPS } from "./muscles.js";
+export const MUSCLE_GROUPS = ["Back", "LowerBack", "Chest", "Quads", "Hamstrings", "Glutes", "Calves", "Abductors", "Adductors", "Shoulders", "Traps", "Neck", "Biceps", "Triceps", "Forearms", "Abs", "Cardio"];
 
 export const storeEvents = new EventTarget();
 
 const TICK_WINDOW_MS = 12 * 3600000;
-export const DEFAULT_REST = 120;
+const DEFAULT_REST = 120;
 
 const cache = { exercises: new Map(), exercise_sets: new Map() };
 let setsByExercise = null;
 
 const uid = () => crypto.randomUUID();
-export const now = () => Date.now();
+const now = () => Date.now();
 const byPosition = (a, b) => a.position - b.position || a.created_at - b.created_at;
 
 function index() {

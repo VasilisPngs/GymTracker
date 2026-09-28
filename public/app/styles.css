@@ -1,5 +1,5 @@
 :root {
-  --set-columns: 36px minmax(0, 1.2fr) minmax(0, 1fr) var(--control);
+  --set-columns: var(--control) minmax(0, 1.2fr) minmax(0, 1fr) var(--control);
   color-scheme: dark light;
   --bg: #0b0c0f;
   --surface: #14161b;
@@ -591,6 +591,7 @@ textarea {
   font-weight: var(--fw-medium);
   text-transform: uppercase;
   letter-spacing: 0.05em;
+  padding-top: var(--space-3);
   padding-bottom: 0;
 }
 
@@ -601,8 +602,8 @@ textarea {
 .set-index {
   position: relative;
   justify-self: center;
-  width: 36px;
-  height: 36px;
+  width: var(--control);
+  height: var(--control);
   padding: 0;
   border: 0;
   border-radius: 50%;
@@ -611,7 +612,7 @@ textarea {
   transition: transform var(--speed-fast) var(--ease), background var(--speed) var(--ease);
   font-weight: var(--fw-semibold);
   color: var(--text);
-  font-size: 13px;
+  font-size: 15px;
   text-align: center;
 }
 
@@ -625,6 +626,8 @@ textarea {
 }
 
 .stepper button {
+  display: grid;
+  place-items: center;
   border: 0;
   flex: none;
   background: transparent;
@@ -661,28 +664,8 @@ textarea {
   background: transparent;
 }
 
-@media (max-width: 22.5rem) {
-  :root {
-    --set-columns: 28px minmax(0, 1.2fr) minmax(0, 1fr) var(--control);
-  }
-
-  .set-grid {
-    column-gap: 5px;
-    margin: 0 var(--space-1);
-    padding-inline: 2px;
-  }
-
-  .stepper button {
-    width: 26px;
-  }
-
-  .set-index {
-    width: 28px;
-    height: 28px;
-  }
-}
-
 .check {
+  position: relative;
   width: var(--control);
   height: var(--control);
   border-radius: 50%;
@@ -848,6 +831,10 @@ body:has(.timer-bar:not([hidden])) .view {
   to { opacity: 1; transform: translate(-50%, 0); }
 }
 
+.timer-bar .btn.ghost {
+  min-width: 52px;
+}
+
 .timer-value {
   font-variant-numeric: tabular-nums;
   font-weight: 650;
@@ -1003,7 +990,7 @@ body:has(.timer-bar:not([hidden])) .view {
   }
 
   :root {
-    --set-columns: 36px minmax(0, 12rem) minmax(0, 12rem) var(--control);
+    --set-columns: var(--control) minmax(0, 12rem) minmax(0, 12rem) var(--control);
   }
 
   .view {
@@ -1038,6 +1025,7 @@ body:has(.timer-bar:not([hidden])) .view {
 .btn.small::after,
 .chip::after,
 .set-index::after,
+.check::after,
 .brand::after {
   content: "";
   position: absolute;
@@ -1121,7 +1109,12 @@ textarea:focus-visible {
 .exercise-foot {
   display: flex;
   gap: var(--space-2);
-  padding: var(--space-1) var(--pad) var(--pad);
+  margin: 0 6px 6px;
+  padding: var(--space-1);
+}
+
+.exercise-foot:only-child {
+  margin-top: 6px;
 }
 
 @media (min-width: 37.5rem) {
@@ -1213,12 +1206,33 @@ h1 + .tiny {
   color: var(--accent);
 }
 
-.sets-card {
-  padding-top: var(--space-2);
-}
-
 .row-value.ticked {
   color: var(--success);
   font-weight: var(--fw-semibold);
 }
 
+@media (max-width: 22.5rem) {
+  :root {
+    --set-columns: var(--control-s) minmax(0, 1.2fr) minmax(0, 1fr) var(--control-s);
+  }
+
+  .set-grid {
+    column-gap: 5px;
+  }
+
+  .set-grid,
+  .exercise-foot {
+    margin-inline: var(--space-1);
+    padding-inline: 2px;
+  }
+
+  .stepper button {
+    width: 26px;
+  }
+
+  .set-index,
+  .check {
+    width: var(--control-s);
+    height: var(--control-s);
+  }
+}

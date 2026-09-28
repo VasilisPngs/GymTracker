@@ -15,7 +15,7 @@ export function el(tag, props = {}, children = []) {
   return node;
 }
 
-export function append(node, children) {
+function append(node, children) {
   for (const child of [].concat(children)) {
     if (child === null || child === undefined || child === false || child === "") continue;
     node.append(child.nodeType ? child : document.createTextNode(String(child)));
@@ -23,7 +23,7 @@ export function append(node, children) {
   return node;
 }
 
-export function svg(tag, props = {}, children = []) {
+function svg(tag, props = {}, children = []) {
   const node = document.createElementNS("http://www.w3.org/2000/svg", tag);
   for (const [key, value] of Object.entries(props)) {
     if (value === null || value === undefined) continue;
