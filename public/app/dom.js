@@ -92,6 +92,25 @@ export function toast(message) {
   }, 2200);
 }
 
+let lockedAt = null;
+
+function lockPage(app) {
+  if (lockedAt !== null) return;
+  const box = app.getBoundingClientRect();
+  lockedAt = scrollY;
+  document.documentElement.classList.add("locked");
+  Object.assign(app.style, { position: "fixed", top: `${box.top}px`, left: `${box.left}px`, width: `${box.width}px` });
+}
+
+function unlockPage(app) {
+  if (lockedAt === null) return;
+  const top = lockedAt;
+  lockedAt = null;
+  for (const property of ["position", "top", "left", "width"]) app.style.removeProperty(property);
+  document.documentElement.classList.remove("locked");
+  scrollTo({ top, behavior: "instant" });
+}
+
 export function openSheet(build, onClose, focusAlways = false) {
   const host = document.getElementById("sheet-host");
   const app = document.getElementById("app");
@@ -108,7 +127,10 @@ export function openSheet(build, onClose, focusAlways = false) {
     });
     setTimeout(() => backdrop.remove(), 700);
     document.removeEventListener("keydown", onKey);
-    if (!host.querySelector(".sheet-backdrop:not(.closing)")) app.inert = false;
+    if (!host.querySelector(".sheet-backdrop:not(.closing)")) {
+      app.inert = false;
+      unlockPage(app);
+    }
     if (opener && opener.isConnected && !matchMedia("(pointer: coarse)").matches) opener.focus();
     if (onClose) onClose();
   };
@@ -127,6 +149,7 @@ export function openSheet(build, onClose, focusAlways = false) {
   }
   host.append(backdrop);
   app.inert = true;
+  lockPage(app);
   const focusable = sheet.querySelector("input, select, textarea, button");
   if (focusable && (focusAlways || !matchMedia("(pointer: coarse)").matches)) focusable.focus();
   return close;

@@ -844,8 +844,9 @@ body:has(.timer-bar:not([hidden])) .view {
 
 .sheet-backdrop {
   position: fixed;
-  inset: var(--vv-top, 0px) 0 auto;
-  height: var(--vv-height, 100%);
+  inset: 0 0 auto;
+  height: var(--sheet-cover, 100%);
+  padding: 0 var(--space-2) calc(var(--sheet-lift, 0px) + var(--space-2));
   z-index: 40;
   background: rgba(4, 6, 10, 0.42);
   backdrop-filter: saturate(140%) blur(14px);
@@ -860,7 +861,7 @@ body:has(.timer-bar:not([hidden])) .view {
   to { opacity: 1; }
 }
 
-html:has(.sheet-backdrop:not(.closing)) {
+html.locked {
   overflow: hidden;
 }
 
@@ -871,8 +872,8 @@ html:has(.sheet-backdrop:not(.closing)) {
   overscroll-behavior: contain;
   background: color-mix(in srgb, var(--surface) 90%, transparent);
   border: 1px solid var(--glass-rim);
-  border-radius: var(--radius) var(--radius) 0 0;
-  padding: var(--space-5) var(--pad) calc(max(env(safe-area-inset-bottom) - var(--keyboard, 0px), 0px) + var(--space-5));
+  border-radius: var(--radius);
+  padding: var(--space-5) var(--pad);
   display: flex;
   flex-direction: column;
   gap: var(--space-3);
@@ -1125,12 +1126,7 @@ textarea:focus-visible {
 
 @media (min-width: 37.5rem) {
   .sheet-backdrop {
-    padding: 0 16px max(24px, env(safe-area-inset-bottom));
-  }
-
-  .sheet {
-    border-radius: var(--radius);
-    padding-bottom: var(--space-5);
+    padding: 0 16px calc(var(--sheet-lift, 0px) + 24px);
   }
 }
 
