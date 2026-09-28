@@ -161,8 +161,6 @@ export function tn(count, key) {
   return `${count} ${count === 1 ? forms[0] : forms[1]}`;
 }
 
-const translateFrom = (map, value) => (current === "el" && map[value] ? map[value] : value);
-
 export function relativeDay(timestamp) {
   const day = new Date(timestamp);
   day.setHours(0, 0, 0, 0);
@@ -174,4 +172,4 @@ export function relativeDay(timestamp) {
   return t("daysAgo", { days });
 }
 
-export const muscleGroupName = (value) => (current === "el" ? translateFrom(MUSCLE_GROUPS, value) : MUSCLE_NAMES_EN[value] || value);
+export const muscleGroupName = (value) => (current === "el" ? MUSCLE_GROUPS[value] : MUSCLE_NAMES_EN[value]) || value;

@@ -15,13 +15,8 @@ export function currentRoute() {
   return { name: "exercises", params: {} };
 }
 
-export function navigate(path, replace = false) {
-  if (path === location.pathname) {
-    if (renderer) renderer();
-    return;
-  }
-  if (replace) history.replaceState({}, "", path);
-  else history.pushState({}, "", path);
+export function navigate(path) {
+  if (path !== location.pathname) history.pushState({}, "", path);
   if (renderer) renderer();
 }
 

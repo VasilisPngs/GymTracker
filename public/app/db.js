@@ -1,8 +1,10 @@
 const DB_NAME = "gymtracker";
-const DB_VERSION = 5;
+const DB_VERSION = 6;
 
 export const TABLES = ["exercises", "exercise_sets"];
-const RETIRED = ["workouts", "workout_exercises", "sets", "programs", "program_exercises"];
+const STORES = [...TABLES, "outbox", "meta"];
+const META_KEYS = ["cursors", "deletions"];
+const LOCAL_KEYS = ["gymtracker.lang", "gymtracker.theme", "gymtracker.group"];
 
 let dbPromise = null;
 
@@ -13,19 +15,34 @@ function promisify(request) {
   });
 }
 
+function sweep(store, keep) {
+  store.openCursor().onsuccess = (event) => {
+    const cursor = event.target.result;
+    if (!cursor) return;
+    if (!keep(cursor.value)) cursor.delete();
+    cursor.continue();
+  };
+}
+
 function openDatabase() {
   if (dbPromise) return dbPromise;
   dbPromise = new Promise((resolve, reject) => {
     const request = indexedDB.open(DB_NAME, DB_VERSION);
     request.onupgradeneeded = () => {
       const db = request.result;
+      const tx = request.transaction;
       const ensure = (name, keyPath = "id") => {
         if (!db.objectStoreNames.contains(name)) db.createObjectStore(name, { keyPath });
       };
+      for (const name of [...db.objectStoreNames]) if (!STORES.includes(name)) db.deleteObjectStore(name);
       for (const name of TABLES) ensure(name);
-      for (const name of RETIRED) if (db.objectStoreNames.contains(name)) db.deleteObjectStore(name);
       ensure("outbox", ["table", "id"]);
       ensure("meta", "key");
+      sweep(tx.objectStore("outbox"), (entry) => TABLES.includes(entry.table));
+      sweep(tx.objectStore("meta"), (entry) => META_KEYS.includes(entry.key));
+      try {
+        for (const key of Object.keys(localStorage)) if (key.startsWith("gymtracker.") && !LOCAL_KEYS.includes(key)) localStorage.removeItem(key);
+      } catch {}
     };
     request.onsuccess = () => resolve(request.result);
     request.onerror = () => reject(request.error);
@@ -99,10 +116,7 @@ async function dropOutbox(entries) {
 }
 
 export async function listOutbox(limit) {
-  const stored = await transact(["outbox"], "readonly", (tx) => promisify(tx.objectStore("outbox").getAll()));
-  const stale = stored.filter((entry) => !TABLES.includes(entry.table));
-  if (stale.length > 0) await dropOutbox(stale);
-  const entries = stored.filter((entry) => TABLES.includes(entry.table));
+  const entries = await transact(["outbox"], "readonly", (tx) => promisify(tx.objectStore("outbox").getAll()));
   const slice = entries.slice(0, limit);
   if (slice.length === 0) return { total: entries.length, items: [] };
   const stores = [...new Set(slice.map((entry) => entry.table))];

@@ -144,15 +144,13 @@ async function sync(request, env, ctx) {
     if (gone.length > 0) deletes.push(...buildDeletes(table, gone));
   }
 
-  let rev = null;
   if (upserts.length + deletes.length > 0) {
     if (upserts.length + deletes.length > MAX_INSERT_STATEMENTS) return json({ error: "batch_too_large" }, 413);
-    const results = await env.DB.batch([
-      env.DB.prepare("UPDATE sync_rev SET value = value + 1, deletions = deletions + ?1 WHERE id = 1 RETURNING value").bind(deletes.length > 0 ? 1 : 0),
+    await env.DB.batch([
+      env.DB.prepare("UPDATE sync_rev SET value = value + 1, deletions = deletions + ?1 WHERE id = 1").bind(deletes.length > 0 ? 1 : 0),
       ...[...upserts, ...deletes].map((s) => env.DB.prepare(s.sql).bind(...s.params)),
       env.DB.prepare("DELETE FROM exercise_sets WHERE exercise_id NOT IN (SELECT id FROM exercises)")
     ]);
-    rev = results[0].results[0].value;
   }
 
   const cursors = payload.cursors || {};
@@ -184,7 +182,7 @@ async function sync(request, env, ctx) {
     live = Object.fromEntries(TABLES.map((table, index) => [table, (ids[index].results || []).map((row) => row.id)]));
   }
 
-  return json({ rev, cursors: nextCursors, changes, hasMore, deletions, live, rejected: rejected.length, serverTime: Date.now() });
+  return json({ cursors: nextCursors, changes, hasMore, deletions, live });
 }
 
 const REPORT_WINDOW_MS = 60000;

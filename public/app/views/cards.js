@@ -282,7 +282,7 @@ export function renderExercise(container, params) {
     ])
   );
 
-  const card = el("div", { class: "card flush sets-card" });
+  const card = el("div", { class: "card flush" });
   if (sets.length > 0) {
     card.append(
       el("div", { class: "set-grid header" }, [
