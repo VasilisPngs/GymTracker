@@ -61,20 +61,24 @@ export function renderStats(container) {
 
   if (muscles.length > 0) {
     container.append(
-      el("div", { class: "card" }, [
-        el("div", { class: "row between" }, [
-          el("h2", { text: t("setsPerMuscle") }),
-          el("span", { class: "tiny", text: t("thisWeek") })
-        ]),
-        ...muscles.map((row) =>
-          el("div", { class: "row between muscle-row" }, [
-            el("span", { class: "grow", text: muscleGroupName(row.group) }),
-            el("span", { class: "num" }, [
-              el("span", { text: formatNumber(row.value) }),
-              el("span", { class: "tiny", text: ` (${formatNumber(row.before)})` })
-            ])
+      el("section", { class: "group" }, [
+        el("h2", { text: t("setsPerMuscle") }),
+        el("div", { class: "card flush" }, [
+          el("div", { class: "list compact" }, [
+            el("div", { class: "list-item cols head" }, [
+              el("span", { text: t("muscleCol") }),
+              el("span", { text: t("thisWeekCol") }),
+              el("span", { text: t("lastWeekCol") })
+            ]),
+            ...muscles.map((row) =>
+              el("div", { class: "list-item cols" }, [
+                el("span", { text: muscleGroupName(row.group) }),
+                el("span", { class: "num", text: formatNumber(row.value) }),
+                el("span", { class: "num soft", text: formatNumber(row.before) })
+              ])
+            )
           ])
-        )
+        ])
       ])
     );
   }
@@ -98,9 +102,8 @@ export function renderStats(container) {
               el("div", { text: row.exercise.name }),
               el("div", { class: "tiny", text: exerciseMuscleName(row.exercise) })
             ]),
-            el("span", { class: "tiny num", style: "text-align:right" }, [
-              el("div", {}, [`${formatNumber(row.weight)} kg × ${row.reps}`, row.trend ? " " : null, row.trend ? icon(row.trend) : null])
-            ])
+            el("span", { class: "row-value num" }, [`${formatNumber(row.weight)} kg × ${row.reps}`, row.trend ? icon(row.trend) : null]),
+            icon("chevron")
           ])
         );
       }
@@ -108,7 +111,7 @@ export function renderStats(container) {
     paint();
 
     container.append(
-      el("div", { class: "card" }, [
+      el("section", { class: "group" }, [
         el("h2", { text: t("progressPerExercise") }),
         searchField({
           placeholder: t("searchExercises"),
@@ -117,23 +120,29 @@ export function renderStats(container) {
             paint();
           }
         }),
-        listNode
+        el("div", { class: "card flush" }, listNode)
       ])
     );
   }
 
   container.append(
-    el("div", { class: "card" }, [
+    el("section", { class: "group" }, [
       el("h2", { text: t("previousWeeks") }),
-      ...buckets
-        .slice(0, -1)
-        .reverse()
-        .map((bucket) =>
-          el("div", { class: "row between tiny" }, [
-            el("span", { text: formatDate(bucket.key) }),
-            el("span", { class: "num", text: `${tn(bucket.workouts, "session")} · ${tn(bucket.sets, "set")}` })
-          ])
+      el("div", { class: "card flush" }, [
+        el(
+          "div",
+          { class: "list compact" },
+          buckets
+            .slice(0, -1)
+            .reverse()
+            .map((bucket) =>
+              el("div", { class: "list-item" }, [
+                el("span", { text: formatDate(bucket.key) }),
+                el("span", { class: "row-value num", text: `${tn(bucket.workouts, "session")} · ${tn(bucket.sets, "set")}` })
+              ])
+            )
         )
+      ])
     ])
   );
 }
