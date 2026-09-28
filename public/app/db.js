@@ -1,6 +1,5 @@
 const DB_NAME = "gymtracker";
 const DB_VERSION = 5;
-const RETENTION_MS = 30 * 86400000;
 
 export const TABLES = ["exercises", "exercise_sets"];
 const RETIRED = ["workouts", "workout_exercises", "sets", "programs", "program_exercises"];
@@ -148,13 +147,12 @@ export async function setMeta(key, value) {
 }
 
 export async function purgeDeleted() {
-  const cutoff = Date.now() - RETENTION_MS;
   await transact([...TABLES, "outbox"], "readwrite", async (tx) => {
     const outbox = tx.objectStore("outbox");
     for (const table of TABLES) {
       const store = tx.objectStore(table);
       for (const row of await promisify(store.getAll())) {
-        if (row.deleted_at && row.deleted_at < cutoff && !(await promisify(outbox.get([table, row.id])))) store.delete(row.id);
+        if (row.deleted_at && !(await promisify(outbox.get([table, row.id])))) store.delete(row.id);
       }
     }
   });

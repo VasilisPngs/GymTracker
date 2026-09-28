@@ -48,7 +48,7 @@ const STRINGS = {
   setsHeading: ["Sets", "Σετ"],
   setsNote: ["Ticks clear by themselves 12 hours after the last one.", "Τα τικ σβήνουν μόνα τους 12 ώρες μετά το τελευταίο."],
   colSet: ["#", "#"],
-  colWeight: ["Weight ({unit})", "Βάρος ({unit})"],
+  colWeight: ["Weight (kg)", "Κιλά"],
   colReps: ["Reps", "Επαναλήψεις"],
   addSet: ["Add set", "Προσθήκη σετ"],
   setOptions: ["Set {n}", "Σετ {n}"],
@@ -65,9 +65,6 @@ const STRINGS = {
 
   settingsTitle: ["Settings", "Ρυθμίσεις"],
   preferences: ["Preferences", "Προτιμήσεις"],
-  weightUnit: ["Weight unit", "Μονάδα βάρους"],
-  unitKg: ["Kilograms (kg)", "Κιλά (kg)"],
-  unitLb: ["Pounds (lb)", "Λίβρες (lb)"],
   language: ["Language", "Γλώσσα"],
   theme: ["Theme", "Θέμα"],
   themeSystem: ["System", "Σύστημα"],
