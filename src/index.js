@@ -16,75 +16,25 @@ const real = (v) => {
   const n = Number(v);
   return Number.isFinite(n) ? n : null;
 };
-const bool = (v) => (v ? 1 : 0);
-const EXERCISE_TYPES = ["weight_reps", "bodyweight", "duration", "distance_duration", "weight_distance"];
-const kind = (v) => (EXERCISE_TYPES.includes(v) ? v : "weight_reps");
-
 const SCHEMA = {
   exercises: {
     id: { cast: text, required: true },
     name: { cast: text, required: true },
     muscle_group: { cast: text, required: true },
-    type: { cast: kind, required: true },
-    secondary: { cast: text },
-    created_at: { cast: int, required: true },
-    deleted_at: { cast: int }
-  },
-  workouts: {
-    id: { cast: text, required: true },
-    performed_on: { cast: text, required: true },
-    program_id: { cast: text },
-    title: { cast: text },
+    settings: { cast: text },
     notes: { cast: text },
-    started_at: { cast: int },
-    finished_at: { cast: int },
-    created_at: { cast: int, required: true },
-    deleted_at: { cast: int }
-  },
-  workout_exercises: {
-    id: { cast: text, required: true },
-    workout_id: { cast: text, required: true },
-    exercise_id: { cast: text, required: true },
-    position: { cast: int, required: true },
-    rest_after_seconds: { cast: int },
-    notes: { cast: text },
-    created_at: { cast: int, required: true },
-    deleted_at: { cast: int }
-  },
-  programs: {
-    id: { cast: text, required: true },
-    title: { cast: text, required: true },
-    position: { cast: int, required: true },
-    created_at: { cast: int, required: true },
-    deleted_at: { cast: int }
-  },
-  program_exercises: {
-    id: { cast: text, required: true },
-    program_id: { cast: text, required: true },
-    exercise_id: { cast: text, required: true },
-    position: { cast: int, required: true },
-    target_sets: { cast: int },
-    target_reps: { cast: int },
-    target_weight_kg: { cast: real },
-    target_duration_seconds: { cast: int },
-    target_distance_m: { cast: real },
     rest_seconds: { cast: int },
-    notes: { cast: text },
-    edited_at: { cast: int },
+    position: { cast: int, required: true },
     created_at: { cast: int, required: true },
     deleted_at: { cast: int }
   },
-  sets: {
+  exercise_sets: {
     id: { cast: text, required: true },
-    workout_exercise_id: { cast: text, required: true },
+    exercise_id: { cast: text, required: true },
     position: { cast: int, required: true },
-    reps: { cast: int },
     weight_kg: { cast: real },
-    duration_seconds: { cast: int },
-    distance_m: { cast: real },
-    is_warmup: { cast: bool, required: true },
-    rest_seconds: { cast: int },
-    completed_at: { cast: int },
+    reps: { cast: int },
+    done_at: { cast: int },
     created_at: { cast: int, required: true },
     deleted_at: { cast: int }
   }

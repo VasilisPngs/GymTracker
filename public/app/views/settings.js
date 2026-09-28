@@ -29,14 +29,8 @@ async function restore(file) {
   if (!plan) return toast(t("backupInvalid"));
   if (plan.entries.length === 0) return toast(t("backupNothingNew"));
   const { counts } = plan;
-  const items = [
-    counts.workouts ? tn(counts.workouts, "session") : null,
-    counts.sets ? tn(counts.sets, "set") : null,
-    counts.exercises ? tn(counts.exercises, "exercise") : null,
-    counts.programs ? tn(counts.programs, "program") : null
-  ].filter(Boolean);
-  const body = items.length ? t("backupImportBody", { items: items.join(", ") }) : t("backupImportDetails");
-  if (!(await confirmSheet(t("importBackup"), body, t("importPrograms")))) return;
+  const items = [counts.exercises ? tn(counts.exercises, "exercise") : null, counts.sets ? tn(counts.sets, "set") : null].filter(Boolean);
+  if (!(await confirmSheet(t("importBackup"), t("backupImportBody", { items: items.join(", ") }), t("importAction")))) return;
   await applyImport(plan);
   toast(t("backupImported"));
 }

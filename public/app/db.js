@@ -1,8 +1,9 @@
 const DB_NAME = "gymtracker";
-const DB_VERSION = 4;
+const DB_VERSION = 5;
 const RETENTION_MS = 30 * 86400000;
 
-export const TABLES = ["exercises", "workouts", "workout_exercises", "sets", "programs", "program_exercises"];
+export const TABLES = ["exercises", "exercise_sets"];
+const RETIRED = ["workouts", "workout_exercises", "sets", "programs", "program_exercises"];
 
 let dbPromise = null;
 
@@ -23,6 +24,7 @@ function openDatabase() {
         if (!db.objectStoreNames.contains(name)) db.createObjectStore(name, { keyPath });
       };
       for (const name of TABLES) ensure(name);
+      for (const name of RETIRED) if (db.objectStoreNames.contains(name)) db.deleteObjectStore(name);
       ensure("outbox", ["table", "id"]);
       ensure("meta", "key");
     };

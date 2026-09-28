@@ -76,6 +76,7 @@ function adjust(delta) {
 export function startRest(seconds) {
   if (!seconds || seconds <= 0) return;
   warmAudio();
+  keepAwake(true);
   deadline = Date.now() + seconds * 1000;
   clearInterval(ticker);
   ticker = setInterval(paint, 250);
@@ -86,10 +87,11 @@ export function stopRest() {
   deadline = null;
   clearInterval(ticker);
   ticker = null;
+  keepAwake(false);
   paint();
 }
 
-export async function keepAwake(enabled) {
+async function keepAwake(enabled) {
   wakeWanted = enabled;
   if (!("wakeLock" in navigator)) return;
   if (enabled && !wakeLock && !wakeRequest && document.visibilityState === "visible") {

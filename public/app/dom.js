@@ -1,4 +1,4 @@
-import { locale, t } from "./i18n.js";
+import { t } from "./i18n.js";
 
 export function el(tag, props = {}, children = []) {
   const node = document.createElement(tag);
@@ -37,22 +37,15 @@ const ICON_PATHS = {
   check: "M5 12.5l4.5 4.5L19 7.5",
   plus: "M12 5v14M5 12h14",
   minus: "M5 12h14",
-  up: "M12 6.5l6 10H6z",
-  down: "M12 17.5l-6-10h12z",
-  close: "M7 7l10 10M17 7L7 17",
-  calendar: "M7 5h10a2.5 2.5 0 0 1 2.5 2.5v9A2.5 2.5 0 0 1 17 19H7a2.5 2.5 0 0 1-2.5-2.5v-9A2.5 2.5 0 0 1 7 5zM4.5 10h15M9 3v4M15 3v4",
   timer: "M19.5 13.5a7.5 7.5 0 1 1-15 0 7.5 7.5 0 0 1 15 0zM12 10v3.5l2.3 1.7M9.8 3h4.4",
   chevron: "M9.5 6l6 6-6 6"
 };
-
-const SOLID_ICONS = new Set(["up", "down"]);
 
 export function icon(name) {
   if (name === "more") {
     return svg("svg", { class: "icon solid", viewBox: "0 0 24 24", "aria-hidden": "true" }, [5, 12, 19].map((cx) => svg("circle", { cx, cy: 12, r: 1.9 })));
   }
-  const kind = SOLID_ICONS.has(name) ? "icon solid trend" : "icon";
-  return svg("svg", { class: kind, viewBox: "0 0 24 24", "aria-hidden": "true" }, svg("path", { d: ICON_PATHS[name] }));
+  return svg("svg", { class: "icon", viewBox: "0 0 24 24", "aria-hidden": "true" }, svg("path", { d: ICON_PATHS[name] }));
 }
 
 export function edgeFade(strip) {
@@ -73,68 +66,9 @@ export function moveRow(index, count, labels, onMove) {
   return buttons.length > 0 ? el("div", { class: "row" }, buttons) : null;
 }
 
-export function searchField(props) {
-  const { class: extra, ...rest } = props;
-  const input = el("input", { type: "search", ...rest });
-  return el("div", { class: extra ? `search-field ${extra}` : "search-field" }, [
-    input,
-    el(
-      "button",
-      {
-        class: "search-clear",
-        type: "button",
-        "aria-label": t("clearSearch"),
-        onclick: () => {
-          input.value = "";
-          input.dispatchEvent(new Event("input", { bubbles: true }));
-          input.focus();
-        }
-      },
-      icon("close")
-    )
-  ]);
-}
-
 export function clear(node) {
   while (node.firstChild) node.firstChild.remove();
   return node;
-}
-
-const formatters = new Map();
-
-function dateFormatter(long) {
-  const key = `${locale()}:${long}`;
-  if (!formatters.has(key)) {
-    formatters.set(
-      key,
-      new Intl.DateTimeFormat(
-        locale(),
-        long
-          ? { weekday: "long", day: "numeric", month: "long", year: "numeric" }
-          : { weekday: "short", day: "numeric", month: "short" }
-      )
-    );
-  }
-  return formatters.get(key);
-}
-
-export function formatDate(iso, long = false) {
-  return dateFormatter(long).format(new Date(`${iso}T00:00:00`));
-}
-
-export function formatDay(iso) {
-  const date = new Date(`${iso}T00:00:00`);
-  const options =
-    date.getFullYear() === new Date().getFullYear()
-      ? { weekday: "short", day: "numeric", month: "short" }
-      : { day: "numeric", month: "short", year: "numeric" };
-  return new Intl.DateTimeFormat(locale(), options).format(date);
-}
-
-export function formatNumber(value, digits = 1) {
-  if (value === null || value === undefined || Number.isNaN(value)) return "-";
-  const rounded = Math.round(value * 10 ** digits) / 10 ** digits;
-  return String(rounded);
 }
 
 export function formatDuration(seconds) {
