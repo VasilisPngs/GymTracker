@@ -17,7 +17,6 @@ import {
   deleteSet,
   toggleSet
 } from "../store.js";
-import { unit, toUnit, fromUnit, weightStep } from "../units.js";
 import { startRest } from "../timer.js";
 import { navigate } from "../router.js";
 
@@ -48,9 +47,9 @@ function range(values, format) {
 function summary(row) {
   const sets = setsOf(row.id);
   if (sets.length === 0) return row.settings || "";
-  const weight = range(sets.map((set) => set.weight_kg).filter((kg) => kg > 0), (kg) => String(toUnit(kg)));
+  const weight = range(sets.map((set) => set.weight_kg).filter((kg) => kg > 0), String);
   const reps = range(sets.map((set) => set.reps).filter((count) => count > 0), String);
-  return [weight ? `${weight} ${unit()}` : null, reps ? `${sets.length} × ${reps}` : tn(sets.length, "set")].filter(Boolean).join(" · ");
+  return [weight ? `${weight} kg` : null, reps ? `${sets.length} × ${reps}` : tn(sets.length, "set")].filter(Boolean).join(" · ");
 }
 
 function muscleSelect(value, onChange) {
@@ -253,7 +252,7 @@ function setRow(row, set, index) {
   const done = isDone(set);
   return el("div", { class: done ? "set-grid done" : "set-grid" }, [
     el("button", { class: "set-index", type: "button", text: String(index + 1), "aria-label": t("setOptions", { n: index + 1 }), onclick: () => openSetMenu(set, index) }),
-    stepper(toUnit(set.weight_kg), weightStep(), 0, (value) => updateSet(set.id, { weight_kg: fromUnit(value) }), { decimal: true }),
+    stepper(set.weight_kg, 2.5, 0, (value) => updateSet(set.id, { weight_kg: value }), { decimal: true }),
     stepper(set.reps, 1, 0, (value) => updateSet(set.id, { reps: value })),
     el(
       "button",
@@ -309,7 +308,7 @@ export function renderExercise(container, params) {
     card.append(
       el("div", { class: "set-grid header" }, [
         el("span", { text: t("colSet") }),
-        el("span", { text: t("colWeight", { unit: unit() }) }),
+        el("span", { text: t("colWeight") }),
         el("span", { text: t("colReps") }),
         el("span")
       ])
