@@ -2,7 +2,7 @@
   "id": "/",
   "name": "GymTracker",
   "short_name": "GymTracker",
-  "description": "Private hypertrophy training log with offline-first sync.",
+  "description": "Private training log with offline-first sync.",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",

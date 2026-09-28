@@ -1,6 +1,7 @@
 import { el, icon, clear, formatDate, formatNumber, searchField } from "../dom.js";
 import { MUSCLE_GROUPS, list, weeklyBreakdown, recentBreakdown, exerciseSessions, nameKey } from "../store.js";
 import { t, muscleGroupName, exerciseMuscleName, tn } from "../i18n.js";
+import { setLabel } from "../units.js";
 
 const PREVIEW_ROWS = 8;
 const view = { muscle: "", expanded: false };
@@ -28,7 +29,8 @@ function progressRows() {
 }
 
 function change(value, before) {
-  const delta = value - before;
+  if (before === null) return null;
+  const delta = Math.round((value - before) * 10) / 10;
   if (delta === 0) return el("span", { class: "delta soft", text: "–" });
   return el("span", { class: "delta soft num" }, [icon(delta > 0 ? "up" : "down"), formatNumber(Math.abs(delta))]);
 }
@@ -55,7 +57,7 @@ function progressGroup(progress) {
             el("div", { text: row.exercise.name }),
             el("div", { class: "tiny", text: exerciseMuscleName(row.exercise) })
           ]),
-          el("span", { class: "row-value num" }, [`${formatNumber(row.weight)} kg × ${row.reps}`, row.trend ? icon(row.trend) : null]),
+          el("span", { class: "row-value num" }, [setLabel(row.weight, row.reps), row.trend ? icon(row.trend) : null]),
           icon("chevron")
         ])
       );
@@ -117,7 +119,7 @@ export function renderStats(container, params, entering) {
     view.muscle = "";
     view.expanded = false;
   }
-  const { current, previous } = recentBreakdown(7);
+  const { current, baseline } = recentBreakdown();
   const weeks = weeklyBreakdown(8);
 
   container.append(el("div", { class: "list-bar" }, [el("h1", { text: t("statsTitle") })]));
@@ -135,17 +137,19 @@ export function renderStats(container, params, entering) {
     ])
   );
 
-  container.append(
-    el("div", {
-      class: "tiny",
-      text: t("previousDaysWere", { sessions: tn(previous.workouts, "session"), sets: tn(previous.sets, "set") })
-    })
-  );
+  if (baseline) {
+    container.append(
+      el("div", {
+        class: "tiny",
+        text: t("baselineWas", { sessions: tn(Number(formatNumber(baseline.workouts)), "session"), sets: tn(Number(formatNumber(baseline.sets)), "set") })
+      })
+    );
+  }
 
   const muscles = MUSCLE_GROUPS.map((group) => ({
     group,
     value: current.byMuscle[group] || 0,
-    before: previous.byMuscle[group] || 0
+    before: baseline ? baseline.byMuscle[group] || 0 : null
   }))
     .filter((row) => row.value > 0 || row.before > 0)
     .sort((a, b) => b.value - a.value || b.before - a.before);
@@ -167,7 +171,7 @@ export function renderStats(container, params, entering) {
             )
           )
         ]),
-        el("p", { class: "tiny group-note", text: t("muscleNote") })
+        el("p", { class: "tiny group-note", text: baseline ? t("muscleNote") : t("muscleNoteNew") })
       ])
     );
   }

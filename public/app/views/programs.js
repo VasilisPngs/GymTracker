@@ -1,4 +1,4 @@
-import { el, icon, stepper, openSheet, confirmSheet, promptSheet, cancelButton, moveRow, toast, edgeFade, formatDuration, formatNumber } from "../dom.js";
+import { el, icon, stepper, openSheet, confirmSheet, promptSheet, cancelButton, moveRow, toast, edgeFade, formatDuration } from "../dom.js";
 import { t, exerciseMuscleName, relativeDay, tn } from "../i18n.js";
 import {
   byId,
@@ -15,11 +15,13 @@ import {
   removeProgramExercise,
   replaceProgramExercise,
   moveProgramExercise,
-  startWorkoutFromProgram
+  startWorkoutFromProgram,
+  startEmptyWorkout
 } from "../store.js";
 import { openExercisePicker } from "./picker.js";
 import { shareLink } from "../share.js";
 import { navigate } from "../router.js";
+import { unit, toUnit, fromUnit, weightStep, formatWeight } from "../units.js";
 
 function programSummary(program) {
   const items = programExercises(program.id);
@@ -31,7 +33,7 @@ function planText(item) {
   const parts = [];
   if (item.target_sets && item.target_reps) parts.push(`${item.target_sets} × ${item.target_reps}`);
   else if (item.target_sets) parts.push(tn(item.target_sets, "set"));
-  if (item.target_weight_kg) parts.push(`${formatNumber(item.target_weight_kg)} kg`);
+  if (item.target_weight_kg) parts.push(formatWeight(item.target_weight_kg));
   if (item.rest_seconds) parts.push(formatDuration(item.rest_seconds));
   return parts.join(" · ");
 }
@@ -39,6 +41,11 @@ function planText(item) {
 async function startProgram(programId) {
   const workout = await startWorkoutFromProgram(programId);
   if (workout) navigate(`/workout/${workout.id}`);
+}
+
+async function startEmpty() {
+  const workout = await startEmptyWorkout();
+  navigate(`/workout/${workout.id}`);
 }
 
 async function openProgramCreator() {
@@ -76,7 +83,7 @@ function openProgramExerciseSheet(item) {
     el("div", { class: "program-fields" }, [
       field(t("colSets"), stepper(item.target_sets, 1, 0, (value) => updateProgramExercise(item.id, { target_sets: value }))),
       field(t("colTargetReps"), stepper(item.target_reps, 1, 0, (value) => updateProgramExercise(item.id, { target_reps: value }))),
-      field(t("colTargetWeight"), stepper(item.target_weight_kg, 2.5, 0, (value) => updateProgramExercise(item.id, { target_weight_kg: value }), { decimal: true })),
+      field(t("colWeight", { unit: unit() }), stepper(toUnit(item.target_weight_kg), weightStep(), 0, (value) => updateProgramExercise(item.id, { target_weight_kg: fromUnit(value) }), { decimal: true })),
       field(t("colRest"), stepper(item.rest_seconds, 15, 0, (value) => updateProgramExercise(item.id, { rest_seconds: value }), { duration: true }))
     ]),
     el("input", {
@@ -167,7 +174,8 @@ export function renderPrograms(container, repaint) {
 
   if (!active) {
     container.append(el("div", { class: "page-head" }, [el("h1", { text: t("programs") })]));
-    container.append(el("button", { class: "btn primary block", type: "button", onclick: openProgramCreator }, [icon("plus"), t("newProgram")]));
+    container.append(el("button", { class: "btn primary block", type: "button", text: t("startEmpty"), onclick: startEmpty }));
+    container.append(el("button", { class: "btn block", type: "button", onclick: openProgramCreator }, [icon("plus"), t("newProgram")]));
     return;
   }
 
@@ -211,6 +219,8 @@ export function renderPrograms(container, repaint) {
       onclick: () => startProgram(active.id)
     })
   );
+
+  container.append(el("button", { class: "btn block", type: "button", text: t("startEmpty"), onclick: startEmpty }));
 
   const list = el("div", { class: "list" });
   if (items.length === 0) list.append(el("div", { class: "empty", text: t("programEmpty") }));

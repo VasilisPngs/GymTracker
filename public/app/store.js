@@ -1,4 +1,5 @@
 import { TABLES, readAll, writeRows, snapshot, purgeDeleted } from "./db.js";
+import { formatWeight } from "./units.js";
 import { scheduleSync, syncEvents } from "./sync.js";
 import { MUSCLE_GROUPS, secondaryOf, nameKey } from "./muscles.js";
 
@@ -589,6 +590,23 @@ export async function startWorkoutFromProgram(programId, performed_on = todayISO
   return workout;
 }
 
+export async function startEmptyWorkout(performed_on = todayISO()) {
+  const stamp = now();
+  const workout = {
+    id: uid(),
+    performed_on,
+    program_id: null,
+    title: null,
+    notes: null,
+    started_at: stamp,
+    finished_at: null,
+    created_at: stamp,
+    deleted_at: null
+  };
+  await commit([{ table: "workouts", row: workout }]);
+  return workout;
+}
+
 export async function createExercise(name, muscle) {
   const row = {
     id: uid(),
@@ -635,7 +653,7 @@ export function describeSets(sets) {
     if (last && last.key === key) last.count += 1;
     else groups.push({ key, count: 1, reps: set.reps, weight: set.weight_kg });
   }
-  return groups.map((group) => `${group.count}×${group.reps} @ ${group.weight ?? 0}kg`).join(" · ");
+  return groups.map((group) => (group.weight > 0 ? `${group.count}×${group.reps} @ ${formatWeight(group.weight)}` : `${group.count}×${group.reps}`)).join(" · ");
 }
 
 export function summarizeSets(sets) {
@@ -692,12 +710,14 @@ export function lastPerformance(exerciseId, workoutId) {
 export function personalRecords(exerciseId) {
   const sessions = exerciseSessions(exerciseId);
   let heaviest = null;
+  let mostReps = null;
   for (const session of sessions) {
     for (const set of session.sets) {
       if (!heaviest || (set.weight_kg || 0) > (heaviest.weight_kg || 0)) heaviest = set;
+      if (!mostReps || (set.reps || 0) > (mostReps.reps || 0)) mostReps = set;
     }
   }
-  return { heaviest, sessions: sessions.length };
+  return { heaviest, mostReps, sessions: sessions.length };
 }
 
 function startOfWeek(date) {
@@ -759,16 +779,28 @@ export function weeklyBreakdown(weeks = 8) {
   return fillBuckets(buckets);
 }
 
-export function recentBreakdown(days = 7) {
+export function recentBreakdown(days = 7, weeks = 4) {
   const end = new Date();
   end.setHours(0, 0, 0, 0);
   end.setDate(end.getDate() + 1);
   const middle = new Date(end);
   middle.setDate(middle.getDate() - days);
+  let first = null;
+  for (const workout of list("workouts")) {
+    if (workout.finished_at && (!first || workout.performed_on < first)) first = workout.performed_on;
+  }
+  const history = first ? Math.round((middle - new Date(`${first}T00:00:00`)) / 86400000) : 0;
+  const span = Math.max(0, Math.min(weeks, Math.floor(history / days)));
   const start = new Date(middle);
-  start.setDate(start.getDate() - days);
-  const [previous, current] = fillBuckets([emptyBucket(start, middle), emptyBucket(middle, end)]);
-  return { current, previous };
+  start.setDate(start.getDate() - span * days);
+  const [before, current] = fillBuckets([emptyBucket(start, middle), emptyBucket(middle, end)]);
+  if (span === 0) return { current, baseline: null };
+  const baseline = {
+    workouts: before.workouts / span,
+    sets: before.sets / span,
+    byMuscle: Object.fromEntries(Object.entries(before.byMuscle).map(([group, value]) => [group, value / span]))
+  };
+  return { current, baseline };
 }
 
 const BACKUP_COLUMNS = {

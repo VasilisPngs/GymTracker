@@ -2,6 +2,7 @@ import { el, toast, confirmSheet } from "../dom.js";
 import { exportData, planImport, applyImport } from "../store.js";
 import { t, language, languages, setLanguage, tn } from "../i18n.js";
 import { themeMode, themeModes, setTheme } from "../theme.js";
+import { unit, units, setUnit } from "../units.js";
 
 function row(label, control) {
   return el("label", { class: "list-item" }, [el("span", { class: "grow", text: label }), control]);
@@ -60,7 +61,7 @@ export function renderSettings(container) {
 
   container.append(
     el("section", { class: "group" }, [
-      el("h2", { text: t("appearance") }),
+      el("h2", { text: t("preferences") }),
       el("div", { class: "card flush" }, [
         el("div", { class: "list" }, [
           row(
@@ -99,6 +100,21 @@ export function renderSettings(container) {
               languages().map((code) =>
                 el("option", { value: code, text: code === "el" ? "Ελληνικά" : "English", selected: code === language() })
               )
+            )
+          ),
+          row(
+            t("weightUnit"),
+            el(
+              "select",
+              {
+                class: "row-select",
+                onchange: (event) => {
+                  const next = event.target.value;
+                  event.target.blur();
+                  setUnit(next);
+                }
+              },
+              units().map((code) => el("option", { value: code, text: t(code === "lb" ? "unitLb" : "unitKg"), selected: code === unit() }))
             )
           )
         ])
