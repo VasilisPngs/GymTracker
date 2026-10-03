@@ -1,10 +1,10 @@
-const DB_NAME = "gymtracker";
-const DB_VERSION = 6;
+const DB_NAME = "gymnotes";
+const DB_VERSION = 1;
 
 export const TABLES = ["exercises", "exercise_sets"];
 const STORES = [...TABLES, "outbox", "meta"];
 const META_KEYS = ["cursors", "deletions"];
-const LOCAL_KEYS = ["gymtracker.lang", "gymtracker.theme", "gymtracker.group"];
+const LOCAL_KEYS = ["gymnotes.lang", "gymnotes.theme", "gymnotes.group"];
 
 let dbPromise = null;
 
@@ -41,7 +41,7 @@ function openDatabase() {
       sweep(tx.objectStore("outbox"), (entry) => TABLES.includes(entry.table));
       sweep(tx.objectStore("meta"), (entry) => META_KEYS.includes(entry.key));
       try {
-        for (const key of Object.keys(localStorage)) if (key.startsWith("gymtracker.") && !LOCAL_KEYS.includes(key)) localStorage.removeItem(key);
+        for (const key of Object.keys(localStorage)) if (key.startsWith("gymnotes.") && !LOCAL_KEYS.includes(key)) localStorage.removeItem(key);
       } catch {}
     };
     request.onsuccess = () => resolve(request.result);

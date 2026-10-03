@@ -1,7 +1,7 @@
 {
   "id": "/",
-  "name": "GymTracker",
-  "short_name": "GymTracker",
+  "name": "GymNotes",
+  "short_name": "GymNotes",
   "description": "Your current weights, sets and machine settings for every exercise.",
   "start_url": "/",
   "scope": "/",

@@ -20,7 +20,7 @@ import {
 import { startRest } from "../timer.js";
 import { navigate } from "../router.js";
 
-const GROUP_KEY = "gymtracker.group";
+const GROUP_KEY = "gymnotes.group";
 
 function storedGroup() {
   try {
