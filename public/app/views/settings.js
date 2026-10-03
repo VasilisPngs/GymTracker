@@ -11,7 +11,7 @@ async function download() {
   const payload = await exportData();
   const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
   const url = URL.createObjectURL(blob);
-  const anchor = el("a", { href: url, download: `gymtracker-${payload.exportedAt.slice(0, 10)}.json` });
+  const anchor = el("a", { href: url, download: `gymnotes-${payload.exportedAt.slice(0, 10)}.json` });
   document.body.append(anchor);
   anchor.click();
   anchor.remove();
