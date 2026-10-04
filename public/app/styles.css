@@ -921,7 +921,6 @@ body:has(.timer-bar:not([hidden])) .view {
 }
 
 html.locked {
-  overflow: hidden;
   overscroll-behavior: none;
 }
 
