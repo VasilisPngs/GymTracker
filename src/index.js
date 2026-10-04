@@ -1,7 +1,6 @@
 import { checkAccess } from "./access.js";
 
 const MAX_BOUND_PARAMS = 90;
-const MAX_INSERT_STATEMENTS = 40;
 const PULL_LIMIT = 400;
 const MAX_MUTATIONS = 200;
 
@@ -145,7 +144,6 @@ async function sync(request, env, ctx) {
   }
 
   if (upserts.length + deletes.length > 0) {
-    if (upserts.length + deletes.length > MAX_INSERT_STATEMENTS) return json({ error: "batch_too_large" }, 413);
     await env.DB.batch([
       env.DB.prepare("UPDATE sync_rev SET value = value + 1, deletions = deletions + ?1 WHERE id = 1").bind(deletes.length > 0 ? 1 : 0),
       ...[...upserts, ...deletes].map((s) => env.DB.prepare(s.sql).bind(...s.params)),
