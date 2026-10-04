@@ -243,7 +243,9 @@ function openMenu(row) {
 function setRow(row, set, index) {
   const done = isDone(set);
   const grid = el("div", { class: done ? "set-grid done" : "set-grid" }, [
-    el("button", { class: "set-index", type: "button", text: String(index + 1), "aria-label": t("setOptions", { n: index + 1 }), onclick: () => openSetMenu(set, index) }),
+    matchMedia("(pointer: coarse)").matches
+      ? el("span", { class: "set-index", text: String(index + 1) })
+      : el("button", { class: "set-index", type: "button", text: String(index + 1), "aria-label": t("setOptions", { n: index + 1 }), onclick: () => openSetMenu(set, index) }),
     stepper(set.weight_kg, 2.5, 0, (value) => updateSet(set.id, { weight_kg: value }), { decimal: true }),
     stepper(set.reps, 1, 0, (value) => updateSet(set.id, { reps: value })),
     el(
