@@ -231,7 +231,7 @@ function openMenu(row) {
       text: t("deleteExercise"),
       onclick: async () => {
         close();
-        if (!(await confirmSheet(t("deleteExercise"), t("deleteExerciseBody"), t("delete")))) return;
+        if (!(await confirmSheet(t("deleteExercise"), t("deleteExerciseBody"), t("delete"), true))) return;
         await deleteExercise(row.id);
         goBack("/");
       }

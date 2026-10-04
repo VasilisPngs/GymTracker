@@ -74,7 +74,6 @@ const STRINGS = {
   backupImported: ["Backup imported", "Το αντίγραφο εισήχθη"],
   backupExported: ["Backup exported", "Το αντίγραφο κατέβηκε"],
 
-
   timerSkip: ["Skip", "Παράλειψη"]
 };
 
