@@ -1,4 +1,4 @@
-const VERSION = "v16";
+const VERSION = "v17";
 const CACHE = `gymnotes-${VERSION}`;
 
 const SHELL = [
@@ -18,10 +18,7 @@ const SHELL = [
   "/app/timer.js",
   "/app/views/cards.js",
   "/app/views/settings.js",
-  "/icons/icon.svg",
-  "/icons/icon-192.png",
-  "/icons/icon-512.png",
-  "/icons/apple-touch-icon.png"
+  "/icons/icon.svg"
 ];
 
 self.addEventListener("install", (event) => {
