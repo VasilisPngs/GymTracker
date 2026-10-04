@@ -95,6 +95,7 @@ async function dropOutbox(entries) {
 
 export async function listOutbox(limit) {
   const entries = await transact(["outbox"], "readonly", (tx) => promisify(tx.objectStore("outbox").getAll()));
+  entries.sort((a, b) => TABLES.indexOf(a.table) - TABLES.indexOf(b.table));
   const slice = entries.slice(0, limit);
   if (slice.length === 0) return { total: entries.length, items: [] };
   const stores = [...new Set(slice.map((entry) => entry.table))];
