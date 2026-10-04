@@ -94,9 +94,7 @@ function buildDeletes(table, ids) {
   const statements = [];
   for (let i = 0; i < ids.length; i += MAX_BOUND_PARAMS) {
     const chunk = ids.slice(i, i + MAX_BOUND_PARAMS);
-    const placeholders = chunk.map(() => "?").join(", ");
-    statements.push({ sql: `DELETE FROM ${table} WHERE id IN (${placeholders})`, params: chunk });
-    if (table === "exercises") statements.push({ sql: `DELETE FROM exercise_sets WHERE exercise_id IN (${placeholders})`, params: chunk });
+    statements.push({ sql: `DELETE FROM ${table} WHERE id IN (${chunk.map(() => "?").join(", ")})`, params: chunk });
   }
   return statements;
 }
