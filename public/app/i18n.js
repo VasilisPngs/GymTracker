@@ -75,9 +75,6 @@ const STRINGS = {
   backupImported: ["Backup imported", "Το αντίγραφο εισήχθη"],
   backupExported: ["Backup exported", "Το αντίγραφο κατέβηκε"],
 
-  ariaDecrease: ["decrease", "μείωση"],
-  ariaIncrease: ["increase", "αύξηση"],
-  ariaCompleteSet: ["complete set", "ολοκλήρωση σετ"],
 
   timerSkip: ["Skip", "Παράλειψη"]
 };

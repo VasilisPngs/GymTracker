@@ -44,9 +44,9 @@ const ICON_PATHS = {
 
 export function icon(name) {
   if (name === "more") {
-    return svg("svg", { class: "icon solid", viewBox: "0 0 24 24", "aria-hidden": "true" }, [5, 12, 19].map((cx) => svg("circle", { cx, cy: 12, r: 1.9 })));
+    return svg("svg", { class: "icon solid", viewBox: "0 0 24 24" }, [5, 12, 19].map((cx) => svg("circle", { cx, cy: 12, r: 1.9 })));
   }
-  return svg("svg", { class: "icon", viewBox: "0 0 24 24", "aria-hidden": "true" }, svg("path", { d: ICON_PATHS[name] }));
+  return svg("svg", { class: "icon", viewBox: "0 0 24 24" }, svg("path", { d: ICON_PATHS[name] }));
 }
 
 const SWIPE_REVEAL = 96;
@@ -61,7 +61,7 @@ document.addEventListener(
 );
 
 export function swipeAction(content, label, onAction) {
-  const action = el("button", { class: "swipe-action", type: "button", text: label, tabIndex: -1, "aria-hidden": "true" });
+  const action = el("button", { class: "swipe-action", type: "button", text: label });
   const wrap = el("div", { class: "swipe" }, [action, content]);
   let offset = 0;
   let start = null;
@@ -277,7 +277,7 @@ function dragToClose(sheet, backdrop, close) {
 export function openSheet(build, onClose, focusAlways = false) {
   const host = document.getElementById("sheet-host");
   const app = document.getElementById("app");
-  const sheet = el("div", { class: "sheet" }, el("div", { class: "sheet-grabber", "aria-hidden": "true" }));
+  const sheet = el("div", { class: "sheet" }, el("div", { class: "sheet-grabber" }));
   const dialog = el("dialog", { class: "sheet-backdrop" }, sheet);
   let closed = false;
   const close = () => {
@@ -306,11 +306,6 @@ export function openSheet(build, onClose, focusAlways = false) {
   });
   dragToClose(sheet, dialog, close);
   append(sheet, build(close));
-  const title = sheet.querySelector("h2");
-  if (title) {
-    title.id = `sheet-title-${host.children.length}`;
-    dialog.setAttribute("aria-labelledby", title.id);
-  }
   const focusable = sheet.querySelector("input, select, textarea, button");
   (focusable && (focusAlways || !matchMedia("(pointer: coarse)").matches) ? focusable : dialog).autofocus = true;
   host.append(dialog);
@@ -412,8 +407,8 @@ export function stepper(value, step, min, onCommit, options = {}) {
     onCommit(next);
   };
   return el("div", { class: "stepper" }, [
-    el("button", { type: "button", "aria-label": t("ariaDecrease"), onclick: () => bump(-step) }, icon("minus")),
+    el("button", { type: "button", onclick: () => bump(-step) }, icon("minus")),
     input,
-    el("button", { type: "button", "aria-label": t("ariaIncrease"), onclick: () => bump(step) }, icon("plus"))
+    el("button", { type: "button", onclick: () => bump(step) }, icon("plus"))
   ]);
 }

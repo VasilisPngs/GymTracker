@@ -42,7 +42,7 @@ function render(popped = false) {
   const route = currentRoute();
   const key = `${route.name}:${route.params.id || ""}`;
   for (const tab of tabs) {
-    tab.setAttribute("aria-current", tab.dataset.route === TAB_FOR_ROUTE[route.name] ? "page" : "false");
+    tab.classList.toggle("current", tab.dataset.route === TAB_FOR_ROUTE[route.name]);
     const label = tab.querySelector("span");
     if (label) label.textContent = t(TAB_LABELS[tab.dataset.route]);
   }
