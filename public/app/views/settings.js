@@ -50,7 +50,7 @@ function pickBackup() {
 }
 
 export function renderSettings(container) {
-  container.append(el("div", { class: "list-bar" }, [el("h1", { text: t("settingsTitle") })]));
+  container.append(el("h1", { text: t("settingsTitle") }));
 
   container.append(
     el("section", { class: "group" }, [

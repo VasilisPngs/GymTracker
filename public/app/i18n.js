@@ -5,11 +5,8 @@ const STRINGS = {
   tabExercises: ["Exercises", "Ασκήσεις"],
   tabSettings: ["Settings", "Ρυθμίσεις"],
 
-  statusSynced: ["Synced", "Συγχρονισμένο"],
-  statusSyncing: ["Syncing", "Συγχρονισμός"],
   statusOffline: ["Offline", "Εκτός σύνδεσης"],
   statusRetry: ["Retrying", "Επανάληψη"],
-  statusQueued: ["Queued", "Σε ουρά"],
   statusSignIn: ["Sign in", "Σύνδεση"],
   sessionExpired: ["Your Cloudflare Access session expired. Your changes are safe and queued.", "Η σύνδεση στο Cloudflare Access έληξε. Οι αλλαγές σου είναι ασφαλείς και σε ουρά."],
   reload: ["Reload", "Επαναφόρτωση"],
