@@ -51,7 +51,6 @@ const STRINGS = {
   restOff: ["Off", "Χωρίς"],
   restHint: ["Starts when you tick a set. 0:00 turns it off.", "Ξεκινά όταν τικάρεις ένα σετ. Με 0:00 απενεργοποιείται."],
 
-  exerciseOptions: ["Exercise options", "Επιλογές άσκησης"],
   moveUp: ["Move up", "Μετακίνηση πάνω"],
   moveDown: ["Move down", "Μετακίνηση κάτω"],
   deleteExercise: ["Delete exercise", "Διαγραφή άσκησης"],
