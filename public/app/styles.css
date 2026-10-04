@@ -348,7 +348,6 @@ svg {
   color: var(--text);
   font-size: 10px;
   font-weight: var(--fw-medium);
-  transition: color var(--speed) var(--ease), background var(--speed) var(--ease);
 }
 
 .tab.current {
@@ -448,11 +447,6 @@ h2 {
   gap: 8px;
   text-decoration: none;
   color: inherit;
-  transition: transform var(--speed) var(--ease), background var(--speed) var(--ease), opacity var(--speed) var(--ease);
-}
-
-.btn:active {
-  transform: scale(0.97);
 }
 
 .btn.primary {
@@ -500,7 +494,6 @@ textarea:disabled {
   font-weight: var(--fw-medium);
   cursor: pointer;
   white-space: nowrap;
-  transition: background var(--speed) var(--ease), color var(--speed) var(--ease), border-color var(--speed) var(--ease);
 }
 
 .chip.on {
@@ -685,7 +678,6 @@ button.set-index {
   width: clamp(32px, 9vw, 36px);
   height: 42px;
   cursor: pointer;
-  transition: background var(--speed) var(--ease);
 }
 
 .stepper button:active {
@@ -1029,7 +1021,6 @@ body:has(.sheet-backdrop[open]:not(.closing)) .toast-host {
   background: color-mix(in srgb, var(--danger) 22%, color-mix(in srgb, var(--surface) 80%, transparent));
   backdrop-filter: saturate(180%) blur(18px);
   border: 1px solid color-mix(in srgb, var(--danger) 45%, transparent);
-  box-shadow: var(--shadow);
 }
 
 @media (min-width: 56.25rem) {
@@ -1041,18 +1032,12 @@ body:has(.sheet-backdrop[open]:not(.closing)) .toast-host {
     --tabbar: 0px;
   }
 
-  #app {
-    display: flex;
-    flex-direction: column;
-  }
-
   .topbar {
     flex: none;
   }
 
   .tabbar {
     --bottom-bar: 0;
-    position: fixed;
     top: var(--topbar);
     left: 0;
     right: auto;
