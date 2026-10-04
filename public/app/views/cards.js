@@ -111,18 +111,17 @@ function openCreator(group) {
 function groupChips(groups, active) {
   const chip = (group, label) =>
     el("button", {
-      class: "chip",
+      class: group === active ? "chip on" : "chip",
       type: "button",
       text: label,
-      "aria-pressed": group === active ? "true" : "false",
       onclick: () => {
         rememberGroup(group);
         navigate("/");
       }
     });
-  const strip = el("div", { class: "chips", role: "group", "aria-label": t("muscleGroup") }, [chip(null, t("all")), ...groups.map((group) => chip(group, muscleGroupName(group)))]);
+  const strip = el("div", { class: "chips" }, [chip(null, t("all")), ...groups.map((group) => chip(group, muscleGroupName(group)))]);
   requestAnimationFrame(() => {
-    const pressed = strip.querySelector('[aria-pressed="true"]');
+    const pressed = strip.querySelector(".chip.on");
     if (!pressed) return;
     const over = pressed.getBoundingClientRect().right - strip.getBoundingClientRect().right;
     if (over > 0) strip.scrollLeft += over + 32;
@@ -149,7 +148,7 @@ export function renderExercises(container) {
   container.append(
     el("div", { class: "page-head" }, [
       el("h1", { text: t("exercisesTitle") }),
-      el("button", { class: "btn small ghost", type: "button", "aria-label": t("newExercise"), onclick: () => openCreator(active) }, icon("plus"))
+      el("button", { class: "btn small ghost", type: "button", onclick: () => openCreator(active) }, icon("plus"))
     ])
   );
   if (groups.length > 1) container.append(el("div", { class: "list-bar" }, groupChips(groups, active)));
@@ -246,16 +245,14 @@ function setRow(row, set, index) {
   const grid = el("div", { class: done ? "set-grid done" : "set-grid" }, [
     matchMedia("(pointer: coarse)").matches
       ? el("span", { class: "set-index", text: String(index + 1) })
-      : el("button", { class: "set-index", type: "button", text: String(index + 1), "aria-label": t("setOptions", { n: index + 1 }), onclick: () => openSetMenu(set, index) }),
+      : el("button", { class: "set-index", type: "button", text: String(index + 1), onclick: () => openSetMenu(set, index) }),
     stepper(set.weight_kg, 2.5, 0, (value) => updateSet(set.id, { weight_kg: value }), { decimal: true }),
     stepper(set.reps, 1, 0, (value) => updateSet(set.id, { reps: value })),
     el(
       "button",
       {
-        class: "check",
+        class: done ? "check on" : "check",
         type: "button",
-        "aria-pressed": done ? "true" : "false",
-        "aria-label": t("ariaCompleteSet"),
         onclick: async () => {
           if (await toggleSet(set.id)) startRest(row.rest_seconds);
         }
@@ -278,7 +275,7 @@ export function renderExercise(container, params) {
   container.append(
     el("div", { class: "page-head" }, [
       el("button", { class: "back", type: "button", onclick: () => goBack("/") }, [icon("back"), t("exercisesTitle")]),
-      el("button", { class: "btn small ghost", type: "button", "aria-label": t("exerciseOptions"), onclick: () => openMenu(row) }, icon("more"))
+      el("button", { class: "btn small ghost", type: "button", onclick: () => openMenu(row) }, icon("more"))
     ]),
     el("div", {}, [
       el("h1", { text: row.name }),
@@ -302,7 +299,7 @@ export function renderExercise(container, params) {
     el("div", { class: "exercise-foot" }, [
       el("button", { class: "btn small grow", type: "button", onclick: () => addSet(row.id) }, [icon("plus"), t("addSet")]),
       sets.length > 0
-        ? el("button", { class: "btn small", type: "button", "aria-label": t("rest"), onclick: () => editRest(row) }, [
+        ? el("button", { class: "btn small", type: "button", onclick: () => editRest(row) }, [
             icon("timer"),
             el("span", { class: "num", text: row.rest_seconds ? formatDuration(row.rest_seconds) : t("restOff") })
           ])
