@@ -1,5 +1,5 @@
-import { el, icon, stepper, openSheet, confirmSheet, promptSheet, cancelButton, moveRow, edgeFade, swipeAction, formatDuration, formatNumber } from "../dom.js";
-import { t, tn, muscleGroupName, relativeDay } from "../i18n.js";
+import { el, icon, stepper, openSheet, confirmSheet, promptSheet, cancelButton, moveRow, edgeFade, swipeAction, formatDuration } from "../dom.js";
+import { t, tn, locale, muscleGroupName, relativeDay } from "../i18n.js";
 import {
   MUSCLE_GROUPS,
   exercise,
@@ -41,15 +41,16 @@ function range(values, format) {
   if (values.length === 0) return null;
   const low = Math.min(...values);
   const high = Math.max(...values);
-  return low === high ? format(low) : `${format(low)}–${format(high)}`;
+  return low === high ? format.format(low) : format.formatRange(low, high);
 }
 
 function summary(row) {
   const sets = setsOf(row.id);
   if (sets.length === 0) return row.settings || "";
-  const weight = range(sets.map((set) => set.weight_kg).filter((kg) => kg > 0), formatNumber);
-  const reps = range(sets.map((set) => set.reps).filter((count) => count > 0), String);
-  return [weight ? `${weight} kg` : null, reps ? `${sets.length} × ${reps}` : tn(sets.length, "set")].filter(Boolean).join(" · ");
+  const kilograms = new Intl.NumberFormat(locale(), { style: "unit", unit: "kilogram", maximumFractionDigits: 2, useGrouping: false });
+  const weight = range(sets.map((set) => set.weight_kg).filter((kg) => kg > 0), kilograms);
+  const reps = range(sets.map((set) => set.reps).filter((count) => count > 0), new Intl.NumberFormat(locale()));
+  return [weight, reps ? `${sets.length} × ${reps}` : tn(sets.length, "set")].filter(Boolean).join(" · ");
 }
 
 function muscleSelect(value, onChange) {

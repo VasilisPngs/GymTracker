@@ -177,7 +177,7 @@ export function clear(node) {
   return node;
 }
 
-export const formatNumber = (value) => new Intl.NumberFormat(locale(), { maximumFractionDigits: 2, useGrouping: false }).format(value);
+const formatNumber = (value) => new Intl.NumberFormat(locale(), { maximumFractionDigits: 2, useGrouping: false }).format(value);
 
 export function formatDuration(seconds) {
   const total = Math.max(0, Math.round(seconds));
@@ -190,11 +190,17 @@ export function formatDuration(seconds) {
 export function toast(message) {
   const host = document.getElementById("toast-host");
   const node = el("div", { class: "toast", text: message });
+  if (host.matches(":popover-open")) host.hidePopover();
   host.append(node);
+  host.showPopover();
+  const drop = () => {
+    node.remove();
+    if (!host.children.length && host.matches(":popover-open")) host.hidePopover();
+  };
   setTimeout(() => {
     node.classList.add("leaving");
-    node.addEventListener("transitionend", () => node.remove(), { once: true });
-    setTimeout(() => node.remove(), 600);
+    node.addEventListener("transitionend", drop, { once: true });
+    setTimeout(drop, 600);
   }, 2200);
 }
 
@@ -271,45 +277,45 @@ function dragToClose(sheet, backdrop, close) {
 export function openSheet(build, onClose, focusAlways = false) {
   const host = document.getElementById("sheet-host");
   const app = document.getElementById("app");
-  const opener = document.activeElement;
-  const sheet = el("div", { class: "sheet", role: "dialog", "aria-modal": "true" }, el("div", { class: "sheet-grabber", "aria-hidden": "true" }));
-  const backdrop = el("div", { class: "sheet-backdrop" }, sheet);
+  const sheet = el("div", { class: "sheet" }, el("div", { class: "sheet-grabber", "aria-hidden": "true" }));
+  const dialog = el("dialog", { class: "sheet-backdrop" }, sheet);
   let closed = false;
   const close = () => {
     if (closed) return;
     closed = true;
-    backdrop.classList.add("closing");
+    dialog.classList.add("closing");
+    const finish = () => {
+      if (!dialog.isConnected) return;
+      dialog.close();
+      dialog.remove();
+    };
     sheet.addEventListener("transitionend", (event) => {
-      if (event.target === sheet) backdrop.remove();
+      if (event.target === sheet) finish();
     });
-    setTimeout(() => backdrop.remove(), 700);
-    document.removeEventListener("keydown", onKey);
-    if (!host.querySelector(".sheet-backdrop:not(.closing)")) {
-      app.inert = false;
-      unlockPage(app);
-    }
-    if (opener && opener.isConnected && !matchMedia("(pointer: coarse)").matches) opener.focus();
+    setTimeout(finish, 700);
+    if (!host.querySelector(".sheet-backdrop:not(.closing)")) unlockPage(app);
     if (onClose) onClose();
   };
-  const onKey = (event) => {
-    if (event.key === "Escape") close();
-  };
-  backdrop.addEventListener("click", (event) => {
-    if (event.target === backdrop) close();
+  dialog.addEventListener("cancel", (event) => {
+    event.preventDefault();
+    close();
   });
-  document.addEventListener("keydown", onKey);
-  dragToClose(sheet, backdrop, close);
+  dialog.addEventListener("close", close);
+  dialog.addEventListener("click", (event) => {
+    if (event.target === dialog) close();
+  });
+  dragToClose(sheet, dialog, close);
   append(sheet, build(close));
   const title = sheet.querySelector("h2");
   if (title) {
     title.id = `sheet-title-${host.children.length}`;
-    sheet.setAttribute("aria-labelledby", title.id);
+    dialog.setAttribute("aria-labelledby", title.id);
   }
-  host.append(backdrop);
-  app.inert = true;
-  lockPage(app);
   const focusable = sheet.querySelector("input, select, textarea, button");
-  if (focusable && (focusAlways || !matchMedia("(pointer: coarse)").matches)) focusable.focus();
+  (focusable && (focusAlways || !matchMedia("(pointer: coarse)").matches) ? focusable : dialog).autofocus = true;
+  host.append(dialog);
+  lockPage(app);
+  dialog.showModal();
   return close;
 }
 
