@@ -33,9 +33,6 @@ const STRINGS = {
   exerciseNotFound: ["Exercise not found.", "Η άσκηση δεν βρέθηκε."],
   lastDone: ["Last done {when}", "Τελευταία φορά {when}"],
   neverDone: ["Not done yet", "Δεν έχει γίνει ακόμα"],
-  today: ["today", "σήμερα"],
-  yesterday: ["yesterday", "χθες"],
-  daysAgo: ["{days} days ago", "πριν από {days} μέρες"],
 
   machineSettings: ["Machine settings", "Ρυθμίσεις μηχανήματος"],
   settingsPlaceholder: ["e.g. seat 4, back 3", "π.χ. κάθισμα 4, πλάτη 3"],
@@ -153,10 +150,8 @@ export function t(key, params) {
 }
 
 export function tn(count, key) {
-  const entry = PLURALS[key];
-  if (!entry) return `${count} ${key}`;
-  const forms = entry[index] || entry[0];
-  return `${count} ${count === 1 ? forms[0] : forms[1]}`;
+  const forms = PLURALS[key][index];
+  return `${count} ${new Intl.PluralRules(locale()).select(count) === "one" ? forms[0] : forms[1]}`;
 }
 
 export function relativeDay(timestamp) {
@@ -164,10 +159,8 @@ export function relativeDay(timestamp) {
   day.setHours(0, 0, 0, 0);
   const today = new Date();
   today.setHours(0, 0, 0, 0);
-  const days = Math.round((today - day) / 86400000);
-  if (days <= 0) return t("today");
-  if (days === 1) return t("yesterday");
-  return t("daysAgo", { days });
+  const days = Math.max(0, Math.round((today - day) / 86400000));
+  return new Intl.RelativeTimeFormat(locale(), { numeric: "auto" }).format(-days, "day");
 }
 
 export const muscleGroupName = (value) => (current === "el" ? MUSCLE_GROUPS[value] : MUSCLE_NAMES_EN[value]) || value;

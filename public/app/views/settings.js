@@ -7,15 +7,27 @@ function row(label, control) {
   return el("label", { class: "list-item" }, [el("span", { class: "grow", text: label }), control]);
 }
 
-async function download() {
-  const payload = await exportData();
-  const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
-  const url = URL.createObjectURL(blob);
-  const anchor = el("a", { href: url, download: `gymnotes-${payload.exportedAt.slice(0, 10)}.json` });
+function save(file) {
+  const url = URL.createObjectURL(file);
+  const anchor = el("a", { href: url, download: file.name });
   document.body.append(anchor);
   anchor.click();
   anchor.remove();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+async function exportBackup() {
+  const payload = await exportData();
+  const file = new File([JSON.stringify(payload, null, 2)], `gymnotes-${payload.exportedAt.slice(0, 10)}.json`, { type: "application/json" });
+  if (navigator.canShare && navigator.canShare({ files: [file] })) {
+    try {
+      await navigator.share({ files: [file] });
+      return;
+    } catch (error) {
+      if (error.name === "AbortError") return;
+    }
+  }
+  save(file);
   toast(t("backupExported"));
 }
 
@@ -91,7 +103,7 @@ export function renderSettings(container) {
                 }
               },
               languages().map((code) =>
-                el("option", { value: code, text: code === "el" ? "Ελληνικά" : "English", selected: code === language() })
+                el("option", { value: code, text: new Intl.DisplayNames([code], { type: "language" }).of(code), selected: code === language() })
               )
             )
           )
@@ -105,7 +117,7 @@ export function renderSettings(container) {
       el("h2", { text: t("backup") }),
       el("div", { class: "card flush" }, [
         el("div", { class: "list" }, [
-          el("button", { class: "list-action", type: "button", text: t("exportBackup"), onclick: download }),
+          el("button", { class: "list-action", type: "button", text: t("exportBackup"), onclick: exportBackup }),
           el("button", { class: "list-action", type: "button", text: t("importBackup"), onclick: pickBackup })
         ])
       ])
