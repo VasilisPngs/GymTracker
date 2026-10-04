@@ -648,6 +648,8 @@ textarea {
 
 .set-index {
   position: relative;
+  display: grid;
+  place-items: center;
   justify-self: center;
   width: var(--control);
   height: var(--control);
@@ -655,12 +657,14 @@ textarea {
   border: 0;
   border-radius: 50%;
   background: var(--surface-2);
-  cursor: pointer;
-  transition: transform var(--speed-fast) var(--ease), background var(--speed) var(--ease);
   font-weight: var(--fw-semibold);
   color: var(--text);
   font-size: var(--text-body);
-  text-align: center;
+}
+
+button.set-index {
+  cursor: pointer;
+  transition: transform var(--speed-fast) var(--ease), background var(--speed) var(--ease);
 }
 
 .stepper {
@@ -732,7 +736,7 @@ textarea {
   color: #04140a;
 }
 
-.set-index:active {
+button.set-index:active {
   transform: scale(0.94);
 }
 
@@ -1078,7 +1082,7 @@ html.locked {
 .pill::after,
 .btn.small::after,
 .chip::after,
-.set-index::after,
+button.set-index::after,
 .check::after,
 .brand::after {
   content: "";
@@ -1225,7 +1229,7 @@ textarea:focus-visible {
 }
 
 @media (hover: hover) {
-  .set-index:hover {
+  button.set-index:hover {
     background: color-mix(in srgb, var(--surface-2), var(--text) 7%);
   }
 
