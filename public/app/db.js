@@ -2,9 +2,6 @@ const DB_NAME = "gymnotes";
 const DB_VERSION = 1;
 
 export const TABLES = ["exercises", "exercise_sets"];
-const STORES = [...TABLES, "outbox", "meta"];
-const META_KEYS = ["cursors", "deletions"];
-const LOCAL_KEYS = ["gymnotes.lang", "gymnotes.theme", "gymnotes.group"];
 
 let dbPromise = null;
 
@@ -15,34 +12,15 @@ function promisify(request) {
   });
 }
 
-function sweep(store, keep) {
-  store.openCursor().onsuccess = (event) => {
-    const cursor = event.target.result;
-    if (!cursor) return;
-    if (!keep(cursor.value)) cursor.delete();
-    cursor.continue();
-  };
-}
-
 function openDatabase() {
   if (dbPromise) return dbPromise;
   dbPromise = new Promise((resolve, reject) => {
     const request = indexedDB.open(DB_NAME, DB_VERSION);
     request.onupgradeneeded = () => {
       const db = request.result;
-      const tx = request.transaction;
-      const ensure = (name, keyPath = "id") => {
-        if (!db.objectStoreNames.contains(name)) db.createObjectStore(name, { keyPath });
-      };
-      for (const name of [...db.objectStoreNames]) if (!STORES.includes(name)) db.deleteObjectStore(name);
-      for (const name of TABLES) ensure(name);
-      ensure("outbox", ["table", "id"]);
-      ensure("meta", "key");
-      sweep(tx.objectStore("outbox"), (entry) => TABLES.includes(entry.table));
-      sweep(tx.objectStore("meta"), (entry) => META_KEYS.includes(entry.key));
-      try {
-        for (const key of Object.keys(localStorage)) if (key.startsWith("gymnotes.") && !LOCAL_KEYS.includes(key)) localStorage.removeItem(key);
-      } catch {}
+      for (const table of TABLES) db.createObjectStore(table, { keyPath: "id" });
+      db.createObjectStore("outbox", { keyPath: ["table", "id"] });
+      db.createObjectStore("meta", { keyPath: "key" });
     };
     request.onsuccess = () => resolve(request.result);
     request.onerror = () => reject(request.error);

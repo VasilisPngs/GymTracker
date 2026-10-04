@@ -347,17 +347,17 @@ export function promptSheet(title, value, confirmLabel, options = {}) {
   });
 }
 
-export function confirmSheet(title, message, confirmLabel) {
+export function confirmSheet(title, message, confirmLabel, destructive = false) {
   return new Promise((resolve) => {
     let answer = false;
     openSheet(
       (close) => [
         el("h2", { text: title }),
-        el("p", { class: "muted", text: message }),
+        el("p", { class: "tiny", text: message }),
         el("div", { class: "row" }, [
           el("button", { class: "btn grow", type: "button", text: t("cancel"), onclick: close }),
           el("button", {
-            class: "btn primary grow",
+            class: destructive ? "btn danger grow" : "btn primary grow",
             type: "button",
             text: confirmLabel || t("delete"),
             onclick: () => {
