@@ -38,7 +38,8 @@ const ICON_PATHS = {
   plus: "M12 5v14M5 12h14",
   minus: "M5 12h14",
   timer: "M19.5 13.5a7.5 7.5 0 1 1-15 0 7.5 7.5 0 0 1 15 0zM12 10v3.5l2.3 1.7M9.8 3h4.4",
-  chevron: "M9.5 6l6 6-6 6"
+  chevron: "M9.5 6l6 6-6 6",
+  back: "M14.5 6l-6 6 6 6"
 };
 
 export function icon(name) {
@@ -46,6 +47,111 @@ export function icon(name) {
     return svg("svg", { class: "icon solid", viewBox: "0 0 24 24", "aria-hidden": "true" }, [5, 12, 19].map((cx) => svg("circle", { cx, cy: 12, r: 1.9 })));
   }
   return svg("svg", { class: "icon", viewBox: "0 0 24 24", "aria-hidden": "true" }, svg("path", { d: ICON_PATHS[name] }));
+}
+
+const SWIPE_REVEAL = 96;
+let openSwipe = null;
+
+document.addEventListener(
+  "pointerdown",
+  (event) => {
+    if (openSwipe && !openSwipe.wrap.contains(event.target)) openSwipe.close();
+  },
+  true
+);
+
+export function swipeAction(content, label, onAction) {
+  const action = el("button", { class: "swipe-action", type: "button", text: label, tabIndex: -1, "aria-hidden": "true" });
+  const wrap = el("div", { class: "swipe" }, [action, content]);
+  let offset = 0;
+  let start = null;
+  let dragging = false;
+  let swallow = false;
+  const rest = () => {
+    wrap.classList.remove("swiping");
+    wrap.dispatchEvent(new Event("swipeend", { bubbles: true }));
+  };
+  const move = (x, animate) => {
+    const from = offset;
+    offset = x;
+    content.style.transition = animate ? "" : "none";
+    content.style.transform = x ? `translateX(${x}px)` : "";
+    if (x !== 0 || !animate) wrap.classList.add("swiping");
+    else if (from === 0) rest();
+  };
+  const close = () => {
+    move(0, true);
+    if (openSwipe && openSwipe.wrap === wrap) openSwipe = null;
+  };
+  const commit = () => {
+    openSwipe = null;
+    move(-wrap.offsetWidth, true);
+    wrap
+      .animate([{ height: `${wrap.offsetHeight}px`, opacity: 1 }, { height: "0px", opacity: 0 }], {
+        duration: 260,
+        delay: 140,
+        easing: "cubic-bezier(0.22, 0.61, 0.36, 1)",
+        fill: "forwards"
+      })
+      .finished.then(() => {
+        wrap.classList.remove("swiping");
+        onAction();
+      });
+  };
+  content.addEventListener("transitionend", (event) => {
+    if (event.target === content && offset === 0) rest();
+  });
+  action.addEventListener("click", commit);
+  wrap.addEventListener("pointerdown", (event) => {
+    if (event.pointerType === "mouse" || event.target === action) return;
+    start = { x: event.clientX, y: event.clientY, from: offset, id: event.pointerId };
+    dragging = false;
+  });
+  wrap.addEventListener("pointermove", (event) => {
+    if (!start || event.pointerId !== start.id) return;
+    const dx = event.clientX - start.x;
+    const dy = event.clientY - start.y;
+    if (!dragging) {
+      if (Math.abs(dy) > 10 && Math.abs(dy) > Math.abs(dx)) start = null;
+      if (!start || Math.abs(dx) < 10) return;
+      dragging = true;
+      wrap.setPointerCapture(event.pointerId);
+      if (openSwipe && openSwipe.wrap !== wrap) openSwipe.close();
+    }
+    move(Math.min(0, start.from + dx), false);
+  });
+  const release = (event) => {
+    if (!start || event.pointerId !== start.id) return;
+    start = null;
+    if (!dragging) return;
+    dragging = false;
+    swallow = true;
+    setTimeout(() => {
+      swallow = false;
+    }, 0);
+    if (offset < -Math.max(SWIPE_REVEAL * 2, wrap.offsetWidth * 0.55)) return commit();
+    if (offset < -SWIPE_REVEAL / 2) {
+      move(-SWIPE_REVEAL, true);
+      openSwipe = { wrap, close };
+      return;
+    }
+    close();
+  };
+  wrap.addEventListener("pointerup", release);
+  wrap.addEventListener("pointercancel", release);
+  wrap.addEventListener(
+    "click",
+    (event) => {
+      if (event.target === action) return;
+      if (swallow || offset !== 0) {
+        event.preventDefault();
+        event.stopPropagation();
+        if (!swallow) close();
+      }
+    },
+    true
+  );
+  return wrap;
 }
 
 export function edgeFade(strip) {
@@ -111,11 +217,62 @@ function unlockPage(app) {
   scrollTo({ top, behavior: "instant" });
 }
 
+function dragToClose(sheet, backdrop, close) {
+  let drag = null;
+  const settle = () => {
+    for (const node of [sheet, backdrop]) node.style.removeProperty("transition");
+    sheet.style.removeProperty("transform");
+    backdrop.style.removeProperty("opacity");
+  };
+  sheet.addEventListener(
+    "touchstart",
+    (event) => {
+      drag = event.touches.length === 1 && !event.target.closest("textarea") ? { y: event.touches[0].clientY, dy: 0, v: 0, at: event.timeStamp, active: false } : null;
+    },
+    { passive: true }
+  );
+  sheet.addEventListener(
+    "touchmove",
+    (event) => {
+      if (!drag) return;
+      const dy = event.touches[0].clientY - drag.y;
+      if (!drag.active) {
+        if (sheet.scrollTop > 0 || dy < -6) drag = null;
+        if (!drag || dy < 6) return;
+        drag.active = true;
+        for (const node of [sheet, backdrop]) node.style.transition = "none";
+      }
+      event.preventDefault();
+      const next = Math.max(0, dy);
+      drag.v = (next - drag.dy) / Math.max(1, event.timeStamp - drag.at);
+      drag.at = event.timeStamp;
+      drag.dy = next;
+      sheet.style.transform = `translateY(${next}px)`;
+      backdrop.style.opacity = String(1 - Math.min(1, next / sheet.offsetHeight) * 0.6);
+    },
+    { passive: false }
+  );
+  const release = (event) => {
+    const flick = drag && drag.v > 0.5 && event.timeStamp - drag.at < 100;
+    const done = drag && drag.active && (drag.dy > Math.min(sheet.offsetHeight / 2, 200) || flick);
+    const moved = drag && drag.active;
+    drag = null;
+    if (!moved) return;
+    settle();
+    if (done) close();
+  };
+  sheet.addEventListener("touchend", release);
+  sheet.addEventListener("touchcancel", () => {
+    if (drag && drag.active) settle();
+    drag = null;
+  });
+}
+
 export function openSheet(build, onClose, focusAlways = false) {
   const host = document.getElementById("sheet-host");
   const app = document.getElementById("app");
   const opener = document.activeElement;
-  const sheet = el("div", { class: "sheet", role: "dialog", "aria-modal": "true" });
+  const sheet = el("div", { class: "sheet", role: "dialog", "aria-modal": "true" }, el("div", { class: "sheet-grabber", "aria-hidden": "true" }));
   const backdrop = el("div", { class: "sheet-backdrop" }, sheet);
   let closed = false;
   const close = () => {
@@ -141,6 +298,7 @@ export function openSheet(build, onClose, focusAlways = false) {
     if (event.target === backdrop) close();
   });
   document.addEventListener("keydown", onKey);
+  dragToClose(sheet, backdrop, close);
   append(sheet, build(close));
   const title = sheet.querySelector("h2");
   if (title) {

@@ -1,4 +1,4 @@
-import { el, icon, stepper, openSheet, confirmSheet, promptSheet, cancelButton, moveRow, edgeFade, formatDuration, formatNumber } from "../dom.js";
+import { el, icon, stepper, openSheet, confirmSheet, promptSheet, cancelButton, moveRow, edgeFade, swipeAction, formatDuration, formatNumber } from "../dom.js";
 import { t, tn, muscleGroupName, relativeDay } from "../i18n.js";
 import {
   MUSCLE_GROUPS,
@@ -18,7 +18,7 @@ import {
   toggleSet
 } from "../store.js";
 import { startRest } from "../timer.js";
-import { navigate } from "../router.js";
+import { navigate, goBack } from "../router.js";
 
 const GROUP_KEY = "gymnotes.group";
 
@@ -145,13 +145,13 @@ export function renderExercises(container) {
   const groups = groupsInUse();
   const stored = storedGroup();
   const active = groups.includes(stored) ? stored : null;
-  if (groups.length > 1) container.append(el("div", { class: "list-bar" }, groupChips(groups, active)));
   container.append(
-    el("div", { class: "page-head center" }, [
+    el("div", { class: "page-head" }, [
       el("h1", { text: t("exercisesTitle") }),
       el("button", { class: "btn small ghost", type: "button", "aria-label": t("newExercise"), onclick: () => openCreator(active) }, icon("plus"))
     ])
   );
+  if (groups.length > 1) container.append(el("div", { class: "list-bar" }, groupChips(groups, active)));
   if (groups.length === 0) {
     container.append(
       el("div", { class: "empty" }, [
@@ -233,7 +233,7 @@ function openMenu(row) {
         close();
         if (!(await confirmSheet(t("deleteExercise"), t("deleteExerciseBody"), t("delete")))) return;
         await deleteExercise(row.id);
-        navigate("/");
+        goBack("/");
       }
     }),
     cancelButton(close, t("done"))
@@ -242,7 +242,7 @@ function openMenu(row) {
 
 function setRow(row, set, index) {
   const done = isDone(set);
-  return el("div", { class: done ? "set-grid done" : "set-grid" }, [
+  const grid = el("div", { class: done ? "set-grid done" : "set-grid" }, [
     el("button", { class: "set-index", type: "button", text: String(index + 1), "aria-label": t("setOptions", { n: index + 1 }), onclick: () => openSetMenu(set, index) }),
     stepper(set.weight_kg, 2.5, 0, (value) => updateSet(set.id, { weight_kg: value }), { decimal: true }),
     stepper(set.reps, 1, 0, (value) => updateSet(set.id, { reps: value })),
@@ -260,6 +260,7 @@ function setRow(row, set, index) {
       icon("check")
     )
   ]);
+  return swipeAction(grid, t("delete"), () => deleteSet(set.id));
 }
 
 export function renderExercise(container, params) {
@@ -272,14 +273,13 @@ export function renderExercise(container, params) {
   const last = lastDone(row.id);
 
   container.append(
-    el("div", { class: "list-bar" }, [
-      el("div", { class: "row between top" }, [
-        el("div", { class: "grow" }, [
-          el("h1", { text: row.name }),
-          el("div", { class: "tiny", text: [muscleGroupName(row.muscle_group), last ? t("lastDone", { when: relativeDay(last) }) : t("neverDone")].join(" · ") })
-        ]),
-        el("button", { class: "btn small ghost", type: "button", "aria-label": t("exerciseOptions"), onclick: () => openMenu(row) }, icon("more"))
-      ])
+    el("div", { class: "page-head" }, [
+      el("button", { class: "back", type: "button", onclick: () => goBack("/") }, [icon("back"), t("exercisesTitle")]),
+      el("button", { class: "btn small ghost", type: "button", "aria-label": t("exerciseOptions"), onclick: () => openMenu(row) }, icon("more"))
+    ]),
+    el("div", {}, [
+      el("h1", { text: row.name }),
+      el("div", { class: "tiny", text: [muscleGroupName(row.muscle_group), last ? t("lastDone", { when: relativeDay(last) }) : t("neverDone")].join(" · ") })
     ])
   );
 

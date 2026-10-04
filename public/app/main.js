@@ -24,14 +24,16 @@ const TAB_FOR_ROUTE = { exercises: "exercises", exercise: "exercises", settings:
 
 let lastRouteKey = "";
 let deferredRender = false;
+const positions = new Map();
 let banner = null;
 
 function isEditing() {
   const active = document.activeElement;
+  if (view.querySelector(".swiping")) return true;
   return Boolean(active) && view.contains(active) && ["INPUT", "TEXTAREA", "SELECT"].includes(active.tagName);
 }
 
-function render() {
+function render(popped = false) {
   if (isEditing()) {
     deferredRender = true;
     return;
@@ -44,6 +46,7 @@ function render() {
     const label = tab.querySelector("span");
     if (label) label.textContent = t(TAB_LABELS[tab.dataset.route]);
   }
+  if (key !== lastRouteKey) positions.set(lastRouteKey, scrollY);
   clear(view);
   (VIEWS[route.name] || renderExercises)(view, route.params);
   if (key !== lastRouteKey) {
@@ -51,33 +54,21 @@ function render() {
     view.classList.remove("enter");
     void view.offsetWidth;
     view.classList.add("enter");
-    scrollViewTop();
+    if (popped && positions.has(key)) scrollTo({ top: positions.get(key), behavior: "instant" });
+    else scrollViewTop();
   }
   watchBars();
 }
 
 function paintPill() {
   const state = getSyncState();
-  let status = "idle";
-  let label = t("statusSynced");
-  if (state.status === "auth") {
-    status = "auth";
-    label = t("statusSignIn");
-  } else if (state.status === "syncing") {
-    status = "syncing";
-    label = t("statusSyncing");
-  } else if (state.status === "offline") {
-    status = "offline";
-    label = state.pending > 0 ? `${t("statusOffline")} · ${state.pending}` : t("statusOffline");
-  } else if (state.status === "error") {
-    status = "error";
-    label = t("statusRetry");
-  } else if (state.pending > 0) {
-    status = "pending";
-    label = `${t("statusQueued")} · ${state.pending}`;
+  const offline = state.pending > 0 ? `${t("statusOffline")} · ${state.pending}` : t("statusOffline");
+  const label = { auth: t("statusSignIn"), offline, error: t("statusRetry") }[state.status];
+  pill.hidden = !label;
+  if (label) {
+    pill.dataset.status = state.status;
+    pill.textContent = label;
   }
-  pill.dataset.status = status;
-  pill.textContent = label;
   paintBanner(state);
 }
 
@@ -113,11 +104,14 @@ function watchServiceWorker() {
   });
 }
 
-view.addEventListener("focusout", () => {
+function renderDeferred() {
   setTimeout(() => {
     if (deferredRender && !isEditing()) render();
   }, 0);
-});
+}
+
+view.addEventListener("focusout", renderDeferred);
+view.addEventListener("swipeend", renderDeferred);
 
 pill.addEventListener("click", () => {
   if (getSyncState().status === "auth") signIn();
@@ -130,12 +124,12 @@ async function boot() {
   applyLanguage();
   applyTheme();
   await initStore();
-  storeEvents.addEventListener("changed", render);
+  storeEvents.addEventListener("changed", () => render());
   i18nEvents.addEventListener("changed", () => {
     render();
     paintPill();
   });
-  themeEvents.addEventListener("changed", render);
+  themeEvents.addEventListener("changed", () => render());
   syncEvents.addEventListener("state", paintPill);
   startRouter(render);
   paintPill();
