@@ -9,6 +9,7 @@ globalThis.document = { visibilityState: "visible", addEventListener() {} };
 
 const db = await import("../public/app/db.js");
 const client = await import("../public/app/sync.js");
+const store = await import("../public/app/store.js");
 
 let env;
 let ctx;
@@ -189,4 +190,32 @@ test("an expired session or no network keeps the queue and says so", async () =>
   await client.requestSync();
   await settled();
   assert.equal(count("exercises"), 1);
+});
+
+test("a backup holds exactly what the import reads and restores a fresh device", async () => {
+  await reset();
+  const mine = exerciseRow({ name: "Mine" });
+  const theirs = exerciseRow({ name: "Theirs" });
+  const sets = [setRow(mine.id), setRow(mine.id, { position: 1 })];
+  await db.writeRows([{ table: "exercises", row: mine }, ...sets.map((row) => ({ table: "exercise_sets", row })), { table: "exercise_sets", row: setRow(mine.id, { position: 2, deleted_at: 5 }) }]);
+  await db.applyRemote({ exercises: [{ ...theirs, rev: 3 }] });
+  const file = await store.exportData();
+  assert.equal(file.version, 1);
+  assert.equal(file.data.exercises.length, 2);
+  assert.equal(file.data.exercise_sets.length, 2);
+  for (const row of file.data.exercises) assert.deepEqual(Object.keys(row), ["id", "name", "muscle_group", "settings", "notes", "rest_seconds", "position", "created_at"]);
+  for (const row of file.data.exercise_sets) assert.deepEqual(Object.keys(row), ["id", "exercise_id", "position", "weight_kg", "reps", "done_at", "created_at"]);
+  await reset();
+  await store.initStore();
+  assert.equal(store.planImport({ ...file, version: 2 }), null);
+  assert.deepEqual(store.planImport({ data: file.data }).counts, { exercises: 2, sets: 2 });
+  const plan = store.planImport(JSON.parse(JSON.stringify(file)));
+  assert.deepEqual(plan.counts, { exercises: 2, sets: 2 });
+  await store.applyImport(plan);
+  assert.equal(store.planImport(file).entries.length, 0);
+  await client.requestSync();
+  await settled();
+  assert.equal(count("exercises"), 2);
+  assert.equal(count("exercise_sets"), 2);
+  assert.deepEqual(rows(env, "SELECT name FROM exercises ORDER BY name"), [{ name: "Mine" }, { name: "Theirs" }]);
 });
