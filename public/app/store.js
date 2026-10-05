@@ -164,8 +164,6 @@ export async function toggleSet(id) {
   return completing;
 }
 
-const BACKUP_VERSION = 1;
-
 const BACKUP_COLUMNS = {
   exercises: ["id", "name", "muscle_group", "settings", "notes", "rest_seconds", "position", "created_at"],
   exercise_sets: ["id", "exercise_id", "position", "weight_kg", "reps", "done_at", "created_at"]
@@ -177,8 +175,7 @@ const BACKUP_VALID = {
 };
 
 export function planImport(payload) {
-  if (!payload || (payload.version !== undefined && payload.version !== BACKUP_VERSION)) return null;
-  const data = payload.data;
+  const data = payload && payload.data;
   if (!data || typeof data !== "object" || !Object.keys(BACKUP_COLUMNS).some((table) => Array.isArray(data[table]))) return null;
   const adding = { exercises: new Map(), exercise_sets: new Map() };
   for (const [table, columns] of Object.entries(BACKUP_COLUMNS)) {
@@ -205,5 +202,5 @@ export async function exportData() {
     const live = (await readAll(table)).filter((row) => !row.deleted_at);
     data[table] = live.map((row) => Object.fromEntries(columns.map((column) => [column, row[column] ?? null])));
   }
-  return { version: BACKUP_VERSION, exportedAt: new Date().toISOString(), data };
+  return { exportedAt: new Date().toISOString(), data };
 }
