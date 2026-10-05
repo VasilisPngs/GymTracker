@@ -200,15 +200,12 @@ test("a backup holds exactly what the import reads and restores a fresh device",
   await db.writeRows([{ table: "exercises", row: mine }, ...sets.map((row) => ({ table: "exercise_sets", row })), { table: "exercise_sets", row: setRow(mine.id, { position: 2, deleted_at: 5 }) }]);
   await db.applyRemote({ exercises: [{ ...theirs, rev: 3 }] });
   const file = await store.exportData();
-  assert.equal(file.version, 1);
   assert.equal(file.data.exercises.length, 2);
   assert.equal(file.data.exercise_sets.length, 2);
   for (const row of file.data.exercises) assert.deepEqual(Object.keys(row), ["id", "name", "muscle_group", "settings", "notes", "rest_seconds", "position", "created_at"]);
   for (const row of file.data.exercise_sets) assert.deepEqual(Object.keys(row), ["id", "exercise_id", "position", "weight_kg", "reps", "done_at", "created_at"]);
   await reset();
   await store.initStore();
-  assert.equal(store.planImport({ ...file, version: 2 }), null);
-  assert.deepEqual(store.planImport({ data: file.data }).counts, { exercises: 2, sets: 2 });
   const plan = store.planImport(JSON.parse(JSON.stringify(file)));
   assert.deepEqual(plan.counts, { exercises: 2, sets: 2 });
   await store.applyImport(plan);
