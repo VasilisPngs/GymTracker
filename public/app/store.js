@@ -1,4 +1,4 @@
-import { TABLES, readAll, writeRows, snapshot, prune } from "./db.js";
+import { TABLES, readAll, writeRows, prune } from "./db.js";
 import { scheduleSync, syncEvents } from "./sync.js";
 
 export const MUSCLE_GROUPS = ["Back", "LowerBack", "Chest", "Quads", "Hamstrings", "Glutes", "Calves", "Abductors", "Adductors", "Shoulders", "Traps", "Neck", "Biceps", "Triceps", "Forearms", "Abs", "Cardio"];
@@ -164,6 +164,8 @@ export async function toggleSet(id) {
   return completing;
 }
 
+const BACKUP_VERSION = 1;
+
 const BACKUP_COLUMNS = {
   exercises: ["id", "name", "muscle_group", "settings", "notes", "rest_seconds", "position", "created_at"],
   exercise_sets: ["id", "exercise_id", "position", "weight_kg", "reps", "done_at", "created_at"]
@@ -175,7 +177,8 @@ const BACKUP_VALID = {
 };
 
 export function planImport(payload) {
-  const data = payload && payload.data;
+  if (!payload || (payload.version !== undefined && payload.version !== BACKUP_VERSION)) return null;
+  const data = payload.data;
   if (!data || typeof data !== "object" || !Object.keys(BACKUP_COLUMNS).some((table) => Array.isArray(data[table]))) return null;
   const adding = { exercises: new Map(), exercise_sets: new Map() };
   for (const [table, columns] of Object.entries(BACKUP_COLUMNS)) {
@@ -197,5 +200,10 @@ export async function applyImport(plan) {
 }
 
 export async function exportData() {
-  return { exportedAt: new Date().toISOString(), data: await snapshot() };
+  const data = {};
+  for (const [table, columns] of Object.entries(BACKUP_COLUMNS)) {
+    const live = (await readAll(table)).filter((row) => !row.deleted_at);
+    data[table] = live.map((row) => Object.fromEntries(columns.map((column) => [column, row[column] ?? null])));
+  }
+  return { version: BACKUP_VERSION, exportedAt: new Date().toISOString(), data };
 }

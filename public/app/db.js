@@ -162,9 +162,3 @@ export async function prune(live = null) {
     return { removed, missing };
   });
 }
-
-export async function snapshot() {
-  const output = {};
-  for (const table of TABLES) output[table] = await readAll(table);
-  return output;
-}
