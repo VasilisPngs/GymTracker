@@ -845,7 +845,7 @@ body:has(.timer-bar:not([hidden])) .view {
 
 .timer-value {
   font-variant-numeric: tabular-nums;
-  font-weight: 650;
+  font-weight: var(--fw-semibold);
   font-size: var(--text-body);
   min-width: 52px;
 }
