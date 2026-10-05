@@ -790,7 +790,7 @@ select.row-select {
   background-color: transparent;
   color: var(--muted);
   padding: 0 calc(var(--space-2) + 20px) 0 var(--space-2);
-  background-position: right 0 center;
+  background-position: right 2px center;
 }
 
 select.row-select:focus {
@@ -948,6 +948,11 @@ html.locked {
 
 .sheet p {
   margin: 0;
+}
+
+.sheet-head {
+  display: grid;
+  gap: var(--space-1);
 }
 
 @keyframes slide-up {
@@ -1180,6 +1185,7 @@ textarea:focus-visible {
   align-items: center;
   justify-content: space-between;
   gap: var(--space-3);
+  min-height: var(--control-s);
 }
 
 .back {
