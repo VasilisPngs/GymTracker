@@ -38,6 +38,7 @@ const STRINGS = {
   settingsPlaceholder: ["e.g. seat 4, back 3", "π.χ. κάθισμα 4, πλάτη 3"],
   addSettings: ["Add machine settings", "Προσθήκη ρυθμίσεων"],
   notes: ["Notes", "Σημειώσεις"],
+  notesPlaceholder: ["e.g. slow negative, pause at the bottom", "π.χ. αργή κάθοδος, παύση κάτω"],
   addNotes: ["Add notes", "Προσθήκη σημειώσεων"],
   setsHeading: ["Sets", "Σετ"],
   setsNote: ["Ticks clear by themselves 12 hours after the last one.", "Τα τικ σβήνουν μόνα τους 12 ώρες μετά το τελευταίο."],

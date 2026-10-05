@@ -333,7 +333,7 @@ export function renderExercise(container, params) {
         class: row.notes ? "card note-card" : "card note-card empty-value",
         type: "button",
         text: row.notes || t("addNotes"),
-        onclick: () => editText(row, "notes", t("notes"), t("notes"))
+        onclick: () => editText(row, "notes", t("notes"), t("notesPlaceholder"))
       })
     ])
   );
