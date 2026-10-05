@@ -818,9 +818,10 @@ body:has(.timer-bar:not([hidden])) .view {
 
 .timer-bar {
   position: fixed;
-  left: 50%;
-  transform: translateX(-50%);
+  inset-inline: 0;
   bottom: calc(var(--tabbar) + 12px);
+  margin-inline: auto;
+  width: fit-content;
   z-index: 30;
   display: flex;
   align-items: center;
@@ -835,8 +836,8 @@ body:has(.timer-bar:not([hidden])) .view {
 }
 
 @keyframes rise {
-  from { opacity: 0; transform: translate(-50%, 10px); }
-  to { opacity: 1; transform: translate(-50%, 0); }
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: none; }
 }
 
 .timer-bar .btn.ghost {
@@ -962,11 +963,8 @@ html.locked {
 
 .toast-host {
   position: fixed;
-  inset: auto;
-  left: 50%;
-  transform: translateX(-50%);
-  bottom: calc(var(--tabbar) + 20px);
-  margin: 0;
+  inset: auto 0 calc(var(--tabbar) + 20px);
+  margin: 0 auto;
   border: 0;
   padding: 0;
   background: none;
@@ -1015,8 +1013,8 @@ body:has(.sheet-backdrop[open]:not(.closing)) .toast-host {
 .banner {
   position: fixed;
   top: calc(var(--topbar) + 10px);
-  left: 50%;
-  transform: translateX(-50%);
+  inset-inline: 0;
+  margin-inline: auto;
   z-index: 25;
   width: min(100% - 32px, 34rem);
   border-radius: var(--radius);
