@@ -352,8 +352,7 @@ export function confirmSheet(title, message, confirmLabel, destructive = false) 
     let answer = false;
     openSheet(
       (close) => [
-        el("h2", { text: title }),
-        el("p", { class: "tiny", text: message }),
+        el("div", { class: "sheet-head" }, [el("h2", { text: title }), el("p", { class: "tiny", text: message })]),
         el("div", { class: "row" }, [
           el("button", { class: "btn grow", type: "button", text: t("cancel"), onclick: close }),
           el("button", {
