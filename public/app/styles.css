@@ -1230,6 +1230,10 @@ h1 + .tiny {
   color: var(--accent);
 }
 
+.row-value + .icon {
+  margin-inline-start: calc(-1 * var(--space-2));
+}
+
 .row-value.ticked {
   color: var(--success);
   font-weight: var(--fw-semibold);
