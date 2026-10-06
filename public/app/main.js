@@ -9,6 +9,7 @@ import { t, applyLanguage, i18nEvents } from "./i18n.js";
 import { applyTheme, themeEvents } from "./theme.js";
 
 const view = document.getElementById("view");
+const barActions = document.getElementById("bar-actions");
 const pill = document.getElementById("sync-pill");
 const tabs = [...document.querySelectorAll(".tab")];
 
@@ -54,6 +55,7 @@ function render(popped = false) {
   if (changed) positions.set(lastRouteKey, scrollY);
   const update = () => {
     clear(view);
+    clear(barActions);
     (VIEWS[route.name] || renderExercises)(view, route.params);
     if (changed) {
       lastRouteKey = key;
@@ -150,6 +152,7 @@ async function boot() {
 
 boot().catch((error) => {
   clear(view);
+  clear(barActions);
   view.append(
     el("div", { class: "empty" }, [
       el("p", { text: String(error && error.message) === "database_blocked" ? t("storageBlocked") : t("storageFailed") }),

@@ -64,7 +64,6 @@ const STRINGS = {
   themeSystem: ["System", "Σύστημα"],
   themeLight: ["Light", "Φωτεινό"],
   themeDark: ["Dark", "Σκούρο"],
-  themeBlack: ["Black", "Μαύρο"],
   backup: ["Backup", "Αντίγραφο"],
   exportBackup: ["Export backup (JSON)", "Εξαγωγή αντιγράφου (JSON)"],
   importBackup: ["Import backup (JSON)", "Εισαγωγή αντιγράφου (JSON)"],
