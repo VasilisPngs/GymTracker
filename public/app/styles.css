@@ -14,9 +14,9 @@
   --accent: #266bff;
   --accent-text: light-dark(#1f5fe8, #6f9dff);
   --accent-soft: light-dark(color-mix(in srgb, var(--accent) 12%, transparent), color-mix(in srgb, var(--accent) 16%, transparent));
-  --success: #23c56e;
-  --warning: light-dark(#905d00, #ffb020);
-  --danger: light-dark(#d10022, #ff5470);
+  --success: light-dark(#34c759, #30d158);
+  --warning: light-dark(#ff8d28, #ff9230);
+  --danger: light-dark(#ff383c, #ff4245);
   --radius: 30px;
   --radius-inner: calc(var(--radius) - var(--pad));
   --radius-full: 999px;
@@ -718,7 +718,7 @@ button.set-index {
 .check.on {
   background: var(--success);
   border-color: transparent;
-  color: #04140a;
+  color: #ffffff;
 }
 
 button.set-index:active {
