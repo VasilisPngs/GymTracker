@@ -299,7 +299,6 @@ svg {
   z-index: 31;
   background: none;
   backdrop-filter: none;
-  box-shadow: 0 1px 0 var(--border);
 }
 
 .page-head + .list-bar {
