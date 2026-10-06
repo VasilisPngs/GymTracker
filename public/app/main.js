@@ -1,5 +1,5 @@
 import { el, clear } from "./dom.js";
-import { startShell, scrollViewTop, watchBars } from "./shell.js";
+import { startShell, scrollViewTop, watchBars, placeLens } from "./shell.js";
 import { initStore, storeEvents } from "./store.js";
 import { startSync, syncEvents, getSyncState, requestSync } from "./sync.js";
 import { currentRoute, startRouter } from "./router.js";
@@ -46,18 +46,29 @@ function render(popped = false) {
     const label = tab.querySelector("span");
     if (label) label.textContent = t(TAB_LABELS[tab.dataset.route]);
   }
-  if (key !== lastRouteKey) positions.set(lastRouteKey, scrollY);
-  clear(view);
-  (VIEWS[route.name] || renderExercises)(view, route.params);
-  if (key !== lastRouteKey) {
-    lastRouteKey = key;
-    view.classList.remove("enter");
-    void view.offsetWidth;
-    view.classList.add("enter");
-    if (popped && positions.has(key)) scrollTo({ top: positions.get(key), behavior: "instant" });
-    else scrollViewTop();
+  placeLens();
+  const changed = key !== lastRouteKey;
+  const wasCard = lastRouteKey.startsWith("exercise:");
+  const isCard = route.name === "exercise";
+  const direction = changed && wasCard !== isCard ? (isCard ? "push" : "pop") : null;
+  if (changed) positions.set(lastRouteKey, scrollY);
+  const update = () => {
+    clear(view);
+    (VIEWS[route.name] || renderExercises)(view, route.params);
+    if (changed) {
+      lastRouteKey = key;
+      if (popped && positions.has(key)) scrollTo({ top: positions.get(key), behavior: "instant" });
+      else scrollViewTop();
+    }
+    watchBars();
+  };
+  if (direction && document.startViewTransition && !document.documentElement.dataset.nav) {
+    document.documentElement.dataset.nav = direction;
+    const transition = document.startViewTransition(update);
+    transition.finished.finally(() => delete document.documentElement.dataset.nav);
+  } else {
+    update();
   }
-  watchBars();
 }
 
 function paintPill() {
