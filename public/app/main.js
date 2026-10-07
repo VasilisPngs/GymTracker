@@ -58,7 +58,7 @@ function render(popped = false) {
     clear(view);
     clear(barLead);
     clear(barActions);
-    (VIEWS[route.name] || renderExercises)(view, route.params);
+    VIEWS[route.name](view, route.params);
     if (changed) {
       lastRouteKey = key;
       if (popped && positions.has(key)) scrollTo({ top: positions.get(key), behavior: "instant" });
