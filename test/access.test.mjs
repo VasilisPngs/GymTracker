@@ -91,3 +91,26 @@ test("picks up rotated keys and refuses a kid that is not published", async () =
   published.delete("two");
   assert.equal((await call(await sign({ kid: "three", key: "two" }))).status, 403);
 });
+
+const never = () => new Promise(() => {});
+
+async function within(promise, ms = 1000) {
+  let timer;
+  try {
+    return await Promise.race([promise, new Promise((_, reject) => (timer = setTimeout(() => reject(new Error("stalled")), ms)))]);
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+test("a key fetch that stalls in one request does not hold up the next one", async () => {
+  keys.four = await pair();
+  published.add("four");
+  let reached;
+  const stalled = new Promise((resolve) => (reached = resolve));
+  let first = true;
+  network([[CERTS, () => (first ? ((first = false), reached(), never()) : jwks())]]);
+  call(await sign({ kid: "four" }));
+  await stalled;
+  assert.equal((await within(call(await sign({ kid: "four" })))).status, 200);
+});
