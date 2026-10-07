@@ -1352,6 +1352,10 @@ h1 + .tiny {
   transition: transform var(--speed) var(--ease), opacity var(--speed) var(--ease);
 }
 
+.menu.from-left {
+  transform-origin: top left;
+}
+
 .menu-backdrop.closing .menu {
   opacity: 0;
   transform: scale(0.2);
