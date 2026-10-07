@@ -364,8 +364,14 @@ export function popMenu(anchor, sections) {
     { class: "menu" },
     sections.map((items) => el("div", { class: "menu-section" }, items.map((item) => menuItem(item, close))))
   );
+  const width = document.documentElement.clientWidth;
   menu.style.top = `${box.top}px`;
-  menu.style.right = `${document.documentElement.clientWidth - box.right}px`;
+  if (box.left + box.width / 2 < width / 2) {
+    menu.style.left = `${box.left}px`;
+    menu.classList.add("from-left");
+  } else {
+    menu.style.right = `${width - box.right}px`;
+  }
   dialog.append(menu);
   dialog.addEventListener("cancel", (event) => {
     event.preventDefault();
@@ -381,7 +387,7 @@ export function popMenu(anchor, sections) {
 }
 
 export function cancelButton(close, label = t("cancel")) {
-  return el("button", { class: "btn block ghost", type: "button", text: label, onclick: close });
+  return el("button", { class: "btn block", type: "button", text: label, onclick: close });
 }
 
 export function promptSheet(title, value, confirmLabel, options = {}) {

@@ -46,7 +46,6 @@ const STRINGS = {
   colWeight: ["Weight (kg)", "Κιλά"],
   colReps: ["Reps", "Επαναλήψεις"],
   addSet: ["Add set", "Προσθήκη σετ"],
-  setOptions: ["Set {n}", "Σετ {n}"],
   deleteSet: ["Delete set", "Διαγραφή σετ"],
   rest: ["Rest", "Διάλειμμα"],
   restOff: ["Off", "Χωρίς"],
