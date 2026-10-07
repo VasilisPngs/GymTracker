@@ -1,4 +1,4 @@
-import { el, icon, stepper, openSheet, popMenu, confirmSheet, promptSheet, cancelButton, edgeFade, swipeAction, formatDuration } from "../dom.js";
+import { el, icon, stepper, openSheet, popMenu, confirmSheet, promptSheet, edgeFade, swipeAction, formatDuration } from "../dom.js";
 import { t, tn, locale, muscleGroupName, relativeDay } from "../i18n.js";
 import {
   MUSCLE_GROUPS,
@@ -182,7 +182,7 @@ function editRest(row) {
     el("h2", { text: t("rest") }),
     stepper(row.rest_seconds, 15, 0, (value) => updateExercise(row.id, { rest_seconds: value || null }), { duration: true }),
     el("p", { class: "tiny", text: t("restHint") }),
-    cancelButton(close, t("done"))
+    el("button", { class: "btn block", type: "button", text: t("done"), onclick: close })
   ]);
 }
 

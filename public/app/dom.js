@@ -25,11 +25,8 @@ function append(node, children) {
 
 function svg(tag, props = {}, children = []) {
   const node = document.createElementNS("http://www.w3.org/2000/svg", tag);
-  for (const [key, value] of Object.entries(props)) {
-    if (value === null || value === undefined) continue;
-    node.setAttribute(key, value);
-  }
-  for (const child of [].concat(children)) if (child) node.append(child);
+  for (const [key, value] of Object.entries(props)) node.setAttribute(key, value);
+  for (const child of [].concat(children)) node.append(child);
   return node;
 }
 
@@ -384,10 +381,6 @@ export function popMenu(anchor, sections) {
   host.append(dialog);
   anchor.classList.add("menu-anchor");
   dialog.showModal();
-}
-
-export function cancelButton(close, label = t("cancel")) {
-  return el("button", { class: "btn block", type: "button", text: label, onclick: close });
 }
 
 export function promptSheet(title, value, confirmLabel, options = {}) {
