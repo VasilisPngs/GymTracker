@@ -20,6 +20,7 @@ import {
 import { startRest } from "../timer.js";
 import { navigate, goBack } from "../router.js";
 
+const barLead = document.getElementById("bar-lead");
 const barActions = document.getElementById("bar-actions");
 
 const GROUP_KEY = "gymnotes.group";
@@ -148,7 +149,7 @@ export function renderExercises(container) {
   const stored = storedGroup();
   const active = groups.includes(stored) ? stored : null;
   container.append(
-    el("div", { class: "page-head" }, el("h1", { text: t("exercisesTitle") }))
+    el("h1", { text: t("exercisesTitle") })
   );
   barActions.append(el("button", { class: "bar-btn", type: "button", onclick: () => openCreator(active) }, icon("plus")));
   if (groups.length > 1) container.append(el("div", { class: "list-bar" }, groupChips(groups, active)));
@@ -271,11 +272,11 @@ export function renderExercise(container, params) {
   }
   const sets = setsOf(row.id);
   const last = lastDone(row.id);
+  barLead.append(el("button", { class: "bar-btn", type: "button", onclick: () => goBack("/") }, icon("back")));
   barActions.append(el("button", { class: "bar-btn", type: "button", onclick: () => openMenu(row) }, icon("more")));
 
   container.append(
-    el("div", { class: "page-head" }, el("button", { class: "bar-btn", type: "button", onclick: () => goBack("/") }, icon("back"))),
-    el("div", {}, [
+    el("div", { class: "large-title" }, [
       el("h1", { text: row.name }),
       el("div", { class: "tiny", text: [muscleGroupName(row.muscle_group), last ? t("lastDone", { when: relativeDay(last) }) : t("neverDone")].join(" · ") })
     ])

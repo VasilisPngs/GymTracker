@@ -9,6 +9,7 @@ import { t, applyLanguage, i18nEvents } from "./i18n.js";
 import { applyTheme, themeEvents } from "./theme.js";
 
 const view = document.getElementById("view");
+const barLead = document.getElementById("bar-lead");
 const barActions = document.getElementById("bar-actions");
 const pill = document.getElementById("sync-pill");
 const tabs = [...document.querySelectorAll(".tab")];
@@ -55,6 +56,7 @@ function render(popped = false) {
   if (changed) positions.set(lastRouteKey, scrollY);
   const update = () => {
     clear(view);
+    clear(barLead);
     clear(barActions);
     (VIEWS[route.name] || renderExercises)(view, route.params);
     if (changed) {
@@ -152,6 +154,7 @@ async function boot() {
 
 boot().catch((error) => {
   clear(view);
+  clear(barLead);
   clear(barActions);
   view.append(
     el("div", { class: "empty" }, [
