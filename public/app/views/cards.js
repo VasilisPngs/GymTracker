@@ -1,4 +1,4 @@
-import { el, icon, stepper, openSheet, confirmSheet, promptSheet, cancelButton, moveRow, edgeFade, swipeAction, formatDuration } from "../dom.js";
+import { el, icon, stepper, openSheet, popMenu, confirmSheet, promptSheet, cancelButton, edgeFade, swipeAction, formatDuration } from "../dom.js";
 import { t, tn, locale, muscleGroupName, relativeDay } from "../i18n.js";
 import {
   MUSCLE_GROUPS,
@@ -202,42 +202,46 @@ function openSetMenu(set, index) {
   ]);
 }
 
-function openMenu(row) {
+function openMenu(row, anchor) {
   const siblings = exercisesIn(row.muscle_group);
-  openSheet((close) => [
-    el("h2", { text: row.name }),
-    el("button", {
-      class: "btn block",
-      type: "button",
-      text: t("rename"),
-      onclick: async () => {
-        close();
-        const name = await promptSheet(t("rename"), row.name, t("save"), { placeholder: t("exerciseNamePlaceholder") });
-        if (name) updateExercise(row.id, { name });
+  const index = siblings.findIndex((item) => item.id === row.id);
+  popMenu(anchor, [
+    [
+      {
+        icon: "pencil",
+        label: t("rename"),
+        onSelect: async () => {
+          const name = await promptSheet(t("rename"), row.name, t("save"), { placeholder: t("exerciseNamePlaceholder") });
+          if (name) updateExercise(row.id, { name });
+        }
+      },
+      {
+        icon: "tag",
+        label: t("muscleGroup"),
+        detail: row.muscle_group ? muscleGroupName(row.muscle_group) : t("chooseGroup"),
+        options: [
+          ...(row.muscle_group ? [] : [{ value: "", text: t("chooseGroup"), disabled: true, selected: true }]),
+          ...MUSCLE_GROUPS.map((group) => ({ value: group, text: muscleGroupName(group), selected: group === row.muscle_group }))
+        ],
+        onSelect: (value) => updateExercise(row.id, { muscle_group: value })
       }
-    }),
-    muscleSelect(row.muscle_group, (value) => updateExercise(row.id, { muscle_group: value })),
-    moveRow(
-      siblings.findIndex((item) => item.id === row.id),
-      siblings.length,
-      [t("moveUp"), t("moveDown")],
-      (direction) => {
-        moveExercise(row.id, direction);
-        close();
+    ],
+    [
+      { icon: "arrowUp", label: t("moveUp"), disabled: index <= 0, onSelect: () => moveExercise(row.id, -1) },
+      { icon: "arrowDown", label: t("moveDown"), disabled: index < 0 || index >= siblings.length - 1, onSelect: () => moveExercise(row.id, 1) }
+    ],
+    [
+      {
+        icon: "trash",
+        label: t("deleteExercise"),
+        danger: true,
+        onSelect: async () => {
+          if (!(await confirmSheet(t("deleteExercise"), t("deleteExerciseBody"), t("delete"), true))) return;
+          await deleteExercise(row.id);
+          goBack("/");
+        }
       }
-    ),
-    el("button", {
-      class: "btn block danger",
-      type: "button",
-      text: t("deleteExercise"),
-      onclick: async () => {
-        close();
-        if (!(await confirmSheet(t("deleteExercise"), t("deleteExerciseBody"), t("delete"), true))) return;
-        await deleteExercise(row.id);
-        goBack("/");
-      }
-    }),
-    cancelButton(close, t("done"))
+    ]
   ]);
 }
 
@@ -273,7 +277,7 @@ export function renderExercise(container, params) {
   const sets = setsOf(row.id);
   const last = lastDone(row.id);
   barLead.append(el("button", { class: "bar-btn", type: "button", onclick: () => goBack("/") }, icon("back")));
-  barActions.append(el("button", { class: "bar-btn", type: "button", onclick: () => openMenu(row) }, icon("more")));
+  barActions.append(el("button", { class: "bar-btn", type: "button", onclick: (event) => openMenu(row, event.currentTarget) }, icon("more")));
 
   container.append(
     el("div", { class: "large-title" }, [
