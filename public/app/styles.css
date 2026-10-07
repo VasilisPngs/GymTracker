@@ -1307,11 +1307,10 @@ h1 + .tiny {
 .menu {
   position: absolute;
   width: min(250px, calc(100% - 32px));
-  border: 1px solid var(--glass-rim);
   border-radius: 32px;
   background: var(--glass-material);
   backdrop-filter: var(--blur);
-  box-shadow: inset 0 1px 0 var(--glass-edge), var(--shadow);
+  box-shadow: 0 0 0 1px var(--glass-rim), inset 0 1px 0 var(--glass-edge), var(--shadow);
   overflow: hidden;
   transform-origin: top right;
   animation: menu-in var(--speed-spring) var(--ease-spring);
@@ -1344,14 +1343,21 @@ h1 + .tiny {
   background: color-mix(in srgb, var(--text) 8%, transparent);
 }
 
+@media (min-resolution: 3dppx) {
+  .menu-section + .menu-section::before {
+    height: calc(2px / 3);
+    background: color-mix(in srgb, var(--text) 11%, transparent);
+  }
+}
+
 .menu-item {
   position: relative;
   display: grid;
-  grid-template-columns: 22px minmax(0, 1fr) auto;
+  grid-template-columns: 22px minmax(0, 1fr);
   align-items: center;
   column-gap: 14.5px;
   width: 100%;
-  padding: 10.25px 30px 10.25px 28px;
+  padding: 10.25px 27px 10.25px 29px;
   border: 0;
   background: none;
   font: inherit;
@@ -1363,7 +1369,8 @@ h1 + .tiny {
 }
 
 .menu-item.more {
-  padding-inline-end: 19px;
+  grid-template-columns: 22px minmax(0, 1fr) auto;
+  padding-inline-end: 20px;
 }
 
 .menu-item .icon {
