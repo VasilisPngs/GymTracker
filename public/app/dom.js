@@ -39,7 +39,12 @@ const ICON_PATHS = {
   minus: "M5 12h14",
   timer: "M19.5 13.5a7.5 7.5 0 1 1-15 0 7.5 7.5 0 0 1 15 0zM12 10v3.5l2.3 1.7M9.8 3h4.4",
   chevron: "M9.5 6l6 6-6 6",
-  back: "M14.5 6l-6 6 6 6"
+  back: "M14.5 6l-6 6 6 6",
+  pencil: "M4 20l1-4.5L15.5 5a2.12 2.12 0 0 1 3 3L8 18.5zM13.5 7l3 3",
+  tag: "M3.5 4.5v6.3c0 .3.1.5.3.7l8.7 8.7c.4.4 1 .4 1.4 0l6.3-6.3c.4-.4.4-1 0-1.4L11.5 3.8c-.2-.2-.4-.3-.7-.3H4.5c-.6 0-1 .4-1 1zM8 8h.01",
+  arrowUp: "M12 19V5M6 11l6-6 6 6",
+  arrowDown: "M12 5v14M6 13l6 6 6-6",
+  trash: "M4.5 6.5h15M9.5 6.5v-2c0-.6.4-1 1-1h3c.6 0 1 .4 1 1v2M6.5 6.5l.9 12.6c.1.8.7 1.4 1.5 1.4h6.2c.8 0 1.4-.6 1.5-1.4l.9-12.6M10 10.5v6M14 10.5v6"
 };
 
 export function icon(name) {
@@ -162,14 +167,6 @@ export function edgeFade(strip) {
   strip.addEventListener("scroll", edges, { passive: true });
   new ResizeObserver(edges).observe(strip);
   return strip;
-}
-
-export function moveRow(index, count, labels, onMove) {
-  const buttons = [
-    index > 0 ? el("button", { class: "btn grow", type: "button", text: labels[0], onclick: () => onMove(-1) }) : null,
-    index >= 0 && index < count - 1 ? el("button", { class: "btn grow", type: "button", text: labels[1], onclick: () => onMove(1) }) : null
-  ].filter(Boolean);
-  return buttons.length > 0 ? el("div", { class: "row" }, buttons) : null;
 }
 
 export function clear(node) {
@@ -312,6 +309,75 @@ export function openSheet(build, onClose, focusAlways = false) {
   lockPage(app);
   dialog.showModal();
   return close;
+}
+
+function menuItem(item, close) {
+  const content = [
+    icon(item.icon),
+    el("span", { class: "menu-label" }, [el("span", { text: item.label }), item.detail ? el("span", { class: "menu-detail", text: item.detail }) : null])
+  ];
+  if (item.options) {
+    const chevron = icon("chevron");
+    chevron.classList.add("menu-chevron");
+    return el("label", { class: "menu-item more" }, [
+      ...content,
+      chevron,
+      el(
+        "select",
+        { class: "menu-select", onchange: (event) => close(() => item.onSelect(event.target.value)) },
+        item.options.map((option) => el("option", option))
+      )
+    ]);
+  }
+  return el(
+    "button",
+    { class: item.danger ? "menu-item danger" : "menu-item", type: "button", disabled: item.disabled, onclick: () => close(item.onSelect) },
+    content
+  );
+}
+
+export function popMenu(anchor, sections) {
+  const host = document.getElementById("sheet-host");
+  const box = anchor.getBoundingClientRect();
+  const dialog = el("dialog", { class: "menu-backdrop" });
+  let closed = false;
+  const close = (after) => {
+    if (closed) return;
+    closed = true;
+    dialog.classList.add("closing");
+    anchor.classList.remove("menu-anchor");
+    let done = false;
+    const finish = () => {
+      if (done) return;
+      done = true;
+      dialog.close();
+      dialog.remove();
+      if (after) after();
+    };
+    menu.addEventListener("transitionend", (event) => {
+      if (event.target === menu) finish();
+    });
+    setTimeout(finish, 400);
+  };
+  const menu = el(
+    "div",
+    { class: "menu" },
+    sections.map((items) => el("div", { class: "menu-section" }, items.map((item) => menuItem(item, close))))
+  );
+  menu.style.top = `${box.top}px`;
+  menu.style.right = `${document.documentElement.clientWidth - box.right}px`;
+  dialog.append(menu);
+  dialog.addEventListener("cancel", (event) => {
+    event.preventDefault();
+    close();
+  });
+  dialog.addEventListener("pointerdown", (event) => {
+    if (event.target === dialog) close();
+  });
+  dialog.autofocus = true;
+  host.append(dialog);
+  anchor.classList.add("menu-anchor");
+  dialog.showModal();
 }
 
 export function cancelButton(close, label = t("cancel")) {
