@@ -1,4 +1,4 @@
-const VERSION = "v51";
+const VERSION = "v52";
 const CACHE = `gymnotes-${VERSION}`;
 
 const SHELL = [
