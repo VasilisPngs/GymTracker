@@ -742,6 +742,10 @@ button.set-index:active {
   margin: 0;
 }
 
+.settings > h2 {
+  color: var(--muted);
+}
+
 .card.flush {
   padding: 0;
   gap: 0;
@@ -802,6 +806,12 @@ button.set-index:active {
   right: var(--pad);
   height: 1px;
   background: var(--border);
+}
+
+@media (min-resolution: 3dppx) {
+  .list > * + *::before {
+    height: calc(2px / 3);
+  }
 }
 
 .row-value {
