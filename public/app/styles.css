@@ -6,7 +6,7 @@
   --surface-2: light-dark(#f2f2f7, #2c2c2e);
   --surface-3: light-dark(#d1d1d6, #3a3a3c);
   --fill: light-dark(rgba(118, 118, 128, 0.12), rgba(118, 118, 128, 0.24));
-  --border: light-dark(rgba(60, 60, 67, 0.29), rgba(84, 84, 88, 0.65));
+  --border: light-dark(rgba(60, 60, 67, 0.17), rgba(84, 84, 88, 0.65));
   --text: light-dark(#000000, #ffffff);
   --muted: light-dark(rgba(60, 60, 67, 0.6), rgba(235, 235, 245, 0.6));
   --text-3: light-dark(rgba(60, 60, 67, 0.3), rgba(235, 235, 245, 0.3));
@@ -1308,9 +1308,9 @@ h1 + .tiny {
   position: absolute;
   width: min(250px, calc(100% - 32px));
   border-radius: 32px;
-  background: var(--glass-material);
+  background: light-dark(color-mix(in srgb, #ffffff 60%, transparent), var(--glass-material));
   backdrop-filter: var(--blur);
-  box-shadow: 0 0 0 1px var(--glass-rim), inset 0 1px 0 var(--glass-edge), var(--shadow);
+  box-shadow: 0 0 0 1px var(--glass-rim), inset 0 1px 0 var(--glass-edge), 0 16px 64px light-dark(rgba(0, 0, 0, 0.13), rgba(0, 0, 0, 0.45));
   overflow: hidden;
   transform-origin: top right;
   animation: menu-in var(--speed-spring) var(--ease-spring);
@@ -1396,11 +1396,11 @@ h1 + .tiny {
   margin-top: 1px;
   font-size: var(--text-footnote);
   line-height: 1.385;
-  color: color-mix(in srgb, var(--text) 37%, transparent);
+  color: light-dark(rgba(0, 0, 0, 0.41), rgba(255, 255, 255, 0.35));
 }
 
 .menu-item:disabled {
-  color: color-mix(in srgb, var(--text) 24%, transparent);
+  color: light-dark(rgba(0, 0, 0, 0.31), rgba(255, 255, 255, 0.23));
   cursor: default;
 }
 
