@@ -65,7 +65,7 @@ export function renderSettings(container) {
   container.append(el("h1", { text: t("settingsTitle") }));
 
   container.append(
-    el("section", { class: "group" }, [
+    el("section", { class: "group settings" }, [
       el("h2", { text: t("preferences") }),
       el("div", { class: "card flush" }, [
         el("div", { class: "list" }, [
@@ -113,7 +113,7 @@ export function renderSettings(container) {
   );
 
   container.append(
-    el("section", { class: "group" }, [
+    el("section", { class: "group settings" }, [
       el("h2", { text: t("backup") }),
       el("div", { class: "card flush" }, [
         el("div", { class: "list" }, [
