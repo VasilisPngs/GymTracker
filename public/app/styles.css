@@ -1294,19 +1294,19 @@ h1 + .tiny {
   }
 }
 
-.topbar {
+:root[data-nav] .topbar {
   view-transition-name: topbar;
 }
 
-.tabbar {
+:root[data-nav] .tabbar {
   view-transition-name: tabbar;
 }
 
-.timer-bar {
+:root[data-nav] .timer-bar {
   view-transition-name: timer;
 }
 
-.banner {
+:root[data-nav] .banner {
   view-transition-name: banner;
 }
 
