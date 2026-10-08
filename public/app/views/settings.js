@@ -51,6 +51,7 @@ function pickBackup() {
     type: "file",
     accept: "application/json,.json",
     hidden: true,
+    oncancel: () => input.remove(),
     onchange: () => {
       const file = input.files[0];
       input.remove();
@@ -65,7 +66,7 @@ export function renderSettings(container) {
   container.append(el("h1", { text: t("settingsTitle") }));
 
   container.append(
-    el("section", { class: "group settings" }, [
+    el("section", { class: "group" }, [
       el("h2", { text: t("preferences") }),
       el("div", { class: "card flush" }, [
         el("div", { class: "list" }, [
@@ -113,7 +114,7 @@ export function renderSettings(container) {
   );
 
   container.append(
-    el("section", { class: "group settings" }, [
+    el("section", { class: "group" }, [
       el("h2", { text: t("backup") }),
       el("div", { class: "card flush" }, [
         el("div", { class: "list" }, [

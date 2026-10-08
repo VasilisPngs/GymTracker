@@ -35,6 +35,8 @@ function warmAudio() {
 
 let value = null;
 
+export const resting = () => deadline !== null;
+
 function build(bar) {
   clear(bar);
   value = el("span", { class: "timer-value num" });
