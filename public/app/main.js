@@ -7,6 +7,7 @@ import { renderExercises, renderExercise } from "./views/cards.js";
 import { renderSettings } from "./views/settings.js";
 import { t, applyLanguage, i18nEvents } from "./i18n.js";
 import { applyTheme, themeEvents } from "./theme.js";
+import { resting } from "./timer.js";
 
 const view = document.getElementById("view");
 const barLead = document.getElementById("bar-lead");
@@ -109,10 +110,19 @@ const UPDATE_CHECK_MS = 60000;
 
 function watchServiceWorker() {
   if (!("serviceWorker" in navigator)) return;
+  const replacing = Boolean(navigator.serviceWorker.controller);
+  let updated = false;
+  navigator.serviceWorker.addEventListener("controllerchange", () => {
+    if (replacing) updated = true;
+  });
   navigator.serviceWorker.register("/sw.js").then((registration) => {
     let checkedAt = Date.now();
     addEventListener("visibilitychange", () => {
-      if (document.visibilityState !== "visible" || Date.now() - checkedAt < UPDATE_CHECK_MS) return;
+      if (document.visibilityState === "hidden") {
+        if (updated && !resting() && !isEditing() && !document.querySelector("dialog[open]")) location.reload();
+        return;
+      }
+      if (Date.now() - checkedAt < UPDATE_CHECK_MS) return;
       checkedAt = Date.now();
       registration.update().catch(() => {});
     });
