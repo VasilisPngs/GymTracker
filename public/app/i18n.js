@@ -72,6 +72,15 @@ const STRINGS = {
   backupImportBody: ["Adds {items}. Nothing you already have is changed or deleted.", "Θα προστεθούν {items}. Τίποτα από όσα έχεις δεν αλλάζει ή σβήνεται."],
   backupImported: ["Backup imported", "Το αντίγραφο εισήχθη"],
   backupExported: ["Backup exported", "Το αντίγραφο κατέβηκε"],
+  notifications: ["Notifications", "Ειδοποιήσεις"],
+  restAlerts: ["End of rest", "Τέλος διαλείμματος"],
+  restAlertsNote: [
+    "Notifies you when rest ends while GymNotes is in the background or the phone is locked.",
+    "Σε ειδοποιεί όταν τελειώνει το διάλειμμα, ακόμα κι αν το GymNotes είναι στο παρασκήνιο ή το κινητό κλειδωμένο."
+  ],
+  notificationsBlocked: ["Notifications for GymNotes are off in iPhone Settings.", "Οι ειδοποιήσεις του GymNotes είναι κλειστές στις Ρυθμίσεις του iPhone."],
+  notificationsFailed: ["Notifications could not be turned on.", "Δεν ενεργοποιήθηκαν οι ειδοποιήσεις."],
+  restOver: ["Rest is over", "Τέλος διαλείμματος"],
 
   timerSkip: ["Skip", "Παράλειψη"]
 };

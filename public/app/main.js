@@ -8,6 +8,7 @@ import { renderSettings } from "./views/settings.js";
 import { t, applyLanguage, i18nEvents } from "./i18n.js";
 import { applyTheme, themeEvents } from "./theme.js";
 import { resting } from "./timer.js";
+import { loadPush } from "./push.js";
 
 const view = document.getElementById("view");
 const barLead = document.getElementById("bar-lead");
@@ -151,6 +152,7 @@ async function boot() {
   applyLanguage();
   applyTheme();
   await initStore();
+  await loadPush();
   storeEvents.addEventListener("changed", () => render());
   i18nEvents.addEventListener("changed", () => {
     render();

@@ -1,4 +1,4 @@
-const VERSION = "v62";
+const VERSION = "v63";
 const CACHE = `gymnotes-${VERSION}`;
 
 const SHELL = [
@@ -16,6 +16,7 @@ const SHELL = [
   "/app/report.js",
   "/app/shell.js",
   "/app/timer.js",
+  "/app/push.js",
   "/app/views/cards.js",
   "/app/views/settings.js",
   "/icons/icon.svg"

@@ -1,7 +1,8 @@
-import { el, toast, confirmSheet } from "../dom.js";
+import { el, toast, confirmSheet, switchInput } from "../dom.js";
 import { exportData, planImport, applyImport } from "../store.js";
 import { t, language, languages, setLanguage, tn } from "../i18n.js";
 import { themeMode, themeModes, setTheme } from "../theme.js";
+import { pushSupported, pushEnabled, enablePush, disablePush } from "../push.js";
 
 function row(label, control) {
   return el("label", { class: "list-item" }, [el("span", { class: "grow", text: label }), control]);
@@ -112,6 +113,25 @@ export function renderSettings(container) {
       ])
     ])
   );
+
+  if (pushSupported) {
+    const alerts = switchInput(pushEnabled(), async (next) => {
+      try {
+        if (next) await enablePush();
+        else await disablePush();
+      } catch {
+        toast(Notification.permission === "denied" ? t("notificationsBlocked") : t("notificationsFailed"));
+      }
+      alerts.checked = pushEnabled();
+    });
+    container.append(
+      el("section", { class: "group" }, [
+        el("h2", { text: t("notifications") }),
+        el("div", { class: "card flush" }, [el("div", { class: "list" }, [row(t("restAlerts"), alerts)])]),
+        el("p", { class: "tiny group-note", text: t("restAlertsNote") })
+      ])
+    );
+  }
 
   container.append(
     el("section", { class: "group" }, [

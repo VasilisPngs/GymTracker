@@ -1,4 +1,7 @@
 import { checkAccess } from "./access.js";
+import { base64UrlDecode } from "./push.js";
+
+export { RestAlarm } from "./push.js";
 
 const MAX_BOUND_PARAMS = 90;
 const PULL_LIMIT = 400;
@@ -220,7 +223,73 @@ async function handleReport(request, env) {
   return json({ ok: true });
 }
 
+const PUSH_HOST = /(^|\.)push\.apple\.com$/;
+const PUSH_WINDOW_MS = 3600000;
+const PUSH_GRACE_MS = 5000;
+
+function pushEndpoint(value) {
+  if (typeof value !== "string" || value.length > 1000) return null;
+  try {
+    const url = new URL(value);
+    return url.protocol === "https:" && PUSH_HOST.test(url.hostname) ? url.href : null;
+  } catch {
+    return null;
+  }
+}
+
+function keyLength(value) {
+  try {
+    return typeof value === "string" ? base64UrlDecode(value).length : 0;
+  } catch {
+    return 0;
+  }
+}
+
+const restAlarm = (env, endpoint) => env.REST.get(env.REST.idFromName(endpoint));
+
+async function schedulePush(request, env) {
+  const payload = (await request.json().catch(() => null)) || {};
+  const subscription = payload.subscription || {};
+  const keys = subscription.keys || {};
+  const endpoint = pushEndpoint(subscription.endpoint);
+  const at = Number(payload.at);
+  const now = Date.now();
+  const title = typeof payload.title === "string" ? payload.title.trim().slice(0, 120) : "";
+  const body = typeof payload.body === "string" ? payload.body.trim().slice(0, 240) : "";
+  if (!endpoint || keyLength(keys.p256dh) !== 65 || keyLength(keys.auth) !== 16 || !title || !(at >= now - PUSH_GRACE_MS && at <= now + PUSH_WINDOW_MS)) {
+    return json({ error: "invalid_push" }, 400);
+  }
+  const origin = new URL(request.url).origin;
+  let target = null;
+  try {
+    target = new URL(String(payload.navigate).slice(0, 200), origin);
+  } catch {}
+  await restAlarm(env, endpoint).fetch("https://rest/schedule", {
+    method: "POST",
+    body: JSON.stringify({
+      subscription: { endpoint, keys: { p256dh: keys.p256dh, auth: keys.auth } },
+      at,
+      title,
+      body,
+      lang: payload.lang === "el" ? "el" : "en",
+      navigate: target && target.origin === origin ? target.href : `${origin}/`,
+      subject: origin
+    })
+  });
+  return json({ ok: true });
+}
+
+async function cancelPush(request, env) {
+  const payload = (await request.json().catch(() => null)) || {};
+  const endpoint = pushEndpoint(payload.endpoint);
+  if (!endpoint) return json({ error: "invalid_push" }, 400);
+  await restAlarm(env, endpoint).fetch("https://rest/cancel", { method: "POST" });
+  return json({ ok: true });
+}
+
 const ROUTES = {
+  "/api/push/cancel": cancelPush,
+  "/api/push/schedule": schedulePush,
   "/api/report": handleReport,
   "/api/sync": sync
 };
