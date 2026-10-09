@@ -22,6 +22,10 @@
       "migrations_dir": "migrations"
     }
   ],
+  "durable_objects": {
+    "bindings": [{ "name": "REST", "class_name": "RestAlarm" }]
+  },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["RestAlarm"] }],
   "triggers": {
     "crons": ["43 2 * * *"]
   },

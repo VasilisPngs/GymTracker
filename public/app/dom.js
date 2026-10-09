@@ -52,6 +52,18 @@ export function icon(name) {
   return svg("svg", { class: "icon", viewBox: "0 0 24 24" }, svg("path", { d: ICON_PATHS[name] }));
 }
 
+const NATIVE_SWITCH = "switch" in HTMLInputElement.prototype;
+
+export function switchInput(checked, onChange) {
+  return el("input", {
+    type: "checkbox",
+    switch: true,
+    class: NATIVE_SWITCH ? "switch-input native" : "switch-input",
+    checked,
+    onchange: (event) => onChange(event.target.checked)
+  });
+}
+
 const SWIPE_REVEAL = 96;
 let openSwipe = null;
 

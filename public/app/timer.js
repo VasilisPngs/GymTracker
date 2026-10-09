@@ -1,5 +1,6 @@
 import { el, clear, formatDuration } from "./dom.js";
 import { t } from "./i18n.js";
+import { scheduleRest, cancelRest } from "./push.js";
 
 let deadline = null;
 let ticker = null;
@@ -7,6 +8,9 @@ let audioContext = null;
 let wakeLock = null;
 let wakeRequest = null;
 let wakeWanted = false;
+let restLabel = "";
+let restPath = "/";
+let pushed = false;
 
 function beep() {
   try {
@@ -59,7 +63,7 @@ function paint() {
   }
   const remaining = (deadline - Date.now()) / 1000;
   if (remaining <= 0) {
-    beep();
+    if (remaining > -1) beep();
     stopRest();
     return;
   }
@@ -74,8 +78,10 @@ function adjust(delta) {
   paint();
 }
 
-export function startRest(seconds) {
+export function startRest(seconds, label = "") {
   if (!seconds || seconds <= 0) return;
+  restLabel = label;
+  restPath = location.pathname;
   warmAudio();
   keepAwake(true);
   deadline = Date.now() + seconds * 1000;
@@ -120,8 +126,12 @@ async function keepAwake(enabled) {
 }
 
 document.addEventListener("visibilitychange", () => {
-  if (document.visibilityState === "visible") {
-    if (wakeWanted) keepAwake(true);
-    paint();
+  if (document.visibilityState === "hidden") {
+    if (deadline !== null) pushed = scheduleRest(deadline, restLabel, restPath);
+    return;
   }
+  if (pushed) cancelRest();
+  pushed = false;
+  if (wakeWanted) keepAwake(true);
+  paint();
 });

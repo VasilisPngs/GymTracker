@@ -247,7 +247,7 @@ function setRow(row, set, index) {
         class: done ? "check on" : "check",
         type: "button",
         onclick: async () => {
-          if (await toggleSet(set.id)) startRest(row.rest_seconds);
+          if (await toggleSet(set.id)) startRest(row.rest_seconds, row.name);
         }
       },
       icon("check")
