@@ -74,10 +74,7 @@ const STRINGS = {
   backupExported: ["Backup exported", "Το αντίγραφο κατέβηκε"],
   notifications: ["Notifications", "Ειδοποιήσεις"],
   restAlerts: ["End of rest", "Τέλος διαλείμματος"],
-  restAlertsNote: [
-    "Notifies you when rest ends while GymNotes is in the background or the phone is locked.",
-    "Σε ειδοποιεί όταν τελειώνει το διάλειμμα, ακόμα κι αν το GymNotes είναι στο παρασκήνιο ή το κινητό κλειδωμένο."
-  ],
+  restAlertsNote: ["Notifies you when rest ends, even in the background or with the phone locked.", "Σε ειδοποιεί όταν τελειώνει το διάλειμμα, ακόμα και στο παρασκήνιο ή με κλειδωμένο το κινητό."],
   notificationsBlocked: ["Notifications for GymNotes are off in iPhone Settings.", "Οι ειδοποιήσεις του GymNotes είναι κλειστές στις Ρυθμίσεις του iPhone."],
   notificationsFailed: ["Notifications could not be turned on.", "Δεν ενεργοποιήθηκαν οι ειδοποιήσεις."],
   restOver: ["Rest is over", "Τέλος διαλείμματος"],
