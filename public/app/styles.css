@@ -914,6 +914,13 @@ body:has(.timer-bar:not([hidden])) .view {
   min-width: 52px;
 }
 
+@media (pointer: coarse) and (width < 56.25rem) {
+  body:has(:is(input[type="text"], input[type="search"], textarea):focus) :is(.tabbar, .timer-bar) {
+    visibility: hidden;
+    transition: visibility 0s var(--speed);
+  }
+}
+
 .timer-value {
   font-variant-numeric: tabular-nums;
   font-weight: var(--fw-semibold);
