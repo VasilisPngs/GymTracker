@@ -44,14 +44,14 @@ function render() {
     return;
   }
   deferredRender = false;
+  const { restore, animate } = navigation();
   for (const tab of tabs) {
     tab.classList.toggle("current", tab.getAttribute("href") === route.tab);
     const label = tab.querySelector("span");
     if (label) label.textContent = t(TAB_LABELS[tab.dataset.route]);
   }
-  placeLens();
+  placeLens(animate);
   const changed = key !== lastRouteKey;
-  const { restore, animate } = navigation();
   const wasCard = lastRouteKey.startsWith("exercise:");
   const isCard = route.name === "exercise";
   const direction = animate && changed && route.tab === lastTab && wasCard !== isCard ? (isCard ? "push" : "pop") : null;
