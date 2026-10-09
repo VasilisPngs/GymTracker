@@ -2,7 +2,7 @@ import { el, clear } from "./dom.js";
 import { startShell, scrollViewTop, watchBars, placeLens } from "./shell.js";
 import { initStore, storeEvents } from "./store.js";
 import { startSync, syncEvents, getSyncState, requestSync } from "./sync.js";
-import { currentRoute, startRouter } from "./router.js";
+import { currentRoute, navigation, startRouter } from "./router.js";
 import { renderExercises, renderExercise } from "./views/cards.js";
 import { renderSettings } from "./views/settings.js";
 import { t, applyLanguage, i18nEvents } from "./i18n.js";
@@ -35,14 +35,15 @@ function isEditing() {
   return Boolean(active) && view.contains(active) && ["INPUT", "TEXTAREA", "SELECT"].includes(active.tagName);
 }
 
-function render(popped = false) {
+function render() {
+  const route = currentRoute();
+  const key = `${route.name}:${route.params.id || ""}`;
   if (isEditing()) {
     deferredRender = true;
+    if (key !== lastRouteKey) document.activeElement.blur();
     return;
   }
   deferredRender = false;
-  const route = currentRoute();
-  const key = `${route.name}:${route.params.id || ""}`;
   for (const tab of tabs) {
     tab.classList.toggle("current", tab.getAttribute("href") === route.tab);
     const label = tab.querySelector("span");
@@ -50,9 +51,10 @@ function render(popped = false) {
   }
   placeLens();
   const changed = key !== lastRouteKey;
+  const { restore, animate } = navigation();
   const wasCard = lastRouteKey.startsWith("exercise:");
   const isCard = route.name === "exercise";
-  const direction = changed && route.tab === lastTab && wasCard !== isCard ? (isCard ? "push" : "pop") : null;
+  const direction = animate && changed && route.tab === lastTab && wasCard !== isCard ? (isCard ? "push" : "pop") : null;
   if (changed) positions.set(lastRouteKey, scrollY);
   const update = () => {
     clear(view);
@@ -62,7 +64,7 @@ function render(popped = false) {
     if (changed) {
       lastRouteKey = key;
       lastTab = route.tab;
-      if (popped && positions.has(key)) scrollTo({ top: positions.get(key), behavior: "instant" });
+      if (restore && positions.has(key)) scrollTo({ top: positions.get(key), behavior: "instant" });
       else scrollViewTop();
     }
     watchBars();
