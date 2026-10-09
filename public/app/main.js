@@ -23,9 +23,8 @@ const VIEWS = {
 
 const TAB_LABELS = { exercises: "tabExercises", settings: "tabSettings" };
 
-const TAB_FOR_ROUTE = { exercises: "exercises", exercise: "exercises", settings: "settings" };
-
 let lastRouteKey = "";
+let lastTab = "";
 let deferredRender = false;
 const positions = new Map();
 let banner = null;
@@ -45,7 +44,7 @@ function render(popped = false) {
   const route = currentRoute();
   const key = `${route.name}:${route.params.id || ""}`;
   for (const tab of tabs) {
-    tab.classList.toggle("current", tab.dataset.route === TAB_FOR_ROUTE[route.name]);
+    tab.classList.toggle("current", tab.getAttribute("href") === route.tab);
     const label = tab.querySelector("span");
     if (label) label.textContent = t(TAB_LABELS[tab.dataset.route]);
   }
@@ -53,7 +52,7 @@ function render(popped = false) {
   const changed = key !== lastRouteKey;
   const wasCard = lastRouteKey.startsWith("exercise:");
   const isCard = route.name === "exercise";
-  const direction = changed && wasCard !== isCard ? (isCard ? "push" : "pop") : null;
+  const direction = changed && route.tab === lastTab && wasCard !== isCard ? (isCard ? "push" : "pop") : null;
   if (changed) positions.set(lastRouteKey, scrollY);
   const update = () => {
     clear(view);
@@ -62,6 +61,7 @@ function render(popped = false) {
     VIEWS[route.name](view, route.params);
     if (changed) {
       lastRouteKey = key;
+      lastTab = route.tab;
       if (popped && positions.has(key)) scrollTo({ top: positions.get(key), behavior: "instant" });
       else scrollViewTop();
     }
