@@ -60,8 +60,8 @@ export function sortable(list, onSort) {
     const handle = event.target.closest(".drag-handle");
     if (!handle || event.button > 0) return;
     event.preventDefault();
-    const row = handle.closest(".list-item");
     const rows = [...list.children];
+    const row = rows.find((child) => child.contains(handle));
     const from = rows.indexOf(row);
     const step = row.offsetHeight;
     const startY = event.clientY;
@@ -156,7 +156,7 @@ document.addEventListener(
   true
 );
 
-export function swipeAction(content, label, onAction) {
+export function swipeAction(content, label, onAction, confirm) {
   const action = el("button", { class: "swipe-action", type: "button", text: label });
   const wrap = el("div", { class: "swipe" }, [action, content]);
   let offset = 0;
@@ -179,7 +179,8 @@ export function swipeAction(content, label, onAction) {
     move(0, true);
     if (openSwipe && openSwipe.wrap === wrap) openSwipe = null;
   };
-  const commit = () => {
+  const commit = async () => {
+    if (confirm && !(await confirm(wrap))) return close();
     openSwipe = null;
     move(-wrap.offsetWidth, true);
     wrap
@@ -199,7 +200,7 @@ export function swipeAction(content, label, onAction) {
   });
   action.addEventListener("click", commit);
   wrap.addEventListener("pointerdown", (event) => {
-    if (event.pointerType === "mouse" || event.target === action) return;
+    if (event.pointerType === "mouse" || event.target === action || event.target.closest(".drag-handle")) return;
     start = { x: event.clientX, y: event.clientY, from: offset, id: event.pointerId };
     dragging = false;
   });
@@ -513,13 +514,13 @@ export function promptSheet(title, value, options = {}) {
         const field = options.multiline
           ? el("textarea", { value: value || "", placeholder: options.placeholder })
           : el("input", { type: "text", autocomplete: "off", value: value || "", placeholder: options.placeholder, enterKeyHint: "done" });
-        if (options.required) {
-          const check = () => {
-            done.disabled = !field.value.trim();
-          };
-          field.addEventListener("input", check);
-          check();
-        }
+        const initial = (value || "").trim();
+        const check = () => {
+          const next = field.value.trim();
+          done.disabled = next === initial || (options.required && !next);
+        };
+        field.addEventListener("input", check);
+        check();
         return el("form", {
           onsubmit: (event) => {
             event.preventDefault();
