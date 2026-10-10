@@ -1,4 +1,4 @@
-import { el, icon, stepper, openSheet, popMenu, confirmSheet, promptSheet, edgeFade, swipeAction, formatDuration } from "../dom.js";
+import { el, icon, stepper, openSheet, popMenu, confirmAction, promptSheet, sheetBar, checkButton, edgeFade, swipeAction, formatDuration } from "../dom.js";
 import { t, tn, locale, muscleGroupName, relativeDay } from "../i18n.js";
 import {
   MUSCLE_GROUPS,
@@ -71,7 +71,7 @@ function openCreator(group) {
   let muscle = group;
   openSheet(
     (close) => {
-      const create = el("button", { class: "btn primary grow", type: "submit", text: t("create"), disabled: true });
+      const create = checkButton({ disabled: true });
       const validate = () => {
         create.disabled = !name.trim() || !muscle;
       };
@@ -87,7 +87,7 @@ function openCreator(group) {
           }
         },
         [
-          el("h2", { text: t("newExercise") }),
+          sheetBar(t("newExercise"), close, create),
           el("input", {
             type: "text",
             autocomplete: "off",
@@ -101,8 +101,7 @@ function openCreator(group) {
           muscleSelect(muscle, (value) => {
             muscle = value;
             validate();
-          }),
-          el("div", { class: "row" }, [el("button", { class: "btn grow", type: "button", text: t("cancel"), onclick: close }), create])
+          })
         ]
       );
     },
@@ -173,16 +172,15 @@ export function renderExercises(container) {
 }
 
 async function editText(row, column, title, placeholder) {
-  const value = await promptSheet(title, row[column] || "", t("save"), { placeholder, multiline: column === "notes" });
+  const value = await promptSheet(title, row[column] || "", { placeholder, multiline: column === "notes" });
   if (value !== null) updateExercise(row.id, { [column]: value || null });
 }
 
 function editRest(row) {
   openSheet((close) => [
-    el("h2", { text: t("rest") }),
+    sheetBar(t("rest"), null, checkButton({ type: "button", onclick: close })),
     stepper(row.rest_seconds, 15, 0, (value) => updateExercise(row.id, { rest_seconds: value || null }), { duration: true }),
-    el("p", { class: "tiny", text: t("restHint") }),
-    el("button", { class: "btn block", type: "button", text: t("done"), onclick: close })
+    el("p", { class: "tiny", text: t("restHint") })
   ]);
 }
 
@@ -199,7 +197,7 @@ function openMenu(row, anchor) {
         icon: "pencil",
         label: t("rename"),
         onSelect: async () => {
-          const name = await promptSheet(t("rename"), row.name, t("save"), { placeholder: t("exerciseNamePlaceholder") });
+          const name = await promptSheet(t("rename"), row.name, { placeholder: t("exerciseNamePlaceholder") });
           if (name) updateExercise(row.id, { name });
         }
       },
@@ -224,7 +222,7 @@ function openMenu(row, anchor) {
         label: t("deleteExercise"),
         danger: true,
         onSelect: async () => {
-          if (!(await confirmSheet(t("deleteExercise"), t("deleteExerciseBody"), t("delete"), true))) return;
+          if (!(await confirmAction(anchor, t("deleteExercise"), t("deleteExerciseBody"), t("delete")))) return;
           await deleteExercise(row.id);
           goBack("/");
         }

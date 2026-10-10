@@ -16,12 +16,8 @@ const STRINGS = {
   ],
   storageFailed: ["Local storage could not be opened.", "Δεν άνοιξε η τοπική αποθήκευση."],
 
-  cancel: ["Cancel", "Άκυρο"],
   delete: ["Delete", "Διαγραφή"],
-  create: ["Create", "Δημιουργία"],
   rename: ["Rename", "Μετονομασία"],
-  save: ["Save", "Αποθήκευση"],
-  done: ["Done", "Τέλος"],
   all: ["All", "Όλες"],
 
   exercisesTitle: ["Exercises", "Ασκήσεις"],
