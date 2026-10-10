@@ -813,6 +813,12 @@ button.set-index:active {
   background: var(--surface);
 }
 
+@media (pointer: coarse) {
+  .swipe .fine-only {
+    display: none;
+  }
+}
+
 .note-action {
   padding: 0;
   border: 0;

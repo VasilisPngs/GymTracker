@@ -175,19 +175,18 @@ function confirmDelete(id, anchor) {
 }
 
 function groupRow(id) {
-  const content = el(
-    "button",
-    {
-      class: "list-item",
+  const content = el("div", { class: "list-item" }, [
+    el("span", { class: "grow", text: groupName(id) }),
+    el("button", {
+      class: "btn small ghost danger fine-only",
       type: "button",
+      text: t("delete"),
       onclick: async (event) => {
-        if (event.target.closest(".drag-handle")) return;
-        const count = groupSize(id);
-        if (await confirmAction(row, groupName(id), count ? tc(count, "deleteGroupBody") : null, t("deleteGroup"))) deleteGroup(id);
+        if (await confirmDelete(id, event.currentTarget)) deleteGroup(id);
       }
-    },
-    [el("span", { class: "grow", text: groupName(id) }), el("span", { class: "drag-handle" }, icon("grip"))]
-  );
+    }),
+    el("span", { class: "drag-handle" }, icon("grip"))
+  ]);
   const row = swipeAction(content, t("delete"), () => deleteGroup(id), (anchor) => confirmDelete(id, anchor));
   row.dataset.key = id;
   return row;
