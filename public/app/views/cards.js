@@ -197,7 +197,7 @@ function openMenu(row, anchor) {
         icon: "pencil",
         label: t("rename"),
         onSelect: async () => {
-          const name = await promptSheet(t("rename"), row.name, { placeholder: t("exerciseNamePlaceholder") });
+          const name = await promptSheet(t("rename"), row.name, { placeholder: t("exerciseNamePlaceholder"), required: true });
           if (name) updateExercise(row.id, { name });
         }
       },

@@ -587,6 +587,12 @@ h2 {
   mask-image: linear-gradient(to right, transparent, #000 32px, #000 calc(100% - 32px), transparent);
 }
 
+@media (pointer: fine) {
+  .chips {
+    flex-wrap: wrap;
+  }
+}
+
 input[type="text"],
 select,
 textarea {
