@@ -5,8 +5,6 @@ const STRINGS = {
   tabExercises: ["Exercises", "Ασκήσεις"],
   tabSettings: ["Settings", "Ρυθμίσεις"],
 
-  statusOffline: ["Offline", "Εκτός σύνδεσης"],
-  statusRetry: ["Retrying", "Επανάληψη"],
   statusSignIn: ["Sign in", "Σύνδεση"],
   sessionExpired: ["Your Cloudflare Access session expired. Your changes are safe and queued.", "Η σύνδεση στο Cloudflare Access έληξε. Οι αλλαγές σου είναι ασφαλείς και σε ουρά."],
   reload: ["Reload", "Επαναφόρτωση"],
@@ -69,6 +67,9 @@ const STRINGS = {
   backupImportBody: ["Adds {items}. Nothing you already have is changed or deleted.", "Θα προστεθούν {items}. Τίποτα από όσα έχεις δεν αλλάζει ή σβήνεται."],
   backupImported: ["Backup imported", "Το αντίγραφο εισήχθη"],
   backupExported: ["Backup exported", "Το αντίγραφο κατέβηκε"],
+  unsyncedOne: ["{count} change hasn't synced yet.", "{count} αλλαγή δεν έχει συγχρονιστεί."],
+  unsyncedOther: ["{count} changes haven't synced yet.", "{count} αλλαγές δεν έχουν συγχρονιστεί."],
+  syncNow: ["Sync now", "Συγχρονισμός τώρα"],
   notifications: ["Notifications", "Ειδοποιήσεις"],
   restAlerts: ["End of rest", "Τέλος διαλείμματος"],
   restAlertsNote: ["Notifies you when rest ends, even in the background or with the phone locked.", "Σε ειδοποιεί όταν τελειώνει το διάλειμμα, ακόμα και στο παρασκήνιο ή με κλειδωμένο το κινητό."],

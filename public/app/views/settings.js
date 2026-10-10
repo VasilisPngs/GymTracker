@@ -1,6 +1,7 @@
-import { el, toast, confirmAction, switchInput } from "../dom.js";
+import { el, clear, toast, confirmAction, switchInput } from "../dom.js";
 import { exportData, planImport, applyImport } from "../store.js";
-import { t, language, languages, setLanguage, tn } from "../i18n.js";
+import { t, language, languages, setLanguage, tn, locale } from "../i18n.js";
+import { syncEvents, getSyncState, requestSync } from "../sync.js";
 import { themeMode, themeModes, setTheme } from "../theme.js";
 import { pushSupported, pushEnabled, enablePush, disablePush } from "../push.js";
 
@@ -62,6 +63,23 @@ function pickBackup(event) {
   });
   document.body.append(input);
   input.click();
+}
+
+function syncNote() {
+  const note = el("p", { class: "tiny group-note" });
+  const paint = () => {
+    if (note.dataset.painted && !note.isConnected) return syncEvents.removeEventListener("state", paint);
+    note.dataset.painted = "1";
+    const { pending } = getSyncState();
+    note.hidden = pending === 0;
+    clear(note);
+    if (pending === 0) return;
+    const key = new Intl.PluralRules(locale()).select(pending) === "one" ? "unsyncedOne" : "unsyncedOther";
+    note.append(`${t(key, { count: pending })} `, el("button", { class: "note-action", type: "button", text: t("syncNow"), onclick: () => requestSync() }));
+  };
+  syncEvents.addEventListener("state", paint);
+  paint();
+  return note;
 }
 
 export function renderSettings(container) {
@@ -142,7 +160,8 @@ export function renderSettings(container) {
           el("button", { class: "list-action", type: "button", text: t("exportBackup"), onclick: exportBackup }),
           el("button", { class: "list-action", type: "button", text: t("importBackup"), onclick: pickBackup })
         ])
-      ])
+      ]),
+      syncNote()
     ])
   );
 }
