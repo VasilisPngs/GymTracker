@@ -1,7 +1,8 @@
 import { el, icon, stepper, openSheet, popMenu, confirmAction, promptSheet, sheetBar, checkButton, edgeFade, swipeAction, formatDuration, emptyState } from "../dom.js";
-import { t, tn, locale, muscleGroupName, relativeDay } from "../i18n.js";
+import { t, tn, locale, relativeDay } from "../i18n.js";
 import {
   groupOrder,
+  groupName,
   exercise,
   exercisesIn,
   groupsInUse,
@@ -61,7 +62,7 @@ function muscleSelect(value, onChange) {
     el("span", { class: "tiny", text: t("muscleGroup") }),
     el("select", { onchange: (event) => onChange(event.target.value) }, [
       value ? null : el("option", { value: "", text: t("chooseGroup"), disabled: true, selected: true }),
-      ...groupOrder().map((group) => el("option", { value: group, text: muscleGroupName(group), selected: group === value }))
+      ...groupOrder().map((group) => el("option", { value: group, text: groupName(group), selected: group === value }))
     ])
   ]);
 }
@@ -121,7 +122,7 @@ function groupChips(groups, active) {
         navigate("/");
       }
     });
-  const strip = el("div", { class: "chips" }, [chip(null, t("all")), ...groups.map((group) => chip(group, muscleGroupName(group)))]);
+  const strip = el("div", { class: "chips" }, [chip(null, t("all")), ...groups.map((group) => chip(group, groupName(group)))]);
   requestAnimationFrame(() => {
     const pressed = strip.querySelector(".chip.on");
     if (!pressed) return;
@@ -161,7 +162,7 @@ export function renderExercises(container) {
   for (const group of active ? [active] : groups) {
     container.append(
       el("section", { class: "group" }, [
-        el("h2", { class: "prominent", text: muscleGroupName(group) }),
+        el("h2", { class: "prominent", text: groupName(group) }),
         el("div", { class: "card flush" }, el("div", { class: "list" }, exercisesIn(group).map(exerciseRow)))
       ])
     );
@@ -201,10 +202,10 @@ function openMenu(row, anchor) {
       {
         icon: "tag",
         label: t("muscleGroup"),
-        detail: row.muscle_group ? muscleGroupName(row.muscle_group) : t("chooseGroup"),
+        detail: row.muscle_group ? groupName(row.muscle_group) : t("chooseGroup"),
         options: [
           ...(row.muscle_group ? [] : [{ value: "", text: t("chooseGroup"), disabled: true, selected: true }]),
-          ...groupOrder().map((group) => ({ value: group, text: muscleGroupName(group), selected: group === row.muscle_group }))
+          ...groupOrder().map((group) => ({ value: group, text: groupName(group), selected: group === row.muscle_group }))
         ],
         onSelect: (value) => updateExercise(row.id, { muscle_group: value })
       }
@@ -265,7 +266,7 @@ export function renderExercise(container, params) {
   container.append(
     el("div", { class: "large-title" }, [
       el("h1", { text: row.name }),
-      el("div", { class: "tiny", text: [muscleGroupName(row.muscle_group), last ? t("lastDone", { when: relativeDay(last) }) : t("neverDone")].join(" · ") })
+      el("div", { class: "tiny", text: [groupName(row.muscle_group), last ? t("lastDone", { when: relativeDay(last) }) : t("neverDone")].join(" · ") })
     ])
   );
 

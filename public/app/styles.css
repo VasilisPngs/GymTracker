@@ -6,7 +6,7 @@
   --surface-2: light-dark(#f2f2f7, #2c2c2e);
   --surface-3: light-dark(#d1d1d6, #3a3a3c);
   --fill: light-dark(rgba(118, 118, 128, 0.12), rgba(118, 118, 128, 0.24));
-  --border: light-dark(rgba(60, 60, 67, 0.17), rgba(84, 84, 88, 0.65));
+  --border: light-dark(rgba(60, 60, 67, 0.12), rgba(84, 84, 88, 0.5));
   --text: light-dark(#000000, #ffffff);
   --muted: light-dark(rgba(60, 60, 67, 0.6), rgba(235, 235, 245, 0.6));
   --text-3: light-dark(rgba(60, 60, 67, 0.3), rgba(235, 235, 245, 0.3));
@@ -332,10 +332,12 @@ h1 + .list-bar {
   left: max(21px, env(safe-area-inset-left));
   right: max(21px, env(safe-area-inset-right));
   z-index: 20;
+  width: fit-content;
+  margin-inline: auto;
   display: grid;
   grid-auto-flow: column;
-  grid-auto-columns: 1fr;
-  padding: 3px 1px;
+  grid-auto-columns: minmax(0, 98px);
+  padding: 3px;
   border-radius: var(--radius-full);
   background: var(--glass-material);
   backdrop-filter: var(--blur);
@@ -617,7 +619,7 @@ textarea {
   touch-action: pan-y;
 }
 
-.swipe > .set-grid {
+.swipe > :is(.set-grid, .list-item) {
   position: relative;
   margin: 0;
   transition: transform var(--speed-sheet) var(--ease-sheet);
@@ -776,16 +778,16 @@ button.set-index:active {
   cursor: grab;
 }
 
-.sorting > .list-item {
+.sorting > * {
   transition: transform var(--speed) var(--ease);
 }
 
-.sorting.settling > .list-item,
-.sorting > .list-item.dragging {
+.sorting.settling > *,
+.sorting > .dragging {
   transition: none;
 }
 
-.list-item.dragging {
+.list > .dragging {
   position: relative;
   z-index: 1;
   background: var(--surface);
@@ -793,9 +795,22 @@ button.set-index:active {
   cursor: grabbing;
 }
 
-.list-item.dragging::before,
-.list-item.lead::before {
+.list > .dragging::before,
+.list > .lead::before {
   opacity: 0;
+}
+
+.list > .swipe {
+  margin: 0;
+  border-radius: 0;
+}
+
+.list > .swipe::before {
+  z-index: 2;
+}
+
+.swipe > .list-item {
+  background: var(--surface);
 }
 
 .note-action {
@@ -902,11 +917,13 @@ input.switch-input:focus-visible {
   background: var(--surface-2);
 }
 
-.list > * + * {
+.list > * + *,
+.list + .list-action {
   position: relative;
 }
 
-.list > * + *::before {
+.list > * + *::before,
+.list + .list-action::before {
   content: "";
   position: absolute;
   top: 0;
@@ -914,12 +931,6 @@ input.switch-input:focus-visible {
   right: var(--pad);
   height: 1px;
   background: var(--border);
-}
-
-@media (min-resolution: 3dppx) {
-  .list > * + *::before {
-    height: calc(2px / 3);
-  }
 }
 
 .row-value {

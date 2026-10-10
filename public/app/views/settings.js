@@ -1,6 +1,6 @@
-import { el, icon, clear, toast, confirmAction, switchInput, sortable } from "../dom.js";
-import { MUSCLE_GROUPS, exportData, planImport, applyImport, groupOrder, customGroupOrder, setGroupOrder } from "../store.js";
-import { t, language, languages, setLanguage, tn, tc, muscleGroupName } from "../i18n.js";
+import { el, icon, clear, toast, confirmAction, switchInput, sortable, swipeAction, promptSheet } from "../dom.js";
+import { exportData, planImport, applyImport, groupOrder, groupName, groupSize, setGroupOrder, defaultGroups, resetGroups, addGroup, deleteGroup } from "../store.js";
+import { t, language, languages, setLanguage, tn, tc } from "../i18n.js";
 import { goBack } from "../router.js";
 import { syncEvents, getSyncState, requestSync } from "../sync.js";
 import { themeMode, themeModes, setTheme } from "../theme.js";
@@ -130,7 +130,7 @@ export function renderSettings(container) {
               )
             )
           ),
-          el("a", { class: "list-item", href: "/settings/groups", "data-link": "" }, [el("span", { class: "grow", text: t("groupOrder") }), icon("chevron")])
+          el("a", { class: "list-item", href: "/settings/groups", "data-link": "" }, [el("span", { class: "grow", text: t("muscleGroups") }), icon("chevron")])
         ])
       ])
     ])
@@ -169,24 +169,50 @@ export function renderSettings(container) {
   );
 }
 
+function confirmDelete(id, anchor) {
+  const count = groupSize(id);
+  return count === 0 || confirmAction(anchor, t("deleteGroup"), tc(count, "deleteGroupBody"), t("delete"));
+}
+
+function groupRow(id) {
+  const content = el(
+    "button",
+    {
+      class: "list-item",
+      type: "button",
+      onclick: async (event) => {
+        if (event.target.closest(".drag-handle")) return;
+        const count = groupSize(id);
+        if (await confirmAction(row, groupName(id), count ? tc(count, "deleteGroupBody") : null, t("deleteGroup"))) deleteGroup(id);
+      }
+    },
+    [el("span", { class: "grow", text: groupName(id) }), el("span", { class: "drag-handle" }, icon("grip"))]
+  );
+  const row = swipeAction(content, t("delete"), () => deleteGroup(id), (anchor) => confirmDelete(id, anchor));
+  row.dataset.key = id;
+  return row;
+}
+
 export function renderGroups(container) {
   barLead.append(el("button", { class: "bar-btn", type: "button", onclick: () => goBack("/settings") }, icon("back")));
   container.append(el("h1", { text: t("muscleGroups") }));
-  const rows = groupOrder().map((group) =>
-    el("div", { class: "list-item", dataset: { key: group } }, [el("span", { class: "grow", text: muscleGroupName(group) }), el("span", { class: "drag-handle" }, icon("grip"))])
-  );
+  const add = async () => {
+    const name = await promptSheet(t("addGroup"), "", { placeholder: t("groupNamePlaceholder"), required: true });
+    if (name) await addGroup(name);
+  };
   container.append(
     el("section", { class: "group" }, [
-      el("div", { class: "card flush" }, [sortable(el("div", { class: "list" }, rows), setGroupOrder)]),
+      el("div", { class: "card flush" }, [
+        sortable(el("div", { class: "list" }, groupOrder().map(groupRow)), setGroupOrder),
+        el("button", { class: "list-action", type: "button", text: t("addGroup"), onclick: add })
+      ]),
       el("p", { class: "tiny group-note", text: t("groupOrderNote") })
     ])
   );
-  if (customGroupOrder()) {
+  if (!defaultGroups()) {
     container.append(
       el("section", { class: "group" }, [
-        el("div", { class: "card flush" }, [
-          el("div", { class: "list" }, [el("button", { class: "list-action", type: "button", text: t("resetOrder"), onclick: () => setGroupOrder(MUSCLE_GROUPS) })])
-        ])
+        el("div", { class: "card flush" }, [el("div", { class: "list" }, [el("button", { class: "list-action", type: "button", text: t("restoreGroups"), onclick: resetGroups })])])
       ])
     );
   }

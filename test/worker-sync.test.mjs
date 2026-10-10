@@ -125,10 +125,10 @@ test("ignores malformed cursors and starts from the beginning", async () => {
 test("a saved preference syncs to other clients and its removal reaches them as a deletion", async () => {
   const env = environment();
   const order = JSON.stringify(["Chest", "Back"]);
-  const saved = await sync(worker, env, { mutations: [mutation("prefs", { id: "groupOrder", value: order })] });
-  assert.deepEqual(saved.json.changes.prefs.map((row) => [row.id, row.value]), [["groupOrder", order]]);
+  const saved = await sync(worker, env, { mutations: [mutation("prefs", { id: "groups", value: order })] });
+  assert.deepEqual(saved.json.changes.prefs.map((row) => [row.id, row.value]), [["groups", order]]);
   const other = await sync(worker, env, { cursors: { prefs: { rev: 0, id: "" } } });
   assert.deepEqual(other.json.changes.prefs.map((row) => row.value), [order]);
-  const reset = await sync(worker, env, { deletions: 1, mutations: [mutation("prefs", { id: "groupOrder", deleted_at: 1700000002000 })] });
+  const reset = await sync(worker, env, { deletions: 1, mutations: [mutation("prefs", { id: "groups", deleted_at: 1700000002000 })] });
   assert.deepEqual(reset.json.live.prefs, []);
 });
