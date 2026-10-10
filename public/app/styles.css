@@ -771,7 +771,7 @@ button.set-index:active {
   width: var(--control);
   height: var(--control);
   margin: calc(-1 * var(--space-3)) calc(-1 * var(--space-3)) calc(-1 * var(--space-3)) 0;
-  color: var(--muted);
+  color: var(--text-3);
   touch-action: none;
   cursor: grab;
 }
@@ -793,7 +793,8 @@ button.set-index:active {
   cursor: grabbing;
 }
 
-.list-item.dragging::before {
+.list-item.dragging::before,
+.list-item.lead::before {
   opacity: 0;
 }
 
