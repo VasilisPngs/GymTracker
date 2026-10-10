@@ -429,16 +429,25 @@ export function promptSheet(title, value, options = {}) {
     let answer = null;
     openSheet(
       (close) => {
+        const done = checkButton();
         const field = options.multiline
           ? el("textarea", { value: value || "", placeholder: options.placeholder })
           : el("input", { type: "text", autocomplete: "off", value: value || "", placeholder: options.placeholder, enterKeyHint: "done" });
+        if (options.required) {
+          const check = () => {
+            done.disabled = !field.value.trim();
+          };
+          field.addEventListener("input", check);
+          check();
+        }
         return el("form", {
           onsubmit: (event) => {
             event.preventDefault();
+            if (done.disabled) return;
             answer = field.value.trim();
             close();
           }
-        }, [sheetBar(title, close, checkButton()), field]);
+        }, [sheetBar(title, close, done), field]);
       },
       () => resolve(answer),
       true
