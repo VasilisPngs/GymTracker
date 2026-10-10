@@ -1,4 +1,4 @@
-import { el, toast, confirmSheet, switchInput } from "../dom.js";
+import { el, toast, confirmAction, switchInput } from "../dom.js";
 import { exportData, planImport, applyImport } from "../store.js";
 import { t, language, languages, setLanguage, tn } from "../i18n.js";
 import { themeMode, themeModes, setTheme } from "../theme.js";
@@ -32,7 +32,7 @@ async function exportBackup() {
   toast(t("backupExported"));
 }
 
-async function restore(file) {
+async function restore(file, anchor) {
   let payload = null;
   try {
     payload = JSON.parse(await file.text());
@@ -42,12 +42,13 @@ async function restore(file) {
   if (plan.entries.length === 0) return toast(t("backupNothingNew"));
   const { counts } = plan;
   const items = [counts.exercises ? tn(counts.exercises, "exercise") : null, counts.sets ? tn(counts.sets, "set") : null].filter(Boolean);
-  if (!(await confirmSheet(t("importBackup"), t("backupImportBody", { items: items.join(", ") }), t("importAction")))) return;
+  if (!(await confirmAction(anchor, t("importBackup"), t("backupImportBody", { items: items.join(", ") }), t("importAction"), false))) return;
   await applyImport(plan);
   toast(t("backupImported"));
 }
 
-function pickBackup() {
+function pickBackup(event) {
+  const anchor = event.currentTarget;
   const input = el("input", {
     type: "file",
     accept: "application/json,.json",
@@ -56,7 +57,7 @@ function pickBackup() {
     onchange: () => {
       const file = input.files[0];
       input.remove();
-      if (file) restore(file);
+      if (file) restore(file, anchor);
     }
   });
   document.body.append(input);

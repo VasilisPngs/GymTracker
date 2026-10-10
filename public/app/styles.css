@@ -271,6 +271,20 @@ a:not([target="_blank"]) {
   opacity: 0.55;
 }
 
+.bar-btn.primary {
+  border-color: transparent;
+  background: var(--accent);
+  backdrop-filter: none;
+  color: #ffffff;
+}
+
+.bar-btn.primary:disabled {
+  background: var(--fill);
+  color: var(--text-3);
+  opacity: 1;
+  cursor: default;
+}
+
 .pill {
   background: var(--fill);
   color: var(--text);
@@ -435,12 +449,6 @@ h1 + .list-bar {
   display: flex;
   flex-direction: column;
   gap: var(--space-3);
-}
-
-.row {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
 }
 
 .grow {
@@ -1050,7 +1058,7 @@ html.locked {
   max-height: 86%;
   overflow-y: auto;
   overscroll-behavior: contain;
-  background: color-mix(in srgb, var(--surface) 90%, transparent);
+  background: var(--glass-material);
   border: 1px solid var(--glass-rim);
   border-radius: var(--radius);
   padding: var(--space-5) var(--pad);
@@ -1087,9 +1095,20 @@ html.locked {
   margin: 0;
 }
 
-.sheet-head {
+.sheet:has(.sheet-bar) {
+  padding-top: var(--pad);
+}
+
+.sheet-bar {
   display: grid;
-  gap: var(--space-1);
+  grid-template-columns: var(--control) minmax(0, 1fr) var(--control);
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.sheet-bar h2 {
+  text-align: center;
+  overflow-wrap: anywhere;
 }
 
 @keyframes slide-up {
@@ -1419,6 +1438,27 @@ h1 + .tiny {
   transform-origin: top left;
 }
 
+.menu.from-bottom {
+  transform-origin: bottom right;
+}
+
+.menu.from-bottom.from-left {
+  transform-origin: bottom left;
+}
+
+.menu-head {
+  display: grid;
+  gap: 2px;
+  padding: 14px 27px 12px 29px;
+  font-size: var(--text-footnote);
+  line-height: 1.385;
+  color: var(--muted);
+}
+
+.menu-head strong {
+  font-weight: var(--fw-semibold);
+}
+
 .menu-backdrop.closing .menu {
   opacity: 0;
   transform: scale(0.2);
@@ -1435,6 +1475,7 @@ h1 + .tiny {
   padding-block: 10px;
 }
 
+.menu-head + .menu-section::before,
 .menu-section + .menu-section::before {
   content: "";
   position: absolute;
@@ -1446,6 +1487,7 @@ h1 + .tiny {
 }
 
 @media (min-resolution: 3dppx) {
+  .menu-head + .menu-section::before,
   .menu-section + .menu-section::before {
     height: calc(2px / 3);
     background: color-mix(in srgb, var(--text) 11%, transparent);
@@ -1468,6 +1510,10 @@ h1 + .tiny {
   text-align: start;
   cursor: pointer;
   transition: background var(--speed-fast) var(--ease);
+}
+
+.menu-item.plain {
+  grid-template-columns: minmax(0, 1fr);
 }
 
 .menu-item.more {
