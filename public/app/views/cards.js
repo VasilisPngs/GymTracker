@@ -1,4 +1,4 @@
-import { el, icon, stepper, openSheet, popMenu, confirmAction, promptSheet, sheetBar, checkButton, edgeFade, swipeAction, formatDuration } from "../dom.js";
+import { el, icon, stepper, openSheet, popMenu, confirmAction, promptSheet, sheetBar, checkButton, edgeFade, swipeAction, formatDuration, emptyState } from "../dom.js";
 import { t, tn, locale, muscleGroupName, relativeDay } from "../i18n.js";
 import {
   MUSCLE_GROUPS,
@@ -154,10 +154,7 @@ export function renderExercises(container) {
   if (groups.length > 1) container.append(el("div", { class: "list-bar" }, groupChips(groups, active)));
   if (groups.length === 0) {
     container.append(
-      el("div", { class: "empty" }, [
-        el("p", { text: t("noExercises") }),
-        el("button", { class: "btn primary", type: "button", text: t("newExercise"), onclick: () => openCreator(null) })
-      ])
+      emptyState("dumbbell", t("noExercises"), t("noExercisesHint"), el("button", { class: "btn primary", type: "button", text: t("newExercise"), onclick: () => openCreator(null) }))
     );
     return;
   }

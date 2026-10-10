@@ -43,7 +43,8 @@ const ICON_PATHS = {
   tag: "M3.5 4.5v6.3c0 .3.1.5.3.7l8.7 8.7c.4.4 1 .4 1.4 0l6.3-6.3c.4-.4.4-1 0-1.4L11.5 3.8c-.2-.2-.4-.3-.7-.3H4.5c-.6 0-1 .4-1 1zM8 8h.01",
   arrowUp: "M12 19V5M6 11l6-6 6 6",
   arrowDown: "M12 5v14M6 13l6 6 6-6",
-  trash: "M4.5 6.5h15M9.5 6.5v-2c0-.6.4-1 1-1h3c.6 0 1 .4 1 1v2M6.5 6.5l.9 12.6c.1.8.7 1.4 1.5 1.4h6.2c.8 0 1.4-.6 1.5-1.4l.9-12.6M10 10.5v6M14 10.5v6"
+  trash: "M4.5 6.5h15M9.5 6.5v-2c0-.6.4-1 1-1h3c.6 0 1 .4 1 1v2M6.5 6.5l.9 12.6c.1.8.7 1.4 1.5 1.4h6.2c.8 0 1.4-.6 1.5-1.4l.9-12.6M10 10.5v6M14 10.5v6",
+  dumbbell: "M6.5 7v10M17.5 7v10M3.5 9.5v5M20.5 9.5v5M6.5 12h11"
 };
 
 export function icon(name) {
@@ -51,6 +52,10 @@ export function icon(name) {
     return svg("svg", { class: "icon solid", viewBox: "0 0 24 24" }, [5, 12, 19].map((cx) => svg("circle", { cx, cy: 12, r: 1.9 })));
   }
   return svg("svg", { class: "icon", viewBox: "0 0 24 24" }, svg("path", { d: ICON_PATHS[name] }));
+}
+
+export function emptyState(symbol, title, message, action) {
+  return el("div", { class: "empty" }, [icon(symbol), el("strong", { text: title }), el("p", { text: message }), action]);
 }
 
 const NATIVE_SWITCH = "switch" in HTMLInputElement.prototype;
