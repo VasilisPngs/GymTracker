@@ -1,6 +1,6 @@
 import { el, clear, toast, confirmAction, switchInput } from "../dom.js";
 import { exportData, planImport, applyImport } from "../store.js";
-import { t, language, languages, setLanguage, tn, locale } from "../i18n.js";
+import { t, language, languages, setLanguage, tn, tc } from "../i18n.js";
 import { syncEvents, getSyncState, requestSync } from "../sync.js";
 import { themeMode, themeModes, setTheme } from "../theme.js";
 import { pushSupported, pushEnabled, enablePush, disablePush } from "../push.js";
@@ -74,8 +74,7 @@ function syncNote() {
     note.hidden = pending === 0;
     clear(note);
     if (pending === 0) return;
-    const key = new Intl.PluralRules(locale()).select(pending) === "one" ? "unsyncedOne" : "unsyncedOther";
-    note.append(`${t(key, { count: pending })} `, el("button", { class: "note-action", type: "button", text: t("syncNow"), onclick: () => requestSync() }));
+    note.append(`${tc(pending, "unsynced")} `, el("button", { class: "note-action", type: "button", text: t("syncNow"), onclick: () => requestSync() }));
   };
   syncEvents.addEventListener("state", paint);
   paint();

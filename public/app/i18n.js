@@ -147,10 +147,14 @@ export function t(key, params) {
   return value.replace(/\{(\w+)\}/g, (match, name) => (params[name] === undefined ? match : String(params[name])));
 }
 
+const isOne = (count) => new Intl.PluralRules(locale()).select(count) === "one";
+
 export function tn(count, key) {
   const forms = PLURALS[key][index];
-  return `${count} ${new Intl.PluralRules(locale()).select(count) === "one" ? forms[0] : forms[1]}`;
+  return `${count} ${isOne(count) ? forms[0] : forms[1]}`;
 }
+
+export const tc = (count, key) => t(`${key}${isOne(count) ? "One" : "Other"}`, { count });
 
 export function relativeDay(timestamp) {
   const day = new Date(timestamp);
