@@ -1035,7 +1035,8 @@ body:has(.timer-bar:not([hidden])) .view {
   background: none;
 }
 
-.sheet-backdrop:focus {
+.sheet-backdrop:focus,
+.menu-backdrop:focus {
   outline: none;
 }
 
