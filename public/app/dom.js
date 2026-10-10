@@ -78,6 +78,7 @@ export function sortable(list, onSort) {
         if (other === row) return;
         const shift = position > from && position <= to ? -step : position < from && position >= to ? step : 0;
         other.style.transform = shift ? `translateY(${shift}px)` : "";
+        other.classList.toggle("lead", from === 0 && to > 0 && position === 1);
       });
     };
     const edge = () => {
@@ -101,7 +102,10 @@ export function sortable(list, onSort) {
       handle.removeEventListener("pointercancel", end);
       const dy = offset();
       list.classList.add("settling");
-      for (const other of rows) if (other !== row) other.style.removeProperty("transform");
+      for (const other of rows) {
+        other.classList.remove("lead");
+        if (other !== row) other.style.removeProperty("transform");
+      }
       if (to !== from) list.insertBefore(row, to > from ? rows[to].nextSibling : rows[to]);
       row.style.transform = `translateY(${dy - (to - from) * step}px)`;
       row.getBoundingClientRect();
