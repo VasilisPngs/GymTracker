@@ -153,15 +153,15 @@ export function renderExercises(container) {
   barActions.append(el("button", { class: "bar-btn", type: "button", onclick: () => openCreator(active) }, icon("plus")));
   if (groups.length > 1) container.append(el("div", { class: "list-bar" }, groupChips(groups, active)));
   if (groups.length === 0) {
-    container.append(
-      emptyState("dumbbell", t("noExercises"), t("noExercisesHint"), el("button", { class: "btn primary", type: "button", text: t("newExercise"), onclick: () => openCreator(null) }))
-    );
+    const empty = emptyState("dumbbell", t("noExercises"), t("noExercisesHint"), el("button", { class: "btn primary", type: "button", text: t("newExercise"), onclick: () => openCreator(null) }));
+    empty.classList.add("page");
+    container.append(empty);
     return;
   }
   for (const group of active ? [active] : groups) {
     container.append(
       el("section", { class: "group" }, [
-        el("h2", { text: muscleGroupName(group) }),
+        el("h2", { class: "prominent", text: muscleGroupName(group) }),
         el("div", { class: "card flush" }, el("div", { class: "list" }, exercisesIn(group).map(exerciseRow)))
       ])
     );

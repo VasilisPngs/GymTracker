@@ -1,7 +1,7 @@
 import { el, clear } from "./dom.js";
 import { startShell, scrollViewTop, watchBars, placeLens } from "./shell.js";
 import { initStore, storeEvents } from "./store.js";
-import { startSync, syncEvents, getSyncState, requestSync } from "./sync.js";
+import { startSync, syncEvents, getSyncState } from "./sync.js";
 import { currentRoute, navigation, startRouter } from "./router.js";
 import { renderExercises, renderExercise } from "./views/cards.js";
 import { renderSettings } from "./views/settings.js";
@@ -13,7 +13,6 @@ import { loadPush } from "./push.js";
 const view = document.getElementById("view");
 const barLead = document.getElementById("bar-lead");
 const barActions = document.getElementById("bar-actions");
-const pill = document.getElementById("sync-pill");
 const tabs = [...document.querySelectorAll(".tab")];
 
 const VIEWS = {
@@ -79,19 +78,8 @@ function render() {
   }
 }
 
-function paintPill() {
+function paintBanner() {
   const state = getSyncState();
-  const offline = state.pending > 0 ? `${t("statusOffline")} · ${state.pending}` : t("statusOffline");
-  const label = { auth: t("statusSignIn"), offline, error: t("statusRetry") }[state.status];
-  pill.hidden = !label;
-  if (label) {
-    pill.dataset.status = state.status;
-    pill.textContent = label;
-  }
-  paintBanner(state);
-}
-
-function paintBanner(state) {
   if (state.status === "auth" && !banner) {
     banner = el("div", { class: "banner" }, [
       el("span", { text: t("sessionExpired") }),
@@ -141,11 +129,6 @@ function renderDeferred() {
 view.addEventListener("focusout", renderDeferred);
 view.addEventListener("swipeend", renderDeferred);
 
-pill.addEventListener("click", () => {
-  if (getSyncState().status === "auth") signIn();
-  else requestSync();
-});
-
 async function boot() {
   startShell();
   if (new URL(location.href).searchParams.has("signin")) history.replaceState({}, "", location.pathname);
@@ -154,14 +137,11 @@ async function boot() {
   await initStore();
   await loadPush();
   storeEvents.addEventListener("changed", () => render());
-  i18nEvents.addEventListener("changed", () => {
-    render();
-    paintPill();
-  });
+  i18nEvents.addEventListener("changed", () => render());
   themeEvents.addEventListener("changed", () => render());
-  syncEvents.addEventListener("state", paintPill);
+  syncEvents.addEventListener("state", paintBanner);
   startRouter(render);
-  paintPill();
+  paintBanner();
   await startSync();
   watchServiceWorker();
 }
