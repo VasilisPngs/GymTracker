@@ -37,6 +37,10 @@ const SCHEMA = {
     reps: { cast: int },
     done_at: { cast: int },
     created_at: { cast: int, required: true }
+  },
+  prefs: {
+    id: { cast: text, required: true },
+    value: { cast: text, required: true }
   }
 };
 

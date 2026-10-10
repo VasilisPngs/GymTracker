@@ -1,7 +1,7 @@
 import { el, icon, stepper, openSheet, popMenu, confirmAction, promptSheet, sheetBar, checkButton, edgeFade, swipeAction, formatDuration, emptyState } from "../dom.js";
 import { t, tn, locale, muscleGroupName, relativeDay } from "../i18n.js";
 import {
-  MUSCLE_GROUPS,
+  groupOrder,
   exercise,
   exercisesIn,
   groupsInUse,
@@ -61,7 +61,7 @@ function muscleSelect(value, onChange) {
     el("span", { class: "tiny", text: t("muscleGroup") }),
     el("select", { onchange: (event) => onChange(event.target.value) }, [
       value ? null : el("option", { value: "", text: t("chooseGroup"), disabled: true, selected: true }),
-      ...MUSCLE_GROUPS.map((group) => el("option", { value: group, text: muscleGroupName(group), selected: group === value }))
+      ...groupOrder().map((group) => el("option", { value: group, text: muscleGroupName(group), selected: group === value }))
     ])
   ]);
 }
@@ -204,7 +204,7 @@ function openMenu(row, anchor) {
         detail: row.muscle_group ? muscleGroupName(row.muscle_group) : t("chooseGroup"),
         options: [
           ...(row.muscle_group ? [] : [{ value: "", text: t("chooseGroup"), disabled: true, selected: true }]),
-          ...MUSCLE_GROUPS.map((group) => ({ value: group, text: muscleGroupName(group), selected: group === row.muscle_group }))
+          ...groupOrder().map((group) => ({ value: group, text: muscleGroupName(group), selected: group === row.muscle_group }))
         ],
         onSelect: (value) => updateExercise(row.id, { muscle_group: value })
       }

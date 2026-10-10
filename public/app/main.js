@@ -4,7 +4,7 @@ import { initStore, storeEvents } from "./store.js";
 import { startSync, syncEvents, getSyncState } from "./sync.js";
 import { currentRoute, navigation, startRouter } from "./router.js";
 import { renderExercises, renderExercise } from "./views/cards.js";
-import { renderSettings } from "./views/settings.js";
+import { renderSettings, renderGroups } from "./views/settings.js";
 import { t, applyLanguage, i18nEvents } from "./i18n.js";
 import { applyTheme, themeEvents } from "./theme.js";
 import { resting } from "./timer.js";
@@ -18,8 +18,11 @@ const tabs = [...document.querySelectorAll(".tab")];
 const VIEWS = {
   exercises: renderExercises,
   exercise: renderExercise,
-  settings: renderSettings
+  settings: renderSettings,
+  groups: renderGroups
 };
+
+const DEPTH = { exercise: 1, groups: 1 };
 
 const TAB_LABELS = { exercises: "tabExercises", settings: "tabSettings" };
 
@@ -31,7 +34,7 @@ let banner = null;
 
 function isEditing() {
   const active = document.activeElement;
-  if (view.querySelector(".swiping")) return true;
+  if (view.querySelector(".swiping, .sorting")) return true;
   return Boolean(active) && view.contains(active) && ["INPUT", "TEXTAREA", "SELECT"].includes(active.tagName);
 }
 
@@ -52,9 +55,9 @@ function render() {
   }
   placeLens(animate);
   const changed = key !== lastRouteKey;
-  const wasCard = lastRouteKey.startsWith("exercise:");
-  const isCard = route.name === "exercise";
-  const direction = animate && changed && route.tab === lastTab && wasCard !== isCard ? (isCard ? "push" : "pop") : null;
+  const from = DEPTH[lastRouteKey.split(":")[0]] || 0;
+  const to = DEPTH[route.name] || 0;
+  const direction = animate && changed && route.tab === lastTab && from !== to ? (to > from ? "push" : "pop") : null;
   if (changed) positions.set(lastRouteKey, scrollY);
   const update = () => {
     clear(view);

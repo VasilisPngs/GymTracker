@@ -1,7 +1,7 @@
 const DB_NAME = "gymnotes";
-const DB_VERSION = 1;
+const DB_VERSION = 2;
 
-export const TABLES = ["exercises", "exercise_sets"];
+export const TABLES = ["exercises", "exercise_sets", "prefs"];
 
 let dbPromise = null;
 
@@ -18,11 +18,21 @@ function openDatabase() {
     const request = indexedDB.open(DB_NAME, DB_VERSION);
     request.onupgradeneeded = () => {
       const db = request.result;
-      for (const table of TABLES) db.createObjectStore(table, { keyPath: "id" });
-      db.createObjectStore("outbox", { keyPath: ["table", "id"] });
-      db.createObjectStore("meta", { keyPath: "key" });
+      const ensure = (name, keyPath) => {
+        if (!db.objectStoreNames.contains(name)) db.createObjectStore(name, { keyPath });
+      };
+      for (const table of TABLES) ensure(table, "id");
+      ensure("outbox", ["table", "id"]);
+      ensure("meta", "key");
     };
-    request.onsuccess = () => resolve(request.result);
+    request.onsuccess = () => {
+      const db = request.result;
+      db.onversionchange = () => {
+        db.close();
+        location.reload();
+      };
+      resolve(db);
+    };
     request.onerror = () => reject(request.error);
     request.onblocked = () => reject(new Error("database_blocked"));
   });
