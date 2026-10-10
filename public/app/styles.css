@@ -256,11 +256,11 @@ a:not([target="_blank"]) {
   width: var(--control);
   height: var(--control);
   padding: 0;
-  border: 1px solid var(--glass-rim);
+  border: 0;
   border-radius: var(--radius-full);
   background: var(--glass-material);
   backdrop-filter: var(--blur);
-  box-shadow: inset 0 1px 0 var(--glass-edge);
+  box-shadow: 0 0 0 0.5px var(--glass-rim), inset 0 1px 0 var(--glass-edge);
   color: var(--text);
   cursor: pointer;
   transition: opacity var(--speed-fast) var(--ease);
@@ -276,8 +276,8 @@ a:not([target="_blank"]) {
 }
 
 .bar-btn.primary {
-  border-color: transparent;
   background: var(--accent);
+  box-shadow: inset 0 1px 0 var(--glass-edge);
   backdrop-filter: none;
   color: #ffffff;
 }
@@ -337,12 +337,11 @@ h1 + .list-bar {
   display: grid;
   grid-auto-flow: column;
   grid-auto-columns: minmax(0, 98px);
-  padding: 3px;
+  padding: 4px;
   border-radius: var(--radius-full);
   background: var(--glass-material);
   backdrop-filter: var(--blur);
-  border: 1px solid var(--glass-rim);
-  box-shadow: inset 0 1px 0 var(--glass-edge), var(--shadow);
+  box-shadow: 0 0 0 0.5px var(--glass-rim), inset 0 1px 0 var(--glass-edge), var(--shadow);
 }
 
 .tab {
@@ -1040,8 +1039,7 @@ body:has(.timer-bar:not([hidden])) .view {
   border-radius: var(--radius-full);
   background: var(--glass-material);
   backdrop-filter: var(--blur);
-  border: 1px solid var(--glass-rim);
-  box-shadow: inset 0 1px 0 var(--glass-edge), var(--shadow);
+  box-shadow: 0 0 0 0.5px var(--glass-rim), inset 0 1px 0 var(--glass-edge), var(--shadow);
   animation: rise var(--speed-spring) var(--ease-spring);
 }
 
@@ -1209,11 +1207,10 @@ html.locked {
 .toast {
   background: color-mix(in srgb, var(--surface-3) 78%, transparent);
   backdrop-filter: saturate(180%) blur(18px);
-  border: 1px solid var(--glass-rim);
   border-radius: var(--radius-full);
   padding: var(--space-2) var(--pad);
   font-size: var(--text-footnote);
-  box-shadow: inset 0 1px 0 var(--glass-edge), var(--shadow);
+  box-shadow: 0 0 0 0.5px var(--glass-rim), inset 0 1px 0 var(--glass-edge), var(--shadow);
   animation: toast-in var(--speed-spring) var(--ease-spring);
 }
 
@@ -1253,8 +1250,7 @@ body:has(.sheet-backdrop[open]:not(.closing)) .toast-host {
   gap: var(--space-3);
   background: color-mix(in srgb, var(--danger) 22%, color-mix(in srgb, var(--surface) 80%, transparent));
   backdrop-filter: saturate(180%) blur(18px);
-  border: 1px solid color-mix(in srgb, var(--danger) 45%, transparent);
-  box-shadow: inset 0 1px 0 var(--glass-edge), var(--shadow);
+  box-shadow: 0 0 0 0.5px color-mix(in srgb, var(--danger) 45%, transparent), inset 0 1px 0 var(--glass-edge), var(--shadow);
 }
 
 @media (min-width: 56.25rem) {
@@ -1553,14 +1549,6 @@ h1 + .tiny {
   right: 24px;
   height: 1px;
   background: color-mix(in srgb, var(--text) 8%, transparent);
-}
-
-@media (min-resolution: 3dppx) {
-  .menu-head + .menu-section::before,
-  .menu-section + .menu-section::before {
-    height: calc(2px / 3);
-    background: color-mix(in srgb, var(--text) 11%, transparent);
-  }
 }
 
 .menu-item {
