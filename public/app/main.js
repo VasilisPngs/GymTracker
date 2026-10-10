@@ -29,6 +29,7 @@ const TAB_LABELS = { exercises: "tabExercises", settings: "tabSettings" };
 let lastRouteKey = "";
 let lastTab = "";
 let deferredRender = false;
+let pressing = false;
 const positions = new Map();
 let banner = null;
 
@@ -125,10 +126,20 @@ function watchServiceWorker() {
 
 function renderDeferred() {
   setTimeout(() => {
-    if (deferredRender && !isEditing()) render();
+    if (deferredRender && !pressing && !isEditing()) render();
   }, 0);
 }
 
+function release() {
+  setTimeout(() => {
+    pressing = false;
+    renderDeferred();
+  }, 0);
+}
+
+document.addEventListener("pointerdown", () => (pressing = true), true);
+document.addEventListener("pointerup", release, true);
+document.addEventListener("pointercancel", release, true);
 view.addEventListener("focusout", renderDeferred);
 view.addEventListener("swipeend", renderDeferred);
 
