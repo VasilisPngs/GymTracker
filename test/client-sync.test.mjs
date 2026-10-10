@@ -216,3 +216,22 @@ test("a backup holds exactly what the import reads and restores a fresh device",
   assert.equal(count("exercise_sets"), 2);
   assert.deepEqual(rows(env, "SELECT name FROM exercises ORDER BY name"), [{ name: "Mine" }, { name: "Theirs" }]);
 });
+
+test("a custom muscle group order reaches the server and resetting it brings back the default everywhere", async () => {
+  await reset();
+  await store.initStore();
+  assert.deepEqual(store.groupOrder(), store.MUSCLE_GROUPS);
+  const custom = ["Cardio", ...store.MUSCLE_GROUPS.filter((group) => group !== "Cardio")];
+  await store.setGroupOrder(custom);
+  assert.deepEqual(store.groupOrder(), custom);
+  assert.equal(store.customGroupOrder(), true);
+  await client.requestSync();
+  await settled();
+  assert.deepEqual(rows(env, "SELECT id, value FROM prefs"), [{ id: "groupOrder", value: JSON.stringify(custom) }]);
+  await store.setGroupOrder(store.MUSCLE_GROUPS);
+  assert.deepEqual(store.groupOrder(), store.MUSCLE_GROUPS);
+  assert.equal(store.customGroupOrder(), false);
+  await client.requestSync();
+  await settled();
+  assert.equal(count("prefs"), 0);
+});

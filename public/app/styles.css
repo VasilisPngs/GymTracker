@@ -765,6 +765,38 @@ button.set-index:active {
   line-height: calc(18 / 13);
 }
 
+.drag-handle {
+  display: grid;
+  place-items: center;
+  width: var(--control);
+  height: var(--control);
+  margin: calc(-1 * var(--space-3)) calc(-1 * var(--space-3)) calc(-1 * var(--space-3)) 0;
+  color: var(--muted);
+  touch-action: none;
+  cursor: grab;
+}
+
+.sorting > .list-item {
+  transition: transform var(--speed) var(--ease);
+}
+
+.sorting.settling > .list-item,
+.sorting > .list-item.dragging {
+  transition: none;
+}
+
+.list-item.dragging {
+  position: relative;
+  z-index: 1;
+  background: var(--surface);
+  box-shadow: var(--shadow-float);
+  cursor: grabbing;
+}
+
+.list-item.dragging::before {
+  opacity: 0;
+}
+
 .note-action {
   padding: 0;
   border: 0;

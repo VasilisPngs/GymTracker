@@ -1,14 +1,15 @@
 import { TABLES, readAll, writeRows, prune } from "./db.js";
 import { scheduleSync, syncEvents } from "./sync.js";
 
-export const MUSCLE_GROUPS = ["Back", "LowerBack", "Chest", "Quads", "Hamstrings", "Glutes", "Calves", "Abductors", "Adductors", "Shoulders", "Traps", "Neck", "Biceps", "Triceps", "Forearms", "Abs", "Cardio"];
+export const MUSCLE_GROUPS = ["Back", "LowerBack", "Chest", "Quads", "Hamstrings", "Calves", "Shoulders", "Traps", "Biceps", "Triceps", "Forearms", "Abs", "Adductors", "Abductors", "Glutes", "Neck", "Cardio"];
 
 export const storeEvents = new EventTarget();
 
 const TICK_WINDOW_MS = 12 * 3600000;
 const DEFAULT_REST = 120;
+const GROUP_ORDER = "groupOrder";
 
-const cache = { exercises: new Map(), exercise_sets: new Map() };
+const cache = { exercises: new Map(), exercise_sets: new Map(), prefs: new Map() };
 let setsByExercise = null;
 
 const uid = () => crypto.randomUUID();
@@ -60,7 +61,34 @@ const live = () => [...cache.exercises.values()].filter((row) => !row.deleted_at
 
 export const exercisesIn = (group) => live().filter((row) => row.muscle_group === group).sort(byPosition);
 
-export const groupsInUse = () => MUSCLE_GROUPS.filter((group) => live().some((row) => row.muscle_group === group));
+function savedGroupOrder() {
+  const row = cache.prefs.get(GROUP_ORDER);
+  if (!row || row.deleted_at) return null;
+  try {
+    const order = JSON.parse(row.value);
+    return Array.isArray(order) ? order.filter((group) => MUSCLE_GROUPS.includes(group)) : null;
+  } catch {
+    return null;
+  }
+}
+
+export function groupOrder() {
+  const saved = savedGroupOrder() || [];
+  return [...new Set(saved), ...MUSCLE_GROUPS.filter((group) => !saved.includes(group))];
+}
+
+export const customGroupOrder = () => savedGroupOrder() !== null;
+
+export async function setGroupOrder(order) {
+  const current = cache.prefs.get(GROUP_ORDER);
+  if (order.every((group, position) => group === MUSCLE_GROUPS[position])) {
+    if (current && !current.deleted_at) await commit([{ table: "prefs", row: { ...current, deleted_at: now() } }]);
+    return;
+  }
+  await commit([{ table: "prefs", row: { id: GROUP_ORDER, value: JSON.stringify(order), deleted_at: null } }]);
+}
+
+export const groupsInUse = () => groupOrder().filter((group) => live().some((row) => row.muscle_group === group));
 
 export const setsOf = (exerciseId) => (index().get(exerciseId) || []).slice();
 

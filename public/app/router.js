@@ -1,7 +1,8 @@
 const ROUTES = [
   { pattern: /^\/$/, name: "exercises", tab: "/", params: () => ({}) },
   { pattern: /^\/exercise\/([\w-]+)$/, name: "exercise", tab: "/", params: (match) => ({ id: match[1] }) },
-  { pattern: /^\/settings$/, name: "settings", tab: "/settings", params: () => ({}) }
+  { pattern: /^\/settings$/, name: "settings", tab: "/settings", params: () => ({}) },
+  { pattern: /^\/settings\/groups$/, name: "groups", tab: "/settings", params: () => ({}) }
 ];
 
 const entries = [];

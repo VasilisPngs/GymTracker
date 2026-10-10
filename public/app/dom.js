@@ -44,7 +44,8 @@ const ICON_PATHS = {
   arrowUp: "M12 19V5M6 11l6-6 6 6",
   arrowDown: "M12 5v14M6 13l6 6 6-6",
   trash: "M4.5 6.5h15M9.5 6.5v-2c0-.6.4-1 1-1h3c.6 0 1 .4 1 1v2M6.5 6.5l.9 12.6c.1.8.7 1.4 1.5 1.4h6.2c.8 0 1.4-.6 1.5-1.4l.9-12.6M10 10.5v6M14 10.5v6",
-  dumbbell: "M6.5 7v10M17.5 7v10M3.5 9.5v5M20.5 9.5v5M6.5 12h11"
+  dumbbell: "M6.5 7v10M17.5 7v10M3.5 9.5v5M20.5 9.5v5M6.5 12h11",
+  grip: "M4.5 8h15M4.5 12h15M4.5 16h15"
 };
 
 export function icon(name) {
@@ -52,6 +53,76 @@ export function icon(name) {
     return svg("svg", { class: "icon solid", viewBox: "0 0 24 24" }, [5, 12, 19].map((cx) => svg("circle", { cx, cy: 12, r: 1.9 })));
   }
   return svg("svg", { class: "icon", viewBox: "0 0 24 24" }, svg("path", { d: ICON_PATHS[name] }));
+}
+
+export function sortable(list, onSort) {
+  list.addEventListener("pointerdown", (event) => {
+    const handle = event.target.closest(".drag-handle");
+    if (!handle || event.button > 0) return;
+    event.preventDefault();
+    const row = handle.closest(".list-item");
+    const rows = [...list.children];
+    const from = rows.indexOf(row);
+    const step = row.offsetHeight;
+    const startY = event.clientY;
+    const startScroll = scrollY;
+    let pointerY = startY;
+    let to = from;
+    let frame = 0;
+    const offset = () => Math.max(-from * step, Math.min((rows.length - 1 - from) * step, pointerY - startY + scrollY - startScroll));
+    const layout = () => {
+      const dy = offset();
+      to = Math.max(0, Math.min(rows.length - 1, from + Math.round(dy / step)));
+      row.style.transform = `translateY(${dy}px)`;
+      rows.forEach((other, position) => {
+        if (other === row) return;
+        const shift = position > from && position <= to ? -step : position < from && position >= to ? step : 0;
+        other.style.transform = shift ? `translateY(${shift}px)` : "";
+      });
+    };
+    const edge = () => {
+      const top = rootLength("--topbar") + step;
+      const bottom = innerHeight - rootLength("--tabbar") - step;
+      const speed = pointerY < top ? pointerY - top : pointerY > bottom ? pointerY - bottom : 0;
+      if (speed) {
+        scrollBy(0, speed / 4);
+        layout();
+      }
+      frame = requestAnimationFrame(edge);
+    };
+    const move = (moveEvent) => {
+      pointerY = moveEvent.clientY;
+      layout();
+    };
+    const end = () => {
+      cancelAnimationFrame(frame);
+      handle.removeEventListener("pointermove", move);
+      handle.removeEventListener("pointerup", end);
+      handle.removeEventListener("pointercancel", end);
+      const dy = offset();
+      list.classList.add("settling");
+      for (const other of rows) if (other !== row) other.style.removeProperty("transform");
+      if (to !== from) list.insertBefore(row, to > from ? rows[to].nextSibling : rows[to]);
+      row.style.transform = `translateY(${dy - (to - from) * step}px)`;
+      row.getBoundingClientRect();
+      list.classList.remove("settling");
+      row.classList.remove("dragging");
+      row.style.removeProperty("transform");
+      setTimeout(() => {
+        list.classList.remove("sorting");
+        if (to !== from) onSort([...list.children].map((node) => node.dataset.key));
+        list.dispatchEvent(new Event("swipeend", { bubbles: true }));
+      }, 260);
+    };
+    handle.setPointerCapture(event.pointerId);
+    list.classList.add("sorting");
+    row.classList.add("dragging");
+    handle.addEventListener("pointermove", move);
+    handle.addEventListener("pointerup", end);
+    handle.addEventListener("pointercancel", end);
+    frame = requestAnimationFrame(edge);
+  });
+  return list;
 }
 
 export function emptyState(symbol, title, message, action) {

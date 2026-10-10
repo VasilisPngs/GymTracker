@@ -1,9 +1,12 @@
-import { el, clear, toast, confirmAction, switchInput } from "../dom.js";
-import { exportData, planImport, applyImport } from "../store.js";
-import { t, language, languages, setLanguage, tn, tc } from "../i18n.js";
+import { el, icon, clear, toast, confirmAction, switchInput, sortable } from "../dom.js";
+import { MUSCLE_GROUPS, exportData, planImport, applyImport, groupOrder, customGroupOrder, setGroupOrder } from "../store.js";
+import { t, language, languages, setLanguage, tn, tc, muscleGroupName } from "../i18n.js";
+import { goBack } from "../router.js";
 import { syncEvents, getSyncState, requestSync } from "../sync.js";
 import { themeMode, themeModes, setTheme } from "../theme.js";
 import { pushSupported, pushEnabled, enablePush, disablePush } from "../push.js";
+
+const barLead = document.getElementById("bar-lead");
 
 function row(label, control) {
   return el("label", { class: "list-item" }, [el("span", { class: "grow", text: label }), control]);
@@ -126,7 +129,8 @@ export function renderSettings(container) {
                 el("option", { value: code, text: new Intl.DisplayNames([code], { type: "language" }).of(code), selected: code === language() })
               )
             )
-          )
+          ),
+          el("a", { class: "list-item", href: "/settings/groups", "data-link": "" }, [el("span", { class: "grow", text: t("groupOrder") }), icon("chevron")])
         ])
       ])
     ])
@@ -163,4 +167,27 @@ export function renderSettings(container) {
       syncNote()
     ])
   );
+}
+
+export function renderGroups(container) {
+  barLead.append(el("button", { class: "bar-btn", type: "button", onclick: () => goBack("/settings") }, icon("back")));
+  container.append(el("h1", { text: t("muscleGroups") }));
+  const rows = groupOrder().map((group) =>
+    el("div", { class: "list-item", dataset: { key: group } }, [el("span", { class: "grow", text: muscleGroupName(group) }), el("span", { class: "drag-handle" }, icon("grip"))])
+  );
+  container.append(
+    el("section", { class: "group" }, [
+      el("div", { class: "card flush" }, [sortable(el("div", { class: "list" }, rows), setGroupOrder)]),
+      el("p", { class: "tiny group-note", text: t("groupOrderNote") })
+    ])
+  );
+  if (customGroupOrder()) {
+    container.append(
+      el("section", { class: "group" }, [
+        el("div", { class: "card flush" }, [
+          el("div", { class: "list" }, [el("button", { class: "list-action", type: "button", text: t("resetOrder"), onclick: () => setGroupOrder(MUSCLE_GROUPS) })])
+        ])
+      ])
+    );
+  }
 }

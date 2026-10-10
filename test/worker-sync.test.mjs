@@ -14,13 +14,13 @@ test("stores a push under one new rev and hands it back with cursors", async () 
   assert.deepEqual(first.json.changes.exercises.map((row) => [row.id, row.name, row.rev]), [[exercise.id, "Chest press", 1]]);
   assert.deepEqual(ids(first.json.changes.exercise_sets), ids(sets));
   assert.ok(first.json.changes.exercise_sets.every((row) => row.rev === 1 && row.deleted_at === undefined));
-  assert.deepEqual(first.json.cursors, { exercises: { rev: 1, id: exercise.id }, exercise_sets: { rev: 1, id: ids(sets)[1] } });
+  assert.deepEqual(first.json.cursors, { exercises: { rev: 1, id: exercise.id }, exercise_sets: { rev: 1, id: ids(sets)[1] }, prefs: { rev: 0, id: "" } });
   assert.equal(first.json.hasMore, false);
   assert.equal(first.json.deletions, 1);
-  assert.deepEqual(first.json.live, { exercises: [exercise.id], exercise_sets: ids(sets) });
+  assert.deepEqual(first.json.live, { exercises: [exercise.id], exercise_sets: ids(sets), prefs: [] });
 
   const second = await sync(worker, env, { cursors: first.json.cursors, deletions: first.json.deletions, mutations: [] });
-  assert.deepEqual(second.json.changes, { exercises: [], exercise_sets: [] });
+  assert.deepEqual(second.json.changes, { exercises: [], exercise_sets: [], prefs: [] });
   assert.deepEqual(second.json.cursors, first.json.cursors);
   assert.equal(second.json.live, null);
 });
@@ -120,4 +120,15 @@ test("ignores malformed cursors and starts from the beginning", async () => {
   const pull = await sync(worker, env, { cursors: { exercises: { rev: "abc", id: 7 }, exercise_sets: null }, deletions: 1, mutations: [] });
   assert.equal(pull.json.changes.exercises.length, 1);
   assert.deepEqual(pull.json.cursors.exercise_sets, { rev: 0, id: "" });
+});
+
+test("a saved preference syncs to other clients and its removal reaches them as a deletion", async () => {
+  const env = environment();
+  const order = JSON.stringify(["Chest", "Back"]);
+  const saved = await sync(worker, env, { mutations: [mutation("prefs", { id: "groupOrder", value: order })] });
+  assert.deepEqual(saved.json.changes.prefs.map((row) => [row.id, row.value]), [["groupOrder", order]]);
+  const other = await sync(worker, env, { cursors: { prefs: { rev: 0, id: "" } } });
+  assert.deepEqual(other.json.changes.prefs.map((row) => row.value), [order]);
+  const reset = await sync(worker, env, { deletions: 1, mutations: [mutation("prefs", { id: "groupOrder", deleted_at: 1700000002000 })] });
+  assert.deepEqual(reset.json.live.prefs, []);
 });
