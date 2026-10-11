@@ -75,7 +75,7 @@ async function sendPush(env, job) {
   });
 }
 
-export class RestAlarm {
+export class RestTimer {
   constructor(state, env) {
     this.state = state;
     this.env = env;
