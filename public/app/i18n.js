@@ -123,7 +123,17 @@ const STRINGS = {
   progressPerExercise: ["Progress per exercise", "Πρόοδος ανά άσκηση"],
   progressNote: ["The line follows the best set of each workout as an estimated one-rep max.", "Η γραμμή ακολουθεί το καλύτερο σετ κάθε προπόνησης ως εκτιμώμενο μέγιστο μίας επανάληψης."],
   noStats: ["No stats yet", "Δεν υπάρχουν στατιστικά ακόμα"],
-  noStatsHint: ["Finish a workout and they show up here.", "Ολοκλήρωσε μια προπόνηση και θα εμφανιστούν εδώ."]
+  noStatsHint: ["Finish a workout and they show up here.", "Ολοκλήρωσε μια προπόνηση και θα εμφανιστούν εδώ."],
+  showAll: ["Show All", "Εμφάνιση όλων"],
+  historyTitle: ["History", "Ιστορικό"],
+  historyEmpty: ["No finished workouts yet.", "Καμία ολοκληρωμένη προπόνηση ακόμα."],
+  workoutNotFound: ["Workout not found.", "Η προπόνηση δεν βρέθηκε."],
+  deleteWorkout: ["Delete workout", "Διαγραφή προπόνησης"],
+  deleteWorkoutBody: ["It leaves Stats and History. The exercise cards stay as they are.", "Φεύγει από τα Στατιστικά και το Ιστορικό. Οι κάρτες των ασκήσεων μένουν όπως είναι."],
+  recordNote: ["Corrections here change Stats only. The exercise cards stay as they are.", "Οι διορθώσεις εδώ αλλάζουν μόνο τα Στατιστικά. Οι κάρτες των ασκήσεων μένουν όπως είναι."],
+  estimatedMax: ["Estimated max", "Εκτιμώμενο μέγιστο"],
+  mostReps: ["Most reps", "Περισσότερες επαναλήψεις"],
+  repsNote: ["The line follows the set with the most reps in each workout.", "Η γραμμή ακολουθεί το σετ με τις περισσότερες επαναλήψεις σε κάθε προπόνηση."]
 };
 
 const PLURALS = {

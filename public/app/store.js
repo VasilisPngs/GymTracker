@@ -490,11 +490,17 @@ function finishedSessions() {
       const owner = exercise(item.exercise_id);
       if (!owner) continue;
       const sets = workoutSets(item.id).filter((set) => set.done_at);
-      if (sets.length) entries.push({ exercise: owner, sets });
+      if (sets.length) entries.push({ item, exercise: owner, sets });
     }
     if (entries.length) sessions.push({ workout: row, entries });
   }
   return sessions.sort((a, b) => a.workout.started_at - b.workout.started_at);
+}
+
+export const workoutHistory = () => finishedSessions().reverse();
+
+export function finishedWorkout(id) {
+  return finishedSessions().find((session) => session.workout.id === id) || null;
 }
 
 function bucket(sessions, from, to) {

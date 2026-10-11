@@ -1,4 +1,4 @@
-import { svg } from "./dom.js";
+import { el, svg } from "./dom.js";
 
 export function sparkline(values) {
   const width = 100;
@@ -22,4 +22,77 @@ export function sparkline(values) {
     svg("path", { class: "area", d: `${line} L${width} ${height} L0 ${height} Z` }),
     svg("path", { d: line, "vector-effect": "non-scaling-stroke" })
   ]);
+}
+
+function scale(values) {
+  const min = Math.min(...values);
+  const max = Math.max(...values);
+  const raw = (max - min || Math.max(1, max * 0.1)) / 3;
+  const power = 10 ** Math.floor(Math.log10(raw));
+  const step = [1, 2, 2.5, 5, 10].map((factor) => factor * power).find((value) => value >= raw);
+  let low = Math.floor(min / step) * step;
+  let high = Math.ceil(max / step) * step;
+  if (low >= min) low -= step;
+  if (high <= max) high += step;
+  low = Math.max(0, low);
+  const ticks = [];
+  for (let value = low; value <= high + step / 2; value += step) ticks.push(Math.round(value * 100) / 100);
+  return { low, high, ticks };
+}
+
+export function progressChart(points, { format, axis, onSelect }) {
+  const values = points.map((point) => point.value);
+  const { low, high, ticks } = scale(values);
+  const first = points[0].at;
+  const span = points[points.length - 1].at - first;
+  const xs = points.map((point) => (span ? (point.at - first) / span : 0.5));
+  const ys = values.map((value) => 1 - (value - low) / (high - low));
+  const coords = xs.map((x, index) => `${(x * 100).toFixed(3)} ${(ys[index] * 100).toFixed(3)}`);
+  const line = `M${coords.join(" L")}`;
+  const shapes = [];
+  if (points.length > 1) {
+    shapes.push(svg("path", { class: "area", d: `${line} L${(xs[xs.length - 1] * 100).toFixed(3)} 100 L${(xs[0] * 100).toFixed(3)} 100 Z` }));
+    shapes.push(svg("path", { class: "line", d: line, "vector-effect": "non-scaling-stroke" }));
+  }
+  const dots = points.map((_, index) => el("span", { class: "chart-dot", style: `left: ${xs[index] * 100}%; top: ${ys[index] * 100}%` }));
+  const rule = el("span", { class: "chart-rule" });
+  const plot = el("div", { class: "chart-plot" }, [
+    ...ticks.map((value) => el("span", { class: "chart-tick", style: `top: ${(1 - (value - low) / (high - low)) * 100}%` }, el("span", { class: "num", text: format(value) }))),
+    svg("svg", { viewBox: "0 0 100 100", preserveAspectRatio: "none", "aria-hidden": "true" }, shapes),
+    rule,
+    ...dots
+  ]);
+  const labels = points.length > 1 ? [axis(first), axis(points[points.length - 1].at)] : [axis(first)];
+  const chart = el("div", { class: points.length > 24 ? "chart dense" : "chart" }, [plot, el("div", { class: points.length > 1 ? "chart-axis" : "chart-axis single" }, labels.map((text) => el("span", { text })))]);
+  let selected = -1;
+  const select = (index) => {
+    if (index === selected) return;
+    if (selected >= 0) dots[selected].classList.remove("on");
+    selected = index;
+    if (index >= 0) {
+      dots[index].classList.add("on");
+      rule.style.left = `${xs[index] * 100}%`;
+    }
+    rule.classList.toggle("on", index >= 0);
+    onSelect(index >= 0 ? index : null);
+  };
+  const pick = (event) => {
+    const box = plot.getBoundingClientRect();
+    const x = (event.clientX - box.left) / box.width;
+    let nearest = 0;
+    xs.forEach((value, index) => {
+      if (Math.abs(value - x) < Math.abs(xs[nearest] - x)) nearest = index;
+    });
+    select(nearest);
+  };
+  chart.addEventListener("pointerdown", pick);
+  chart.addEventListener("pointermove", (event) => {
+    if (event.pointerType === "mouse" || event.buttons) pick(event);
+  });
+  chart.addEventListener("pointerup", (event) => {
+    if (event.pointerType !== "mouse") select(-1);
+  });
+  chart.addEventListener("pointercancel", () => select(-1));
+  chart.addEventListener("pointerleave", () => select(-1));
+  return chart;
 }

@@ -667,6 +667,128 @@ textarea {
   stroke: none;
 }
 
+.chart-head {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.chart-value {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-1);
+}
+
+.chart-value b {
+  font-size: var(--text-large);
+  font-weight: var(--fw-semibold);
+  letter-spacing: -0.01em;
+}
+
+.chart {
+  position: relative;
+  height: 14rem;
+  margin-top: var(--space-2);
+  touch-action: pan-y;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+
+.chart-plot {
+  position: absolute;
+  inset: var(--space-2) 2.75rem 1.75rem 0;
+}
+
+.chart-plot svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.chart-plot .line {
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 2;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+
+.chart-plot .area {
+  fill: color-mix(in srgb, var(--accent) 14%, transparent);
+  stroke: none;
+}
+
+.chart-tick {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 1px;
+  background: var(--border);
+}
+
+.chart-tick span {
+  position: absolute;
+  left: calc(100% + var(--space-2));
+  top: 0;
+  transform: translateY(-50%);
+  font-size: var(--text-caption2);
+  color: var(--muted);
+  line-height: 1;
+}
+
+.chart-dot {
+  position: absolute;
+  width: 8px;
+  height: 8px;
+  margin: -4px 0 0 -4px;
+  border-radius: 50%;
+  background: var(--accent);
+  box-shadow: 0 0 0 2px var(--surface);
+  transition: transform var(--speed-fast) var(--ease), opacity var(--speed-fast) var(--ease);
+}
+
+.chart-dot.on {
+  transform: scale(1.5);
+}
+
+.chart.dense .chart-dot:not(.on) {
+  opacity: 0;
+}
+
+.chart-rule {
+  position: absolute;
+  top: calc(-1 * var(--space-2));
+  bottom: 0;
+  width: 1px;
+  margin-left: -0.5px;
+  background: var(--muted);
+  opacity: 0;
+  transition: opacity var(--speed-fast) var(--ease);
+}
+
+.chart-rule.on {
+  opacity: 1;
+}
+
+.chart-axis {
+  position: absolute;
+  left: 0;
+  right: 2.75rem;
+  bottom: 0;
+  display: flex;
+  justify-content: space-between;
+  font-size: var(--text-caption2);
+  color: var(--muted);
+  line-height: 1;
+}
+
+.chart-axis.single {
+  justify-content: center;
+}
+
 .set-note {
   margin: 0;
   padding: var(--space-3) var(--pad) 0;

@@ -5,7 +5,8 @@ import { startSync, syncEvents, getSyncState } from "./sync.js";
 import { currentRoute, navigation, startRouter } from "./router.js";
 import { renderWorkout } from "./views/workout.js";
 import { renderExercises, renderExercise } from "./views/cards.js";
-import { renderStats } from "./views/stats.js";
+import { renderStats, renderProgress } from "./views/stats.js";
+import { renderHistory, renderRecord } from "./views/history.js";
 import { renderSettings, renderGroups } from "./views/settings.js";
 import { t, applyLanguage, i18nEvents } from "./i18n.js";
 import { applyTheme, themeEvents } from "./theme.js";
@@ -22,11 +23,14 @@ const VIEWS = {
   exercises: renderExercises,
   exercise: renderExercise,
   stats: renderStats,
+  history: renderHistory,
+  record: renderRecord,
+  progress: renderProgress,
   settings: renderSettings,
   groups: renderGroups
 };
 
-const DEPTH = { exercise: 1, groups: 1 };
+const DEPTH = { exercise: 1, groups: 1, history: 1, progress: 1, record: 2 };
 
 const TAB_LABELS = { workout: "tabWorkout", exercises: "tabExercises", stats: "tabStats", settings: "tabSettings" };
 
