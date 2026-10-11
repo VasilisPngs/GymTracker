@@ -326,9 +326,8 @@ test("a program starts a workout with each card's numbers and finishing writes t
   assert.deepEqual(store.setsOf(press.id).map((set) => [set.weight_kg, set.reps]), [[62.5, 10], [60, 10], [60, 10]]);
   assert.deepEqual(store.workoutItems(workout.id).map((item) => item.exercise_id), [press.id]);
   assert.equal(store.workoutSets(store.workoutItems(workout.id)[0].id).length, 2);
-  assert.ok(store.lastDone(press.id) > 0);
-  assert.equal(store.lastDone(row.id), null);
-  assert.ok(store.lastTrained(program.id) > 0);
+  assert.deepEqual(store.exerciseProgress().map((entry) => entry.exercise.id), [press.id]);
+  assert.deepEqual(store.workoutHistory().map((session) => session.workout.program_id), [program.id]);
   await client.requestSync();
   await settled();
   assert.equal(count("workouts"), 1);
@@ -485,11 +484,11 @@ test("closing a forgotten workout deletes nothing, so ticks that arrive later fr
   await settled();
   await until(() => store.workoutSets(item.id).filter((set) => set.done_at).length === 3);
   assert.equal(rows(env, `SELECT COUNT(*) AS n FROM workout_sets WHERE workout_exercise_id = '${item.id}' AND done_at IS NOT NULL`)[0].n, 3);
-  assert.ok(store.lastTrained(program.id) > 0);
+  assert.deepEqual(store.workoutHistory().map((session) => session.workout.id), [workout.id]);
 });
 
 test("deleting an exercise or a group removes the finished workouts it empties and counts what History loses", async () => {
-  const { press, row, program } = await training();
+  const { press, row } = await training();
   const finish = async (exerciseIds) => {
     const workout = await store.startWorkout();
     for (const id of exerciseIds) await store.addToWorkout(workout.id, id);
@@ -510,7 +509,7 @@ test("deleting an exercise or a group removes the finished workouts it empties a
   assert.deepEqual(store.workoutHistory().map((session) => session.workout.id), [both.id]);
   await store.deleteGroup("Back");
   assert.equal(store.workout(both.id), null);
-  assert.equal(store.lastTrained(program.id), null);
+  assert.deepEqual(store.workoutHistory(), []);
   await client.requestSync();
   await settled();
   assert.equal(count("workouts"), 0);

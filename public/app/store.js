@@ -153,16 +153,6 @@ export function groupsInUse() {
 
 export const setsOf = (exerciseId) => listed(index().sets, exerciseId);
 
-export function lastDone(exerciseId) {
-  let latest = 0;
-  for (const item of listed(index().exerciseItems, exerciseId)) {
-    const row = workout(item.workout_id);
-    if (!row || !row.finished_at) continue;
-    for (const set of workoutSets(item.id)) if (set.done_at > latest) latest = set.done_at;
-  }
-  return latest || null;
-}
-
 function exerciseRemoval(row, stamp) {
   const items = listed(index().exerciseItems, row.id);
   return [
@@ -336,12 +326,6 @@ export async function removeFromProgram(itemId) {
 }
 
 export const setProgramOrder = (programId, ids) => reorder("program_exercises", listed(index().programItems, programId), ids);
-
-export function lastTrained(programId) {
-  let latest = 0;
-  for (const { workout: row } of finishedSessions()) if (row.program_id === programId && row.started_at > latest) latest = row.started_at;
-  return latest || null;
-}
 
 export const workout = (id) => alive(cache.workouts.get(id));
 

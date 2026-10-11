@@ -1,5 +1,5 @@
 import { el, icon, stepper, popMenu, confirmAction, promptSheet, edgeFade, swipeAction, sortable, formatDuration, emptyState, toast } from "../dom.js";
-import { t, tn, relativeDay } from "../i18n.js";
+import { t, tn } from "../i18n.js";
 import {
   groupName,
   exercise,
@@ -12,7 +12,6 @@ import {
   addToProgram,
   removeFromProgram,
   setProgramOrder,
-  lastTrained,
   activeWorkout,
   startWorkout,
   workoutItems,
@@ -156,7 +155,6 @@ function renderPrograms(container) {
   }
   if (list.length > 1) container.append(el("div", { class: "list-bar" }, programChips(list, active)));
   const items = programItems(active.id);
-  const trained = lastTrained(active.id);
   const taken = new Set(items.map((item) => item.exercise_id));
   container.append(
     el("section", { class: "group" }, [
@@ -165,7 +163,7 @@ function renderPrograms(container) {
         items.length ? sortable(el("div", { class: "list" }, items.map(programRow)), (ids) => setProgramOrder(active.id, ids)) : emptyState("dumbbell", t("noExercises"), t("programEmpty")),
         el("button", { class: "list-action", type: "button", text: t("addExercise"), onclick: () => pickExercise(t("addExercise"), (id) => addToProgram(active.id, id), taken) })
       ]),
-      el("p", { class: "tiny group-note", text: [tn(items.length, "exercise"), trained ? t("lastDone", { when: relativeDay(trained) }) : t("neverDone")].join(" · ") })
+      el("p", { class: "tiny group-note", text: tn(items.length, "exercise") })
     ]),
     el("button", { class: "btn primary", type: "button", text: t("startWorkout"), disabled: items.length === 0, onclick: () => begin(active.id) }),
     empty
