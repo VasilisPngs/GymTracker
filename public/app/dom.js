@@ -32,7 +32,7 @@ export function svg(tag, props = {}, children = []) {
 }
 
 const ICON_PATHS = {
-  check: "M5 12.5l4.5 4.5L19 7.5",
+  check: "M6 13.1L10.2 18L18 6",
   close: "M6.5 6.5l11 11M17.5 6.5l-11 11",
   plus: "M12 5v14M5 12h14",
   minus: "M5 12h14",
@@ -53,9 +53,9 @@ const ICON_PATHS = {
 
 export function icon(name) {
   if (name === "more") {
-    return svg("svg", { class: "icon solid", viewBox: "0 0 24 24" }, [5, 12, 19].map((cx) => svg("circle", { cx, cy: 12, r: 1.9 })));
+    return svg("svg", { class: "icon solid", viewBox: "0 0 24 24", "data-icon": name }, [5, 12, 19].map((cx) => svg("circle", { cx, cy: 12, r: 2.1 })));
   }
-  return svg("svg", { class: "icon", viewBox: "0 0 24 24" }, svg("path", { d: ICON_PATHS[name] }));
+  return svg("svg", { class: "icon", viewBox: "0 0 24 24", "data-icon": name }, svg("path", { d: ICON_PATHS[name] }));
 }
 
 export function sortable(list, onSort) {
