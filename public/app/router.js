@@ -1,6 +1,8 @@
 const ROUTES = [
-  { pattern: /^\/$/, name: "exercises", tab: "/", params: () => ({}) },
-  { pattern: /^\/exercise\/([\w-]+)$/, name: "exercise", tab: "/", params: (match) => ({ id: match[1] }) },
+  { pattern: /^\/$/, name: "workout", tab: "/", params: () => ({}) },
+  { pattern: /^\/exercises$/, name: "exercises", tab: "/exercises", params: () => ({}) },
+  { pattern: /^\/exercise\/([\w-]+)$/, name: "exercise", tab: "/exercises", params: (match) => ({ id: match[1] }) },
+  { pattern: /^\/stats$/, name: "stats", tab: "/stats", params: () => ({}) },
   { pattern: /^\/settings$/, name: "settings", tab: "/settings", params: () => ({}) },
   { pattern: /^\/settings\/groups$/, name: "groups", tab: "/settings", params: () => ({}) }
 ];
@@ -18,7 +20,7 @@ export function currentRoute() {
     const match = path.match(route.pattern);
     if (match) return { name: route.name, tab: route.tab, params: route.params(match) };
   }
-  return { name: "exercises", tab: "/", params: {} };
+  return { name: "workout", tab: "/", params: {} };
 }
 
 export const navigation = () => motion;

@@ -1,5 +1,6 @@
 :root {
   --set-columns: var(--control) minmax(0, 1.2fr) minmax(0, 1fr) var(--control);
+  --plan-columns: var(--control) minmax(0, 1.2fr) minmax(0, 1fr);
   color-scheme: light dark;
   --bg: light-dark(#f2f2f7, #000000);
   --surface: light-dark(#ffffff, #1c1c1e);
@@ -273,6 +274,13 @@ a:not([target="_blank"]) {
   box-shadow: inset 0 1px 0 var(--glass-edge);
   backdrop-filter: none;
   color: #ffffff;
+}
+
+.bar-btn.label {
+  width: auto;
+  padding: 0 var(--pad);
+  font: inherit;
+  font-weight: var(--fw-semibold);
 }
 
 .bar-btn.primary:disabled {
@@ -600,6 +608,70 @@ textarea {
 
 .set-grid.done {
   background: color-mix(in srgb, var(--success) 8%, var(--surface));
+}
+
+.set-grid.plan {
+  grid-template-columns: var(--plan-columns);
+}
+
+.stat-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-3);
+}
+
+.stat {
+  gap: var(--space-1);
+}
+
+.stat-value {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.stat-value b {
+  font-size: calc(28rem / 17);
+  font-weight: var(--fw-semibold);
+  letter-spacing: -0.01em;
+}
+
+.delta {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  color: var(--muted);
+  font-size: var(--text-footnote);
+}
+
+.delta .icon {
+  width: 13px;
+  height: 13px;
+}
+
+.spark {
+  flex: none;
+  width: 64px;
+  height: 28px;
+}
+
+.spark path {
+  stroke: var(--accent);
+  stroke-width: 2;
+  fill: none;
+}
+
+.spark .area {
+  fill: color-mix(in srgb, var(--accent) 14%, transparent);
+  stroke: none;
+}
+
+.set-note {
+  margin: 0;
+  padding: var(--space-3) var(--pad) 0;
+  color: var(--muted);
+  white-space: pre-wrap;
 }
 
 .swipe {
@@ -1253,6 +1325,7 @@ body:has(.sheet-backdrop[open]:not(.closing)) .toast-host {
   :root {
     --tabbar: 0px;
     --set-columns: var(--control) minmax(0, 12rem) minmax(0, 12rem) var(--control);
+    --plan-columns: var(--control) minmax(0, 12rem) minmax(0, 12rem);
   }
 
   .tabbar {
@@ -1426,6 +1499,7 @@ h1 + .tiny {
 @media (max-width: 22.5rem) {
   :root {
     --set-columns: var(--control-s) minmax(0, 1.2fr) minmax(0, 1fr) var(--control-s);
+    --plan-columns: var(--control-s) minmax(0, 1.2fr) minmax(0, 1fr);
   }
 
   .set-grid {

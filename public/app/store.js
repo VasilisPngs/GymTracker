@@ -6,34 +6,51 @@ export const MUSCLE_GROUPS = ["Back", "LowerBack", "Chest", "Quads", "Hamstrings
 
 export const storeEvents = new EventTarget();
 
-const TICK_WINDOW_MS = 12 * 3600000;
+const ACTIVE_WINDOW_MS = 12 * 3600000;
 const DEFAULT_REST = 120;
 const GROUPS = "groups";
 
-const cache = { exercises: new Map(), exercise_sets: new Map(), prefs: new Map() };
-let setsByExercise = null;
+const cache = Object.fromEntries(TABLES.map((table) => [table, new Map()]));
+let indexes = null;
 
 const uid = () => crypto.randomUUID();
 const now = () => Date.now();
 const byPosition = (a, b) => a.position - b.position || a.created_at - b.created_at;
+const alive = (row) => (row && !row.deleted_at ? row : null);
+const rowsOf = (table) => [...cache[table].values()].filter((row) => !row.deleted_at);
+const nextPosition = (rows) => (rows.length ? rows[rows.length - 1].position + 1 : 0);
+const removal = (table, row, stamp) => ({ table, row: { ...row, deleted_at: stamp } });
+
+function groupBy(table, key) {
+  const map = new Map();
+  for (const row of rowsOf(table)) {
+    const rows = map.get(row[key]);
+    if (rows) rows.push(row);
+    else map.set(row[key], [row]);
+  }
+  for (const rows of map.values()) rows.sort(byPosition);
+  return map;
+}
 
 function index() {
-  if (setsByExercise) return setsByExercise;
-  setsByExercise = new Map();
-  for (const row of cache.exercise_sets.values()) {
-    if (row.deleted_at) continue;
-    const rows = setsByExercise.get(row.exercise_id);
-    if (rows) rows.push(row);
-    else setsByExercise.set(row.exercise_id, [row]);
+  if (!indexes) {
+    indexes = {
+      sets: groupBy("exercise_sets", "exercise_id"),
+      programItems: groupBy("program_exercises", "program_id"),
+      workoutItems: groupBy("workout_exercises", "workout_id"),
+      workoutSets: groupBy("workout_sets", "workout_exercise_id"),
+      exerciseItems: groupBy("workout_exercises", "exercise_id")
+    };
   }
-  for (const rows of setsByExercise.values()) rows.sort(byPosition);
-  return setsByExercise;
+  return indexes;
 }
+
+const listed = (map, key) => (map.get(key) || []).slice();
 
 async function commit(entries) {
   if (entries.length === 0) return;
   for (const entry of entries) cache[entry.table].set(entry.row.id, entry.row);
-  setsByExercise = null;
+  indexes = null;
   await writeRows(entries);
   storeEvents.dispatchEvent(new CustomEvent("changed"));
   scheduleSync();
@@ -41,24 +58,25 @@ async function commit(entries) {
 
 async function hydrate() {
   for (const table of TABLES) cache[table] = new Map((await readAll(table)).map((row) => [row.id, row]));
-  setsByExercise = null;
+  indexes = null;
 }
 
 export async function initStore() {
   await hydrate();
   prune().catch(() => {});
+  await settleStale();
   syncEvents.addEventListener("changed", async () => {
     await hydrate();
     storeEvents.dispatchEvent(new CustomEvent("changed"));
   });
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState === "visible") settleStale();
+  });
 }
 
-export function exercise(id) {
-  const row = cache.exercises.get(id);
-  return row && !row.deleted_at ? row : null;
-}
+export const exercise = (id) => alive(cache.exercises.get(id));
 
-const live = () => [...cache.exercises.values()].filter((row) => !row.deleted_at);
+const live = () => rowsOf("exercises");
 
 export const exercisesIn = (group) => live().filter((row) => row.muscle_group === group).sort(byPosition);
 
@@ -126,11 +144,7 @@ export const groupSize = (id) => exercisesIn(id).length;
 export async function deleteGroup(id) {
   const { order, names } = groups();
   const stamp = now();
-  const extra = exercisesIn(id).flatMap((row) => [
-    { table: "exercises", row: { ...row, deleted_at: stamp } },
-    ...setsOf(row.id).map((set) => ({ table: "exercise_sets", row: { ...set, deleted_at: stamp } }))
-  ]);
-  await saveGroups(order.filter((group) => group !== id), names, extra);
+  await saveGroups(order.filter((group) => group !== id), names, exercisesIn(id).flatMap((row) => exerciseRemoval(row, stamp)));
 }
 
 export function groupsInUse() {
@@ -139,14 +153,27 @@ export function groupsInUse() {
   return [...order.filter((id) => used.has(id)), ...[...used].filter((id) => !order.includes(id))];
 }
 
-export const setsOf = (exerciseId) => (index().get(exerciseId) || []).slice();
-
-export const isDone = (set) => Boolean(set.done_at) && now() - set.done_at < TICK_WINDOW_MS;
+export const setsOf = (exerciseId) => listed(index().sets, exerciseId);
 
 export function lastDone(exerciseId) {
   let latest = 0;
-  for (const set of setsOf(exerciseId)) if (set.done_at > latest) latest = set.done_at;
+  for (const item of listed(index().exerciseItems, exerciseId)) {
+    const row = workout(item.workout_id);
+    if (!row || !row.finished_at) continue;
+    for (const set of workoutSets(item.id)) if (set.done_at > latest) latest = set.done_at;
+  }
   return latest || null;
+}
+
+function exerciseRemoval(row, stamp) {
+  const items = listed(index().exerciseItems, row.id);
+  return [
+    removal("exercises", row, stamp),
+    ...setsOf(row.id).map((set) => removal("exercise_sets", set, stamp)),
+    ...rowsOf("program_exercises").filter((item) => item.exercise_id === row.id).map((item) => removal("program_exercises", item, stamp)),
+    ...items.map((item) => removal("workout_exercises", item, stamp)),
+    ...items.flatMap((item) => workoutSets(item.id).map((set) => removal("workout_sets", set, stamp)))
+  ];
 }
 
 export async function createExercise(name, muscleGroup) {
@@ -163,7 +190,7 @@ export async function createExercise(name, muscleGroup) {
     created_at: stamp,
     deleted_at: null
   };
-  const set = { id: uid(), exercise_id: row.id, position: 0, weight_kg: null, reps: null, done_at: null, created_at: stamp, deleted_at: null };
+  const set = { id: uid(), exercise_id: row.id, position: 0, weight_kg: null, reps: null, created_at: stamp, deleted_at: null };
   await commit([{ table: "exercises", row }, { table: "exercise_sets", row: set }]);
   return row;
 }
@@ -182,11 +209,7 @@ export async function updateExercise(id, patch) {
 export async function deleteExercise(id) {
   const current = exercise(id);
   if (!current) return;
-  const stamp = now();
-  await commit([
-    { table: "exercises", row: { ...current, deleted_at: stamp } },
-    ...setsOf(id).map((set) => ({ table: "exercise_sets", row: { ...set, deleted_at: stamp } }))
-  ]);
+  await commit(exerciseRemoval(current, now()));
 }
 
 export async function moveExercise(id, direction) {
@@ -213,7 +236,6 @@ export async function addSet(exerciseId) {
         position: last ? last.position + 1 : 0,
         weight_kg: last?.weight_kg ?? null,
         reps: last?.reps ?? null,
-        done_at: null,
         created_at: now(),
         deleted_at: null
       }
@@ -233,34 +255,331 @@ export async function deleteSet(id) {
   await commit([{ table: "exercise_sets", row: { ...current, deleted_at: now() } }]);
 }
 
-export async function toggleSet(id) {
-  const current = cache.exercise_sets.get(id);
-  if (!current || current.deleted_at) return false;
-  const completing = !isDone(current);
-  await commit([{ table: "exercise_sets", row: { ...current, done_at: completing ? now() : null } }]);
+
+async function reorder(table, rows, ids) {
+  const byId = new Map(rows.map((row) => [row.id, row]));
+  const ordered = [...ids.filter((id) => byId.has(id)).map((id) => byId.get(id)), ...rows.filter((row) => !ids.includes(row.id))];
+  await commit(ordered.flatMap((row, position) => (row.position === position ? [] : [{ table, row: { ...row, position } }])));
+}
+
+function shift(rows, id, direction) {
+  const ids = rows.map((row) => row.id);
+  const from = ids.indexOf(id);
+  const to = from + direction;
+  if (from < 0 || to < 0 || to >= ids.length) return null;
+  ids.splice(to, 0, ids.splice(from, 1)[0]);
+  return ids;
+}
+
+export const programs = () => rowsOf("programs").sort(byPosition);
+
+export const program = (id) => alive(cache.programs.get(id));
+
+export const programItems = (programId) => listed(index().programItems, programId).filter((item) => exercise(item.exercise_id));
+
+export async function createProgram(title) {
+  const stamp = now();
+  const row = { id: uid(), title: title.trim(), position: nextPosition(programs()), created_at: stamp, deleted_at: null };
+  await commit([{ table: "programs", row }]);
+  return row;
+}
+
+export async function renameProgram(id, title) {
+  const current = program(id);
+  if (current) await commit([{ table: "programs", row: { ...current, title: title.trim() } }]);
+}
+
+export async function deleteProgram(id) {
+  const current = program(id);
+  if (!current) return;
+  const stamp = now();
+  await commit([removal("programs", current, stamp), ...listed(index().programItems, id).map((item) => removal("program_exercises", item, stamp))]);
+}
+
+export async function moveProgram(id, direction) {
+  const ids = shift(programs(), id, direction);
+  if (ids) await reorder("programs", programs(), ids);
+}
+
+export async function addToProgram(programId, exerciseId) {
+  if (!program(programId) || !exercise(exerciseId)) return;
+  const stamp = now();
+  const row = { id: uid(), program_id: programId, exercise_id: exerciseId, position: nextPosition(listed(index().programItems, programId)), created_at: stamp, deleted_at: null };
+  await commit([{ table: "program_exercises", row }]);
+}
+
+export async function removeFromProgram(itemId) {
+  const current = alive(cache.program_exercises.get(itemId));
+  if (current) await commit([removal("program_exercises", current, now())]);
+}
+
+export const setProgramOrder = (programId, ids) => reorder("program_exercises", listed(index().programItems, programId), ids);
+
+export function lastTrained(programId) {
+  let latest = 0;
+  for (const row of rowsOf("workouts")) if (row.program_id === programId && row.finished_at && row.started_at > latest) latest = row.started_at;
+  return latest || null;
+}
+
+export const workout = (id) => alive(cache.workouts.get(id));
+
+export const workoutItems = (workoutId) => listed(index().workoutItems, workoutId).filter((item) => exercise(item.exercise_id));
+
+export const workoutSets = (itemId) => listed(index().workoutSets, itemId);
+
+function lastActivity(row) {
+  let latest = row.started_at;
+  for (const item of listed(index().workoutItems, row.id)) for (const set of workoutSets(item.id)) if (set.done_at > latest) latest = set.done_at;
+  return latest;
+}
+
+const isActive = (row) => !row.finished_at && now() - lastActivity(row) < ACTIVE_WINDOW_MS;
+
+export function activeWorkout() {
+  return rowsOf("workouts").filter(isActive).sort((a, b) => b.started_at - a.started_at)[0] || null;
+}
+
+function itemEntries(workoutId, exerciseId, position, stamp) {
+  const item = { id: uid(), workout_id: workoutId, exercise_id: exerciseId, position, created_at: stamp, deleted_at: null };
+  const template = setsOf(exerciseId);
+  const sets = (template.length ? template : [{ weight_kg: null, reps: null }]).map((set, index) => ({
+    id: uid(),
+    workout_exercise_id: item.id,
+    position: index,
+    weight_kg: set.weight_kg ?? null,
+    reps: set.reps ?? null,
+    done_at: null,
+    created_at: stamp,
+    deleted_at: null
+  }));
+  return [{ table: "workout_exercises", row: item }, ...sets.map((row) => ({ table: "workout_sets", row }))];
+}
+
+export async function startWorkout(programId = null) {
+  await settleStale();
+  const current = activeWorkout();
+  if (current) return current;
+  const source = programId ? program(programId) : null;
+  const stamp = now();
+  const row = { id: uid(), program_id: source ? source.id : null, title: source ? source.title : null, started_at: stamp, finished_at: null, created_at: stamp, deleted_at: null };
+  const entries = [{ table: "workouts", row }];
+  if (source) programItems(source.id).forEach((item, position) => entries.push(...itemEntries(row.id, item.exercise_id, position, stamp)));
+  await commit(entries);
+  return row;
+}
+
+export async function addToWorkout(workoutId, exerciseId) {
+  if (!workout(workoutId) || !exercise(exerciseId)) return;
+  await commit(itemEntries(workoutId, exerciseId, nextPosition(listed(index().workoutItems, workoutId)), now()));
+}
+
+function itemRemoval(item, stamp) {
+  return [removal("workout_exercises", item, stamp), ...workoutSets(item.id).map((set) => removal("workout_sets", set, stamp))];
+}
+
+export async function removeFromWorkout(itemId) {
+  const current = alive(cache.workout_exercises.get(itemId));
+  if (current) await commit(itemRemoval(current, now()));
+}
+
+export async function moveWorkoutItem(itemId, direction) {
+  const current = alive(cache.workout_exercises.get(itemId));
+  if (!current) return;
+  const rows = listed(index().workoutItems, current.workout_id);
+  const ids = shift(rows, itemId, direction);
+  if (ids) await reorder("workout_exercises", rows, ids);
+}
+
+export async function addWorkoutSet(itemId) {
+  const sets = workoutSets(itemId);
+  const last = sets[sets.length - 1];
+  await commit([
+    {
+      table: "workout_sets",
+      row: { id: uid(), workout_exercise_id: itemId, position: nextPosition(sets), weight_kg: last?.weight_kg ?? null, reps: last?.reps ?? null, done_at: null, created_at: now(), deleted_at: null }
+    }
+  ]);
+}
+
+export async function updateWorkoutSet(id, patch) {
+  const current = alive(cache.workout_sets.get(id));
+  if (current) await commit([{ table: "workout_sets", row: { ...current, ...patch } }]);
+}
+
+export async function deleteWorkoutSet(id) {
+  const current = alive(cache.workout_sets.get(id));
+  if (current) await commit([removal("workout_sets", current, now())]);
+}
+
+export async function toggleWorkoutSet(id) {
+  const current = alive(cache.workout_sets.get(id));
+  if (!current) return false;
+  const completing = !current.done_at;
+  await commit([{ table: "workout_sets", row: { ...current, done_at: completing ? now() : null } }]);
   return completing;
+}
+
+function workoutRemoval(row, stamp) {
+  return [removal("workouts", row, stamp), ...listed(index().workoutItems, row.id).flatMap((item) => itemRemoval(item, stamp))];
+}
+
+export async function discardWorkout(id) {
+  const current = workout(id);
+  if (current) await commit(workoutRemoval(current, now()));
+}
+
+function cardEntries(exerciseId, sets, stamp) {
+  const current = setsOf(exerciseId);
+  const entries = [];
+  sets.forEach((set, position) => {
+    const existing = current[position];
+    if (!existing) {
+      entries.push({ table: "exercise_sets", row: { id: uid(), exercise_id: exerciseId, position, weight_kg: set.weight_kg, reps: set.reps, created_at: stamp, deleted_at: null } });
+    } else if (existing.position !== position || existing.weight_kg !== set.weight_kg || existing.reps !== set.reps) {
+      entries.push({ table: "exercise_sets", row: { ...existing, position, weight_kg: set.weight_kg, reps: set.reps } });
+    }
+  });
+  return entries;
+}
+
+export async function finishWorkout(id) {
+  const current = workout(id);
+  if (!current || current.finished_at) return null;
+  const stamp = now();
+  const done = new Map();
+  const entries = [];
+  for (const item of listed(index().workoutItems, id)) {
+    const sets = workoutSets(item.id);
+    const kept = sets.filter((set) => set.done_at);
+    if (kept.length === 0 || !exercise(item.exercise_id)) {
+      entries.push(...itemRemoval(item, stamp));
+      continue;
+    }
+    sets.filter((set) => !set.done_at).forEach((set) => entries.push(removal("workout_sets", set, stamp)));
+    done.set(item.exercise_id, [...(done.get(item.exercise_id) || []), ...kept]);
+  }
+  if (done.size === 0) {
+    await commit(workoutRemoval(current, stamp));
+    return "discarded";
+  }
+  const finished = isActive(current) ? stamp : lastActivity(current);
+  entries.push({ table: "workouts", row: { ...current, finished_at: finished } });
+  for (const [exerciseId, sets] of done) entries.push(...cardEntries(exerciseId, sets, stamp));
+  await commit(entries);
+  return "finished";
+}
+
+async function settleStale() {
+  for (const row of rowsOf("workouts")) if (!row.finished_at && !isActive(row)) await finishWorkout(row.id);
+}
+
+const DAY_MS = 86400000;
+
+function startOfDay(time) {
+  const date = new Date(time);
+  date.setHours(0, 0, 0, 0);
+  return date.getTime();
+}
+
+function finishedSessions() {
+  const sessions = [];
+  for (const row of rowsOf("workouts")) {
+    if (!row.finished_at) continue;
+    const entries = [];
+    for (const item of listed(index().workoutItems, row.id)) {
+      const owner = exercise(item.exercise_id);
+      if (!owner) continue;
+      const sets = workoutSets(item.id).filter((set) => set.done_at);
+      if (sets.length) entries.push({ exercise: owner, sets });
+    }
+    if (entries.length) sessions.push({ workout: row, entries });
+  }
+  return sessions.sort((a, b) => a.workout.started_at - b.workout.started_at);
+}
+
+function bucket(sessions, from, to) {
+  const totals = { workouts: 0, sets: 0, byGroup: {} };
+  for (const { workout: row, entries } of sessions) {
+    if (row.started_at < from || row.started_at >= to) continue;
+    totals.workouts += 1;
+    for (const { exercise: owner, sets } of entries) {
+      totals.sets += sets.length;
+      totals.byGroup[owner.muscle_group] = (totals.byGroup[owner.muscle_group] || 0) + sets.length;
+    }
+  }
+  return totals;
+}
+
+export function recentBreakdown(days = 7, weeks = 4) {
+  const sessions = finishedSessions();
+  const end = startOfDay(now()) + DAY_MS;
+  const middle = end - days * DAY_MS;
+  const current = bucket(sessions, middle, end);
+  const first = sessions.length ? startOfDay(sessions[0].workout.started_at) : middle;
+  const span = Math.max(0, Math.min(weeks, Math.floor(Math.round((middle - first) / DAY_MS) / days)));
+  if (span === 0) return { current, baseline: null };
+  const before = bucket(sessions, middle - span * days * DAY_MS, middle);
+  return {
+    current,
+    baseline: { workouts: before.workouts / span, sets: before.sets / span, byGroup: Object.fromEntries(Object.entries(before.byGroup).map(([group, value]) => [group, value / span])) }
+  };
+}
+
+export const estimatedMax = (set) => ((set.weight_kg || 0) > 0 ? set.weight_kg * (1 + (set.reps || 0) / 30) : set.reps || 0);
+
+export function exerciseProgress() {
+  const byExercise = new Map();
+  for (const { workout: row, entries } of finishedSessions()) {
+    for (const { exercise: owner, sets } of entries) {
+      const best = sets.reduce((top, set) => (estimatedMax(set) > estimatedMax(top) || (estimatedMax(set) === estimatedMax(top) && (set.weight_kg || 0) > (top.weight_kg || 0)) ? set : top));
+      const list = byExercise.get(owner.id) || [];
+      const last = list[list.length - 1];
+      if (last && last.workout === row.id) {
+        if (estimatedMax(best) > last.value) Object.assign(last, { best, value: estimatedMax(best) });
+      } else {
+        list.push({ workout: row.id, at: row.started_at, best, value: estimatedMax(best) });
+      }
+      byExercise.set(owner.id, list);
+    }
+  }
+  return [...byExercise].map(([id, sessions]) => ({ exercise: exercise(id), sessions })).sort((a, b) => b.sessions[b.sessions.length - 1].at - a.sessions[a.sessions.length - 1].at);
 }
 
 const BACKUP_COLUMNS = {
   exercises: ["id", "name", "muscle_group", "settings", "notes", "rest_seconds", "position", "created_at"],
-  exercise_sets: ["id", "exercise_id", "position", "weight_kg", "reps", "done_at", "created_at"]
+  exercise_sets: ["id", "exercise_id", "position", "weight_kg", "reps", "created_at"],
+  programs: ["id", "title", "position", "created_at"],
+  program_exercises: ["id", "program_id", "exercise_id", "position", "created_at"],
+  workouts: ["id", "program_id", "title", "started_at", "finished_at", "created_at"],
+  workout_exercises: ["id", "workout_id", "exercise_id", "position", "created_at"],
+  workout_sets: ["id", "workout_exercise_id", "position", "weight_kg", "reps", "done_at", "created_at"]
+};
+
+const BACKUP_PARENTS = {
+  exercise_sets: [["exercise_id", "exercises"]],
+  program_exercises: [["program_id", "programs"], ["exercise_id", "exercises"]],
+  workout_exercises: [["workout_id", "workouts"], ["exercise_id", "exercises"]],
+  workout_sets: [["workout_exercise_id", "workout_exercises"]]
 };
 
 const BACKUP_VALID = {
   exercises: (row) => typeof row.name === "string" && row.name.trim() !== "" && typeof row.muscle_group === "string" && row.muscle_group !== "" && Number.isFinite(row.position),
-  exercise_sets: (row, adding) => Number.isFinite(row.position) && (adding.exercises.has(row.exercise_id) || Boolean(exercise(row.exercise_id)))
+  programs: (row) => typeof row.title === "string" && row.title.trim() !== "" && Number.isFinite(row.position),
+  workouts: (row) => Number.isFinite(row.started_at) && Number.isFinite(row.finished_at)
 };
 
 export function planImport(payload) {
   const data = payload && payload.data;
   if (!data || typeof data !== "object" || !Object.keys(BACKUP_COLUMNS).some((table) => Array.isArray(data[table]))) return null;
-  const adding = { exercises: new Map(), exercise_sets: new Map() };
+  const adding = Object.fromEntries(Object.keys(BACKUP_COLUMNS).map((table) => [table, new Map()]));
+  const present = (table, id) => adding[table].has(id) || Boolean(alive(cache[table].get(id)));
   for (const [table, columns] of Object.entries(BACKUP_COLUMNS)) {
     for (const raw of Array.isArray(data[table]) ? data[table] : []) {
       if (!raw || typeof raw.id !== "string" || !raw.id || raw.deleted_at || cache[table].has(raw.id) || !Number.isFinite(raw.created_at)) continue;
       const row = Object.fromEntries(columns.map((column) => [column, raw[column] ?? null]));
       row.deleted_at = null;
-      if (BACKUP_VALID[table](row, adding)) adding[table].set(row.id, row);
+      const valid = BACKUP_VALID[table] ? BACKUP_VALID[table](row) : Number.isFinite(row.position);
+      if (valid && (BACKUP_PARENTS[table] || []).every(([column, parent]) => present(parent, row[column]))) adding[table].set(row.id, row);
     }
   }
   const { order, names } = groups();
@@ -271,7 +590,7 @@ export function planImport(payload) {
   return {
     entries: Object.keys(BACKUP_COLUMNS).flatMap((table) => [...adding[table].values()].map((row) => ({ table, row }))),
     groups: added.length ? { order: [...order, ...added], names: { ...names, ...Object.fromEntries(added.filter((id) => !MUSCLE_GROUPS.includes(id)).map((id) => [id, backupNames[id].trim()])) } } : null,
-    counts: { exercises: adding.exercises.size, sets: adding.exercise_sets.size }
+    counts: { exercises: adding.exercises.size, sets: adding.exercise_sets.size, programs: adding.programs.size, workouts: adding.workouts.size }
   };
 }
 

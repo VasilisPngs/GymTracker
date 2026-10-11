@@ -35,14 +35,57 @@ const SCHEMA = {
     position: { cast: int, required: true },
     weight_kg: { cast: real },
     reps: { cast: int },
-    done_at: { cast: int },
     created_at: { cast: int, required: true }
   },
   prefs: {
     id: { cast: text, required: true },
     value: { cast: text, required: true }
+  },
+  programs: {
+    id: { cast: text, required: true },
+    title: { cast: text, required: true },
+    position: { cast: int, required: true },
+    created_at: { cast: int, required: true }
+  },
+  program_exercises: {
+    id: { cast: text, required: true },
+    program_id: { cast: text, required: true },
+    exercise_id: { cast: text, required: true },
+    position: { cast: int, required: true },
+    created_at: { cast: int, required: true }
+  },
+  workouts: {
+    id: { cast: text, required: true },
+    program_id: { cast: text },
+    title: { cast: text },
+    started_at: { cast: int, required: true },
+    finished_at: { cast: int },
+    created_at: { cast: int, required: true }
+  },
+  workout_exercises: {
+    id: { cast: text, required: true },
+    workout_id: { cast: text, required: true },
+    exercise_id: { cast: text, required: true },
+    position: { cast: int, required: true },
+    created_at: { cast: int, required: true }
+  },
+  workout_sets: {
+    id: { cast: text, required: true },
+    workout_exercise_id: { cast: text, required: true },
+    position: { cast: int, required: true },
+    weight_kg: { cast: real },
+    reps: { cast: int },
+    done_at: { cast: int },
+    created_at: { cast: int, required: true }
   }
 };
+
+const ORPHANS = [
+  "DELETE FROM exercise_sets WHERE exercise_id NOT IN (SELECT id FROM exercises)",
+  "DELETE FROM program_exercises WHERE program_id NOT IN (SELECT id FROM programs) OR exercise_id NOT IN (SELECT id FROM exercises)",
+  "DELETE FROM workout_exercises WHERE workout_id NOT IN (SELECT id FROM workouts) OR exercise_id NOT IN (SELECT id FROM exercises)",
+  "DELETE FROM workout_sets WHERE workout_exercise_id NOT IN (SELECT id FROM workout_exercises)"
+];
 
 const TABLES = Object.keys(SCHEMA);
 
@@ -152,7 +195,7 @@ async function sync(request, env, ctx) {
     await env.DB.batch([
       env.DB.prepare("UPDATE sync_rev SET value = value + 1, deletions = deletions + ?1 WHERE id = 1").bind(deletes.length > 0 ? 1 : 0),
       ...[...upserts, ...deletes].map((s) => env.DB.prepare(s.sql).bind(...s.params)),
-      env.DB.prepare("DELETE FROM exercise_sets WHERE exercise_id NOT IN (SELECT id FROM exercises)")
+      ...ORPHANS.map((sql) => env.DB.prepare(sql))
     ]);
   }
 

@@ -2,7 +2,9 @@ const STORAGE_KEY = "gymnotes.lang";
 const LANGUAGES = ["en", "el"];
 
 const STRINGS = {
+  tabWorkout: ["Workout", "Προπόνηση"],
   tabExercises: ["Exercises", "Ασκήσεις"],
+  tabStats: ["Stats", "Στατιστικά"],
   tabSettings: ["Settings", "Ρυθμίσεις"],
 
   statusSignIn: ["Sign in", "Σύνδεση"],
@@ -35,7 +37,6 @@ const STRINGS = {
   notes: ["Notes", "Σημειώσεις"],
   addNotes: ["Add notes", "Προσθήκη σημειώσεων"],
   setsHeading: ["Sets", "Σετ"],
-  setsNote: ["Ticks clear by themselves 12 hours after the last one.", "Τα τικ σβήνουν μόνα τους 12 ώρες μετά το τελευταίο."],
   colSet: ["#", "#"],
   colWeight: ["Weight (kg)", "Κιλά"],
   colReps: ["Reps", "Επαναλήψεις"],
@@ -84,12 +85,52 @@ const STRINGS = {
   notificationsFailed: ["Notifications could not be turned on.", "Δεν ενεργοποιήθηκαν οι ειδοποιήσεις."],
   restOver: ["Rest is over", "Τέλος διαλείμματος"],
 
-  timerSkip: ["Skip", "Παράλειψη"]
+  timerSkip: ["Skip", "Παράλειψη"],
+
+  workoutTitle: ["Workout", "Προπόνηση"],
+  newProgram: ["New program", "Νέο πρόγραμμα"],
+  noPrograms: ["No programs yet", "Κανένα πρόγραμμα ακόμα"],
+  noProgramsHint: ["Make a program with the exercises of one day.", "Φτιάξε ένα πρόγραμμα με τις ασκήσεις μιας μέρας."],
+  programEmpty: ["No exercises yet.", "Καμία άσκηση ακόμα."],
+  startWorkout: ["Start", "Έναρξη"],
+  startEmpty: ["Empty workout", "Ελεύθερη προπόνηση"],
+  addExercise: ["Add exercise", "Προσθήκη άσκησης"],
+  remove: ["Remove", "Αφαίρεση"],
+  moveLeft: ["Move left", "Μετακίνηση αριστερά"],
+  moveRight: ["Move right", "Μετακίνηση δεξιά"],
+  deleteProgram: ["Delete program", "Διαγραφή προγράμματος"],
+  deleteProgramBody: ["Its finished workouts stay in Stats.", "Οι ολοκληρωμένες προπονήσεις του μένουν στα Στατιστικά."],
+  workoutEmpty: ["Add the first exercise.", "Πρόσθεσε την πρώτη άσκηση."],
+  finishShort: ["Finish", "Τέλος"],
+  finishWorkout: ["Finish workout", "Ολοκλήρωση προπόνησης"],
+  finishWorkoutBody: ["Ticked sets update the exercise cards. Sets without a tick are removed.", "Τα σετ με τικ ενημερώνουν τις κάρτες των ασκήσεων. Όσα δεν έχουν τικ αφαιρούνται."],
+  finishAction: ["Finish", "Ολοκλήρωση"],
+  workoutFinished: ["Workout finished", "Η προπόνηση ολοκληρώθηκε"],
+  discardWorkout: ["Discard workout", "Απόρριψη προπόνησης"],
+  discardWorkoutBody: ["Its sets are deleted and the exercise cards stay as they are.", "Τα σετ της διαγράφονται και οι κάρτες των ασκήσεων μένουν όπως είναι."],
+  nothingTicked: ["No set is ticked, so there is nothing to save.", "Κανένα σετ δεν έχει τικ, οπότε δεν υπάρχει κάτι να αποθηκευτεί."],
+  discard: ["Discard", "Απόρριψη"],
+  removeFromWorkout: ["Remove from workout", "Αφαίρεση από την προπόνηση"],
+  exerciseCard: ["Exercise card", "Κάρτα άσκησης"],
+  statsTitle: ["Stats", "Στατιστικά"],
+  lastWeek: ["Last 7 days", "Τελευταίες 7 μέρες"],
+  statWorkouts: ["Workouts", "Προπονήσεις"],
+  statSets: ["Sets", "Σετ"],
+  baselineWas: ["Weekly average before: {workouts} · {sets}", "Εβδομαδιαίος μέσος όρος πριν: {workouts} · {sets}"],
+  setsPerGroup: ["Sets per muscle group", "Σετ ανά μυϊκή ομάδα"],
+  groupNote: ["Last 7 days, compared with your weekly average before them.", "Τελευταίες 7 μέρες, σε σύγκριση με τον εβδομαδιαίο μέσο όρο πριν από αυτές."],
+  groupNoteNew: ["Last 7 days.", "Τελευταίες 7 μέρες."],
+  progressPerExercise: ["Progress per exercise", "Πρόοδος ανά άσκηση"],
+  progressNote: ["The line follows the best set of each workout as an estimated one-rep max.", "Η γραμμή ακολουθεί το καλύτερο σετ κάθε προπόνησης ως εκτιμώμενο μέγιστο μίας επανάληψης."],
+  noStats: ["No stats yet", "Δεν υπάρχουν στατιστικά ακόμα"],
+  noStatsHint: ["Finish a workout and they show up here.", "Ολοκλήρωσε μια προπόνηση και θα εμφανιστούν εδώ."]
 };
 
 const PLURALS = {
   set: [["set", "sets"], ["σετ", "σετ"]],
-  exercise: [["exercise", "exercises"], ["άσκηση", "ασκήσεις"]]
+  exercise: [["exercise", "exercises"], ["άσκηση", "ασκήσεις"]],
+  workout: [["workout", "workouts"], ["προπόνηση", "προπονήσεις"]],
+  program: [["program", "programs"], ["πρόγραμμα", "προγράμματα"]]
 };
 
 const MUSCLE_GROUPS = {
@@ -158,7 +199,7 @@ const isOne = (count) => new Intl.PluralRules(locale()).select(count) === "one";
 
 export function tn(count, key) {
   const forms = PLURALS[key][index];
-  return `${count} ${isOne(count) ? forms[0] : forms[1]}`;
+  return `${new Intl.NumberFormat(locale(), { maximumFractionDigits: 1 }).format(count)} ${isOne(count) ? forms[0] : forms[1]}`;
 }
 
 export const tc = (count, key) => t(`${key}${isOne(count) ? "One" : "Other"}`, { count });

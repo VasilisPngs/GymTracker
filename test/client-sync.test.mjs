@@ -203,11 +203,11 @@ test("a backup holds exactly what the import reads and restores a fresh device",
   assert.equal(file.data.exercises.length, 2);
   assert.equal(file.data.exercise_sets.length, 2);
   for (const row of file.data.exercises) assert.deepEqual(Object.keys(row), ["id", "name", "muscle_group", "settings", "notes", "rest_seconds", "position", "created_at"]);
-  for (const row of file.data.exercise_sets) assert.deepEqual(Object.keys(row), ["id", "exercise_id", "position", "weight_kg", "reps", "done_at", "created_at"]);
+  for (const row of file.data.exercise_sets) assert.deepEqual(Object.keys(row), ["id", "exercise_id", "position", "weight_kg", "reps", "created_at"]);
   await reset();
   await store.initStore();
   const plan = store.planImport(JSON.parse(JSON.stringify(file)));
-  assert.deepEqual(plan.counts, { exercises: 2, sets: 2 });
+  assert.deepEqual(plan.counts, { exercises: 2, sets: 2, programs: 0, workouts: 0 });
   await store.applyImport(plan);
   assert.equal(store.planImport(file).entries.length, 0);
   await client.requestSync();
@@ -283,4 +283,112 @@ test("a backup carries custom muscle groups to a fresh device", async () => {
   assert.deepEqual(store.groupOrder(), [...store.MUSCLE_GROUPS, id]);
   assert.equal(store.groupName(id), "Grip");
   assert.deepEqual(store.groupsInUse(), [id]);
+});
+
+async function training() {
+  await reset();
+  await store.initStore();
+  const press = await store.createExercise("Press", "Chest");
+  const row = await store.createExercise("Row", "Back");
+  await store.updateSet(store.setsOf(press.id)[0].id, { weight_kg: 60, reps: 10 });
+  await store.addSet(press.id);
+  await store.addSet(press.id);
+  const program = await store.createProgram("Chest day");
+  await store.addToProgram(program.id, press.id);
+  await store.addToProgram(program.id, row.id);
+  return { press, row, program };
+}
+
+test("a program starts a workout with each card's numbers and finishing writes the ticked sets back", async () => {
+  const { press, row, program } = await training();
+  const workout = await store.startWorkout(program.id);
+  assert.equal(store.activeWorkout().id, workout.id);
+  assert.equal(workout.title, "Chest day");
+  const items = store.workoutItems(workout.id);
+  assert.deepEqual(items.map((item) => item.exercise_id), [press.id, row.id]);
+  const sets = store.workoutSets(items[0].id);
+  assert.deepEqual(sets.map((set) => [set.weight_kg, set.reps, set.done_at]), [[60, 10, null], [60, 10, null], [60, 10, null]]);
+  await store.updateWorkoutSet(sets[0].id, { weight_kg: 62.5 });
+  assert.equal(await store.toggleWorkoutSet(sets[0].id), true);
+  assert.equal(await store.toggleWorkoutSet(sets[1].id), true);
+  await store.addWorkoutSet(items[1].id);
+  assert.equal(await store.startWorkout(program.id).then((again) => again.id), workout.id);
+  assert.equal(await store.finishWorkout(workout.id), "finished");
+  assert.equal(store.activeWorkout(), null);
+  assert.deepEqual(store.setsOf(press.id).map((set) => [set.weight_kg, set.reps]), [[62.5, 10], [60, 10], [60, 10]]);
+  assert.deepEqual(store.workoutItems(workout.id).map((item) => item.exercise_id), [press.id]);
+  assert.equal(store.workoutSets(store.workoutItems(workout.id)[0].id).length, 2);
+  assert.ok(store.lastDone(press.id) > 0);
+  assert.equal(store.lastDone(row.id), null);
+  assert.ok(store.lastTrained(program.id) > 0);
+  await client.requestSync();
+  await settled();
+  assert.equal(count("workouts"), 1);
+  assert.equal(count("workout_exercises"), 1);
+  assert.equal(count("workout_sets"), 2);
+  assert.deepEqual(rows(env, `SELECT weight_kg FROM exercise_sets WHERE exercise_id = '${press.id}' ORDER BY position`), [{ weight_kg: 62.5 }, { weight_kg: 60 }, { weight_kg: 60 }]);
+});
+
+test("a workout with nothing ticked is thrown away and a forgotten one closes at its last tick", async () => {
+  const { press } = await training();
+  const empty = await store.startWorkout();
+  assert.equal(await store.finishWorkout(empty.id), "discarded");
+  assert.equal(store.workout(empty.id), null);
+  const forgotten = await store.startWorkout();
+  await store.addToWorkout(forgotten.id, press.id);
+  const set = store.workoutSets(store.workoutItems(forgotten.id)[0].id)[0];
+  await store.toggleWorkoutSet(set.id);
+  const tick = store.workoutSets(store.workoutItems(forgotten.id)[0].id)[0].done_at;
+  const realNow = Date.now;
+  Date.now = () => realNow() + 13 * 3600000;
+  try {
+    assert.equal(store.activeWorkout(), null);
+    const fresh = await store.startWorkout();
+    assert.notEqual(fresh.id, forgotten.id);
+    assert.equal(store.workout(forgotten.id).finished_at, tick);
+  } finally {
+    Date.now = realNow;
+  }
+});
+
+test("stats count only finished work per muscle group and follow an exercise's best set", async () => {
+  const { press, row, program } = await training();
+  const workout = await store.startWorkout(program.id);
+  const [first, second] = store.workoutItems(workout.id);
+  for (const set of store.workoutSets(first.id)) await store.toggleWorkoutSet(set.id);
+  await store.updateWorkoutSet(store.workoutSets(second.id)[0].id, { weight_kg: 50, reps: 12 });
+  await store.toggleWorkoutSet(store.workoutSets(second.id)[0].id);
+  assert.equal(store.recentBreakdown().current.sets, 0);
+  await store.finishWorkout(workout.id);
+  const { current, baseline } = store.recentBreakdown();
+  assert.deepEqual(current, { workouts: 1, sets: 4, byGroup: { Chest: 3, Back: 1 } });
+  assert.equal(baseline, null);
+  const progress = store.exerciseProgress();
+  assert.deepEqual(progress.map((entry) => entry.exercise.id).sort(), [press.id, row.id].sort());
+  const rowProgress = progress.find((entry) => entry.exercise.id === row.id);
+  assert.equal(rowProgress.sessions.length, 1);
+  assert.equal(rowProgress.sessions[0].value, 50 * (1 + 12 / 30));
+  await store.deleteExercise(row.id);
+  assert.deepEqual(store.programItems(program.id).map((item) => item.exercise_id), [press.id]);
+  assert.deepEqual(store.recentBreakdown().current, { workouts: 1, sets: 3, byGroup: { Chest: 3 } });
+  assert.equal(store.exerciseProgress().length, 1);
+  await client.requestSync();
+  await settled();
+  assert.equal(count("program_exercises"), 1);
+  assert.equal(count("workout_exercises"), 1);
+});
+
+test("a backup carries programs and finished workouts to a fresh device", async () => {
+  const { program } = await training();
+  const workout = await store.startWorkout(program.id);
+  await store.toggleWorkoutSet(store.workoutSets(store.workoutItems(workout.id)[0].id)[0].id);
+  await store.finishWorkout(workout.id);
+  const file = JSON.parse(JSON.stringify(await store.exportData()));
+  await reset();
+  await store.initStore();
+  const plan = store.planImport(file);
+  assert.deepEqual(plan.counts, { exercises: 2, sets: 4, programs: 1, workouts: 1 });
+  await store.applyImport(plan);
+  assert.equal(store.programItems(store.programs()[0].id).length, 2);
+  assert.deepEqual(store.recentBreakdown().current.byGroup, { Chest: 1 });
 });
