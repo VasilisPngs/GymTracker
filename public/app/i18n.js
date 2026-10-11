@@ -50,6 +50,7 @@ const STRINGS = {
   moveDown: ["Move down", "Μετακίνηση κάτω"],
   deleteExercise: ["Delete exercise", "Διαγραφή άσκησης"],
   deleteExerciseBody: ["Its sets, settings and notes are deleted too.", "Διαγράφονται και τα σετ, οι ρυθμίσεις και οι σημειώσεις της."],
+  historyLoss: ["It also removes {sets} in {workouts} from History.", "Σβήνονται επίσης {sets} σε {workouts} του Ιστορικού."],
 
   settingsTitle: ["Settings", "Ρυθμίσεις"],
   preferences: ["Preferences", "Προτιμήσεις"],
@@ -91,7 +92,7 @@ const STRINGS = {
   newProgram: ["New program", "Νέο πρόγραμμα"],
   noPrograms: ["No programs yet", "Κανένα πρόγραμμα ακόμα"],
   noProgramsHint: ["Make a program with the exercises of one day.", "Φτιάξε ένα πρόγραμμα με τις ασκήσεις μιας μέρας."],
-  programEmpty: ["No exercises yet.", "Καμία άσκηση ακόμα."],
+  programEmpty: ["Add the exercises you do on this day.", "Πρόσθεσε τις ασκήσεις που κάνεις αυτή τη μέρα."],
   startWorkout: ["Start", "Έναρξη"],
   startEmpty: ["Empty workout", "Ελεύθερη προπόνηση"],
   addExercise: ["Add exercise", "Προσθήκη άσκησης"],
@@ -100,7 +101,7 @@ const STRINGS = {
   moveRight: ["Move right", "Μετακίνηση δεξιά"],
   deleteProgram: ["Delete program", "Διαγραφή προγράμματος"],
   deleteProgramBody: ["Its finished workouts stay in Stats.", "Οι ολοκληρωμένες προπονήσεις του μένουν στα Στατιστικά."],
-  workoutEmpty: ["Add the first exercise.", "Πρόσθεσε την πρώτη άσκηση."],
+  workoutEmpty: ["Add the first exercise with the button below.", "Πρόσθεσε την πρώτη άσκηση με το κουμπί από κάτω."],
   finishShort: ["Finish", "Τέλος"],
   finishWorkout: ["Finish workout", "Ολοκλήρωση προπόνησης"],
   finishWorkoutBody: ["Ticked sets update the exercise cards. Sets without a tick are removed.", "Τα σετ με τικ ενημερώνουν τις κάρτες των ασκήσεων. Όσα δεν έχουν τικ αφαιρούνται."],
@@ -121,17 +122,20 @@ const STRINGS = {
   groupNote: ["Last 7 days, compared with your weekly average before them.", "Τελευταίες 7 μέρες, σε σύγκριση με τον εβδομαδιαίο μέσο όρο πριν από αυτές."],
   groupNoteNew: ["Last 7 days.", "Τελευταίες 7 μέρες."],
   progressPerExercise: ["Progress per exercise", "Πρόοδος ανά άσκηση"],
-  progressNote: ["The line follows the best set of each workout as an estimated one-rep max.", "Η γραμμή ακολουθεί το καλύτερο σετ κάθε προπόνησης ως εκτιμώμενο μέγιστο μίας επανάληψης."],
+  progressNote: ["The line follows the heaviest set of each workout. At the same weight, more reps count as progress.", "Η γραμμή ακολουθεί το βαρύτερο σετ κάθε προπόνησης. Με τα ίδια κιλά, μετράνε οι περισσότερες επαναλήψεις."],
   noStats: ["No stats yet", "Δεν υπάρχουν στατιστικά ακόμα"],
   noStatsHint: ["Finish a workout and they show up here.", "Ολοκλήρωσε μια προπόνηση και θα εμφανιστούν εδώ."],
   showAll: ["Show All", "Εμφάνιση όλων"],
   historyTitle: ["History", "Ιστορικό"],
-  historyEmpty: ["No finished workouts yet.", "Καμία ολοκληρωμένη προπόνηση ακόμα."],
+  historyEmpty: ["No workouts yet", "Καμία προπόνηση ακόμα"],
+  historyEmptyHint: ["Finished workouts show up here.", "Οι ολοκληρωμένες προπονήσεις εμφανίζονται εδώ."],
   workoutNotFound: ["Workout not found.", "Η προπόνηση δεν βρέθηκε."],
   deleteWorkout: ["Delete workout", "Διαγραφή προπόνησης"],
   deleteWorkoutBody: ["It leaves Stats and History. The exercise cards stay as they are.", "Φεύγει από τα Στατιστικά και το Ιστορικό. Οι κάρτες των ασκήσεων μένουν όπως είναι."],
   recordNote: ["Corrections here change Stats only. The exercise cards stay as they are.", "Οι διορθώσεις εδώ αλλάζουν μόνο τα Στατιστικά. Οι κάρτες των ασκήσεων μένουν όπως είναι."],
-  estimatedMax: ["Estimated max", "Εκτιμώμενο μέγιστο"],
+  heaviestSet: ["Heaviest set", "Βαρύτερο σετ"],
+  chartSummary: ["{name}: from {from} on {start} to {to} on {end}.", "{name}: από {from} στις {start} σε {to} στις {end}."],
+  chartSingle: ["{name}: {value} on {date}.", "{name}: {value} στις {date}."],
   mostReps: ["Most reps", "Περισσότερες επαναλήψεις"],
   repsNote: ["The line follows the set with the most reps in each workout.", "Η γραμμή ακολουθεί το σετ με τις περισσότερες επαναλήψεις σε κάθε προπόνηση."]
 };
@@ -140,6 +144,7 @@ const PLURALS = {
   set: [["set", "sets"], ["σετ", "σετ"]],
   exercise: [["exercise", "exercises"], ["άσκηση", "ασκήσεις"]],
   workout: [["workout", "workouts"], ["προπόνηση", "προπονήσεις"]],
+  rep: [["rep", "reps"], ["επανάληψη", "επαναλήψεις"]],
   program: [["program", "programs"], ["πρόγραμμα", "προγράμματα"]]
 };
 
@@ -207,19 +212,29 @@ export function t(key, params) {
 
 const isOne = (count) => new Intl.PluralRules(locale()).select(count) === "one";
 
-export function tn(count, key) {
-  const forms = PLURALS[key][index];
-  return `${new Intl.NumberFormat(locale(), { maximumFractionDigits: 1 }).format(count)} ${isOne(count) ? forms[0] : forms[1]}`;
-}
+export const number = (value) => new Intl.NumberFormat(locale(), { maximumFractionDigits: 1 }).format(value);
+
+export const weightFormat = () => new Intl.NumberFormat(locale(), { style: "unit", unit: "kilogram", maximumFractionDigits: 2, useGrouping: false });
+
+export const pluralForm = (count, key) => PLURALS[key][index][isOne(count) ? 0 : 1];
+
+export const tn = (count, key) => `${number(count)} ${pluralForm(count, key)}`;
 
 export const tc = (count, key) => t(`${key}${isOne(count) ? "One" : "Other"}`, { count });
 
-export function relativeDay(timestamp) {
-  const day = new Date(timestamp);
+export const historyLoss = ({ sets, workouts }) => (sets ? t("historyLoss", { sets: tn(sets, "set"), workouts: tn(workouts, "workout") }) : "");
+
+export function dayStart(time, offset = 0) {
+  const day = new Date(time);
   day.setHours(0, 0, 0, 0);
-  const today = new Date();
-  today.setHours(0, 0, 0, 0);
-  const days = Math.max(0, Math.round((today - day) / 86400000));
+  day.setDate(day.getDate() + offset);
+  return day.getTime();
+}
+
+export const daysBetween = (from, to) => Math.round((dayStart(to) - dayStart(from)) / 86400000);
+
+export function relativeDay(timestamp) {
+  const days = Math.max(0, daysBetween(timestamp, Date.now()));
   return new Intl.RelativeTimeFormat(locale(), { numeric: "auto" }).format(-days, "day");
 }
 

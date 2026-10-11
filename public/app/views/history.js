@@ -1,22 +1,14 @@
-import { el, icon, stepper, popMenu, confirmAction } from "../dom.js";
-import { t, tn, locale, relativeDay } from "../i18n.js";
+import { el, icon, stepper, popMenu, confirmAction, emptyState } from "../dom.js";
+import { t, tn, locale, relativeDay, daysBetween } from "../i18n.js";
 import { workoutHistory, finishedWorkout, updateWorkoutSet, discardWorkout } from "../store.js";
 import { goBack, previousPath } from "../router.js";
 
 const barLead = document.getElementById("bar-lead");
 const barActions = document.getElementById("bar-actions");
 
-const DAY_MS = 86400000;
-
 const setCount = (session) => session.entries.reduce((total, entry) => total + entry.sets.length, 0);
 
 const workoutName = (row) => row.title || t("startEmpty");
-
-function startOfDay(time) {
-  const day = new Date(time);
-  day.setHours(0, 0, 0, 0);
-  return day;
-}
 
 function duration(row) {
   const minutes = Math.max(1, Math.round((row.finished_at - row.started_at) / 60000));
@@ -24,15 +16,13 @@ function duration(row) {
 }
 
 export function dayLabel(time) {
-  const day = startOfDay(time);
-  const today = startOfDay(Date.now());
-  const days = Math.round((today - day) / DAY_MS);
+  const days = daysBetween(time, Date.now());
   if (days < 2) {
     const text = relativeDay(time);
     return text.charAt(0).toLocaleUpperCase(locale()) + text.slice(1);
   }
   if (days < 7) return new Intl.DateTimeFormat(locale(), { weekday: "long" }).format(time);
-  return new Intl.DateTimeFormat(locale(), { day: "numeric", month: "short", year: day.getFullYear() === today.getFullYear() ? undefined : "numeric" }).format(time);
+  return new Intl.DateTimeFormat(locale(), { day: "numeric", month: "short", year: new Date(time).getFullYear() === new Date().getFullYear() ? undefined : "numeric" }).format(time);
 }
 
 export function historyRow(session) {
@@ -52,7 +42,9 @@ export function renderHistory(container) {
   container.append(el("h1", { text: t("historyTitle") }));
   const sessions = workoutHistory();
   if (sessions.length === 0) {
-    container.append(el("div", { class: "empty", text: t("historyEmpty") }));
+    const state = emptyState("dumbbell", t("historyEmpty"), t("historyEmptyHint"));
+    state.classList.add("page");
+    container.append(state);
     return;
   }
   const format = new Intl.DateTimeFormat(locale(), { month: "long", year: "numeric" });

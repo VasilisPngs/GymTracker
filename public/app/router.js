@@ -2,6 +2,7 @@ const ROUTES = [
   { pattern: /^\/$/, name: "workout", tab: "/", params: () => ({}) },
   { pattern: /^\/exercises$/, name: "exercises", tab: "/exercises", params: () => ({}) },
   { pattern: /^\/exercise\/([\w-]+)$/, name: "exercise", tab: "/exercises", params: (match) => ({ id: match[1] }) },
+  { pattern: /^\/workout\/exercise\/([\w-]+)$/, name: "exercise", tab: "/", params: (match) => ({ id: match[1] }) },
   { pattern: /^\/stats$/, name: "stats", tab: "/stats", params: () => ({}) },
   { pattern: /^\/stats\/history$/, name: "history", tab: "/stats", params: () => ({}) },
   { pattern: /^\/stats\/workout\/([\w-]+)$/, name: "record", tab: "/stats", params: (match) => ({ id: match[1] }) },

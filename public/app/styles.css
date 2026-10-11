@@ -1613,11 +1613,6 @@ h1 + .tiny {
   color: var(--text-3);
 }
 
-.row-value.ticked {
-  color: var(--success);
-  font-weight: var(--fw-semibold);
-}
-
 @media (max-width: 22.5rem) {
   :root {
     --set-columns: var(--control-s) minmax(0, 1.2fr) minmax(0, 1fr) var(--control-s);
