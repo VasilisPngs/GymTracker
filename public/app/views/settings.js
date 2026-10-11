@@ -206,8 +206,7 @@ export function renderGroups(container) {
       el("div", { class: "card flush" }, [
         sortable(el("div", { class: "list" }, groupOrder().map(groupRow)), setGroupOrder),
         el("button", { class: "list-action", type: "button", text: t("addGroup"), onclick: add })
-      ]),
-      el("p", { class: "tiny group-note", text: t("groupOrderNote") })
+      ])
     ])
   );
   if (!defaultGroups()) {

@@ -90,16 +90,14 @@ export function renderStats(container) {
               ])
             )
           )
-        ),
-        el("p", { class: "tiny group-note", text: baseline ? t("groupNote") : t("groupNoteNew") })
+        )
       ])
     );
   }
   container.append(
     el("section", { class: "group" }, [
       el("h2", { text: t("progressPerExercise") }),
-      el("div", { class: "card flush" }, el("div", { class: "list" }, progress.map(progressRow))),
-      el("p", { class: "tiny group-note", text: t("progressNote") })
+      el("div", { class: "card flush" }, el("div", { class: "list" }, progress.map(progressRow)))
     ])
   );
 }
