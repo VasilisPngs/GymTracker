@@ -3,6 +3,9 @@ const ROUTES = [
   { pattern: /^\/exercises$/, name: "exercises", tab: "/exercises", params: () => ({}) },
   { pattern: /^\/exercise\/([\w-]+)$/, name: "exercise", tab: "/exercises", params: (match) => ({ id: match[1] }) },
   { pattern: /^\/stats$/, name: "stats", tab: "/stats", params: () => ({}) },
+  { pattern: /^\/stats\/history$/, name: "history", tab: "/stats", params: () => ({}) },
+  { pattern: /^\/stats\/workout\/([\w-]+)$/, name: "record", tab: "/stats", params: (match) => ({ id: match[1] }) },
+  { pattern: /^\/stats\/exercise\/([\w-]+)$/, name: "progress", tab: "/stats", params: (match) => ({ id: match[1] }) },
   { pattern: /^\/settings$/, name: "settings", tab: "/settings", params: () => ({}) },
   { pattern: /^\/settings\/groups$/, name: "groups", tab: "/settings", params: () => ({}) }
 ];
@@ -24,6 +27,8 @@ export function currentRoute() {
 }
 
 export const navigation = () => motion;
+
+export const previousPath = () => (index > 0 ? entries[index - 1] : null);
 
 const stateIndex = (state) => (state && Number.isInteger(state.index) ? state.index : 0);
 

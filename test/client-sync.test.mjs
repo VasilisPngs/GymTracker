@@ -378,6 +378,44 @@ test("stats count only finished work per muscle group and follow an exercise's b
   assert.equal(count("workout_exercises"), 1);
 });
 
+test("history lists finished workouts newest first, a correction changes stats but not the card, and a delete removes it", async () => {
+  const { press, program } = await training();
+  const realNow = Date.now;
+  const finish = async (offset) => {
+    Date.now = () => realNow() - offset;
+    const workout = await store.startWorkout(program.id);
+    const item = store.workoutItems(workout.id).find((entry) => entry.exercise_id === press.id);
+    await store.toggleWorkoutSet(store.workoutSets(item.id)[0].id);
+    await store.finishWorkout(workout.id);
+    return workout;
+  };
+  let older;
+  let newer;
+  try {
+    older = await finish(2 * 86400000);
+    newer = await finish(86400000);
+  } finally {
+    Date.now = realNow;
+  }
+  assert.equal(store.activeWorkout(), null);
+  assert.deepEqual(store.workoutHistory().map((session) => session.workout.id), [newer.id, older.id]);
+  const record = store.finishedWorkout(older.id);
+  assert.equal(record.entries.length, 1);
+  assert.equal(record.entries[0].exercise.id, press.id);
+  const card = store.setsOf(press.id).map((set) => [set.weight_kg, set.reps]);
+  await store.updateWorkoutSet(record.entries[0].sets[0].id, { weight_kg: 100 });
+  const sessions = store.exerciseProgress().find((entry) => entry.exercise.id === press.id).sessions;
+  assert.deepEqual(sessions.map((session) => session.workout), [older.id, newer.id]);
+  assert.equal(sessions[0].value, 100 * (1 + 10 / 30));
+  assert.deepEqual(store.setsOf(press.id).map((set) => [set.weight_kg, set.reps]), card);
+  await store.discardWorkout(older.id);
+  assert.equal(store.finishedWorkout(older.id), null);
+  assert.deepEqual(store.workoutHistory().map((session) => session.workout.id), [newer.id]);
+  await client.requestSync();
+  await settled();
+  assert.equal(count("workouts"), 1);
+});
+
 test("a backup carries programs and finished workouts to a fresh device", async () => {
   const { program } = await training();
   const workout = await store.startWorkout(program.id);
