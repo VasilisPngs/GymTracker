@@ -45,7 +45,7 @@ function range(values, format) {
   return low === high ? format.format(low) : format.formatRange(low, high);
 }
 
-export function exerciseSummary(row) {
+function exerciseSummary(row) {
   const sets = setsOf(row.id);
   if (sets.length === 0) return row.settings || "";
   const weight = range(sets.map((set) => set.weight_kg).filter((kg) => kg > 0), weightFormat());

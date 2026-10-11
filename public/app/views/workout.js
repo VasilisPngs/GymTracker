@@ -1,5 +1,5 @@
 import { el, icon, stepper, popMenu, confirmAction, promptSheet, edgeFade, swipeAction, sortable, formatDuration, emptyState, toast } from "../dom.js";
-import { t, tn } from "../i18n.js";
+import { t } from "../i18n.js";
 import {
   groupName,
   exercise,
@@ -27,7 +27,7 @@ import {
   discardWorkout
 } from "../store.js";
 import { startRest, stopRest } from "../timer.js";
-import { exerciseSummary, editRest } from "./cards.js";
+import { editRest } from "./cards.js";
 import { pickExercise } from "./picker.js";
 import { navigate } from "../router.js";
 
@@ -129,7 +129,7 @@ function programMenu(row, anchor) {
 
 function programRow(item) {
   const owner = exercise(item.exercise_id);
-  const detail = [groupName(owner.muscle_group), exerciseSummary(owner)].filter(Boolean).join(" · ");
+  const detail = groupName(owner.muscle_group);
   const content = el("div", { class: "list-item" }, [
     el("span", { class: "grow" }, [el("div", { text: owner.name }), el("div", { class: "tiny", text: detail })]),
     el("button", { class: "btn small ghost danger fine-only", type: "button", text: t("remove"), onclick: () => removeFromProgram(item.id) }),
@@ -162,8 +162,7 @@ function renderPrograms(container) {
       el("div", { class: "card flush" }, [
         items.length ? sortable(el("div", { class: "list" }, items.map(programRow)), (ids) => setProgramOrder(active.id, ids)) : emptyState("dumbbell", t("noExercises"), t("programEmpty")),
         el("button", { class: "list-action", type: "button", text: t("addExercise"), onclick: () => pickExercise(t("addExercise"), (id) => addToProgram(active.id, id), taken) })
-      ]),
-      el("p", { class: "tiny group-note", text: tn(items.length, "exercise") })
+      ])
     ]),
     el("button", { class: "btn primary", type: "button", text: t("startWorkout"), disabled: items.length === 0, onclick: () => begin(active.id) }),
     empty
@@ -286,7 +285,7 @@ function renderActive(container, row) {
     if (timer.isConnected) timer.textContent = elapsed();
     else clearInterval(clock);
   }, 1000);
-  container.append(el("div", { class: "large-title" }, [el("h1", { text: row.title || t("workoutTitle") }), el("div", { class: "tiny" }, [timer, ` · ${tn(items.length, "exercise")}`])]));
+  container.append(el("div", { class: "large-title" }, [el("h1", { text: row.title || t("workoutTitle") }), el("div", { class: "tiny" }, timer)]));
   if (items.length === 0) container.append(emptyState("dumbbell", t("noExercises"), t("workoutEmpty")));
   items.forEach((item, index) => container.append(itemBlock(item, index, items.length)));
   container.append(
