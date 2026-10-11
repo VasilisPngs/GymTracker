@@ -23,9 +23,12 @@
     }
   ],
   "durable_objects": {
-    "bindings": [{ "name": "REST", "class_name": "RestAlarm" }]
+    "bindings": [{ "name": "REST", "class_name": "RestTimer" }]
   },
-  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["RestAlarm"] }],
+  "exports": {
+    "RestAlarm": { "type": "durable-object", "state": "deleted" },
+    "RestTimer": { "type": "durable-object", "storage": "sqlite" }
+  },
   "triggers": {
     "crons": ["43 2 * * *"]
   },

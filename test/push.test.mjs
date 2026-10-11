@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import worker from "../src/index.js";
-import { RestAlarm, encrypt, vapidAuthorization, base64UrlDecode, base64UrlEncode } from "../src/push.js";
+import { RestTimer, encrypt, vapidAuthorization, base64UrlDecode, base64UrlEncode } from "../src/push.js";
 import { environment, api } from "./helpers.mjs";
 
 const decoder = new TextDecoder();
@@ -105,7 +105,7 @@ test("signs a VAPID token for the push service origin that verifies with the adv
 test("fires the rest alarm as a declarative push the device can decrypt", async () => {
   const phone = await device();
   const state = alarmState();
-  const alarm = new RestAlarm(state, { VAPID_KEY: await vapidKey() });
+  const alarm = new RestTimer(state, { VAPID_KEY: await vapidKey() });
   const at = Date.now();
   const job = { subscription: phone.subscription, at, title: "Rest is over", body: "Chest press", lang: "en", navigate: "https://gymtracker.example/exercise/ex-1", subject: "https://gymtracker.example" };
   assert.equal((await alarm.fetch(new Request("https://rest/schedule", { method: "POST", body: JSON.stringify(job) }))).status, 204);
@@ -133,11 +133,11 @@ test("sends nothing for a cancelled rest or an alarm that runs a minute late", a
   const phone = await device();
   const env = { VAPID_KEY: await vapidKey() };
   const cancelled = alarmState();
-  const first = new RestAlarm(cancelled, env);
+  const first = new RestTimer(cancelled, env);
   await first.fetch(new Request("https://rest/schedule", { method: "POST", body: JSON.stringify({ subscription: phone.subscription, at: Date.now(), title: "Rest" }) }));
   await first.fetch(new Request("https://rest/cancel", { method: "POST" }));
   assert.equal(cancelled.alarm, null);
-  const late = new RestAlarm(alarmState(), env);
+  const late = new RestTimer(alarmState(), env);
   await late.fetch(new Request("https://rest/schedule", { method: "POST", body: JSON.stringify({ subscription: phone.subscription, at: Date.now() - 61000, title: "Rest" }) }));
   const calls = capture();
   await first.alarm();

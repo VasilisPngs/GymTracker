@@ -1,7 +1,7 @@
 import { checkAccess } from "./access.js";
 import { base64UrlDecode } from "./push.js";
 
-export { RestAlarm } from "./push.js";
+export { RestTimer } from "./push.js";
 
 const MAX_BOUND_PARAMS = 90;
 const PULL_LIMIT = 400;
@@ -292,7 +292,7 @@ function keyLength(value) {
   }
 }
 
-const restAlarm = (env, endpoint) => env.REST.get(env.REST.idFromName(endpoint));
+const restTimer = (env, endpoint) => env.REST.get(env.REST.idFromName(endpoint));
 
 async function schedulePush(request, env) {
   const payload = (await request.json().catch(() => null)) || {};
@@ -311,7 +311,7 @@ async function schedulePush(request, env) {
   try {
     target = new URL(String(payload.navigate).slice(0, 200), origin);
   } catch {}
-  await restAlarm(env, endpoint).fetch("https://rest/schedule", {
+  await restTimer(env, endpoint).fetch("https://rest/schedule", {
     method: "POST",
     body: JSON.stringify({
       subscription: { endpoint, keys: { p256dh: keys.p256dh, auth: keys.auth } },
@@ -330,7 +330,7 @@ async function cancelPush(request, env) {
   const payload = (await request.json().catch(() => null)) || {};
   const endpoint = pushEndpoint(payload.endpoint);
   if (!endpoint) return json({ error: "invalid_push" }, 400);
-  await restAlarm(env, endpoint).fetch("https://rest/cancel", { method: "POST" });
+  await restTimer(env, endpoint).fetch("https://rest/cancel", { method: "POST" });
   return json({ ok: true });
 }
 
