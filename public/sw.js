@@ -1,5 +1,5 @@
-const VERSION = "v95";
-const CACHE = `gymnotes-${VERSION}`;
+const VERSION = "v96";
+const CACHE = `gymtracker-${VERSION}`;
 
 const SHELL = [
   "/",

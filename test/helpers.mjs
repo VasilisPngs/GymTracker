@@ -1,7 +1,7 @@
 import { DatabaseSync } from "node:sqlite";
 import { readdirSync, readFileSync } from "node:fs";
 
-export const HOST = "gymnotes.example";
+export const HOST = "gymtracker.example";
 
 export function database() {
   const db = new DatabaseSync(":memory:");

@@ -21,7 +21,7 @@ import { navigate, goBack } from "../router.js";
 const barLead = document.getElementById("bar-lead");
 const barActions = document.getElementById("bar-actions");
 
-const GROUP_KEY = "gymnotes.group";
+const GROUP_KEY = "gymtracker.group";
 
 function storedGroup() {
   try {
