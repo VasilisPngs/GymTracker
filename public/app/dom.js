@@ -53,7 +53,7 @@ const ICON_PATHS = {
 
 export function icon(name) {
   if (name === "more") {
-    return svg("svg", { class: "icon solid", viewBox: "0 0 24 24", "data-icon": name }, [5, 12, 19].map((cx) => svg("circle", { cx, cy: 12, r: 2.1 })));
+    return svg("svg", { class: "icon solid", viewBox: "0 0 24 24", "data-icon": name }, [4.8, 12, 19.2].map((cx) => svg("circle", { cx, cy: 12, r: 1.9 })));
   }
   return svg("svg", { class: "icon", viewBox: "0 0 24 24", "data-icon": name }, svg("path", { d: ICON_PATHS[name] }));
 }
