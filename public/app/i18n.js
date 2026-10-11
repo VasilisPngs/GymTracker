@@ -28,8 +28,6 @@ const STRINGS = {
   noExercises: ["No exercises yet", "Καμία άσκηση ακόμα"],
   noExercisesHint: ["Add your first exercise to start.", "Πρόσθεσε την πρώτη σου άσκηση για να ξεκινήσεις."],
   exerciseNotFound: ["Exercise not found.", "Η άσκηση δεν βρέθηκε."],
-  lastDone: ["Last done {when}", "Τελευταία φορά {when}"],
-  neverDone: ["Not done yet", "Δεν έχει γίνει ακόμα"],
 
   machineSettings: ["Machine settings", "Ρυθμίσεις μηχανήματος"],
   settingsPlaceholder: ["seat 4, back 3", "κάθισμα 4, πλάτη 3"],

@@ -1,5 +1,5 @@
 import { el, icon, stepper, openSheet, popMenu, confirmAction, promptSheet, sheetBar, checkButton, edgeFade, swipeAction, formatDuration, emptyState } from "../dom.js";
-import { t, tn, locale, relativeDay, historyLoss, weightFormat } from "../i18n.js";
+import { t, tn, locale, historyLoss, weightFormat } from "../i18n.js";
 import {
   groupOrder,
   groupName,
@@ -7,7 +7,6 @@ import {
   exercisesIn,
   groupsInUse,
   setsOf,
-  lastDone,
   createExercise,
   updateExercise,
   deleteExercise,
@@ -130,8 +129,7 @@ function groupChips(groups, active) {
 }
 
 function exerciseRow(row) {
-  const last = lastDone(row.id);
-  const detail = [exerciseSummary(row), last ? relativeDay(last) : null].filter(Boolean).join(" · ");
+  const detail = exerciseSummary(row);
   return el("a", { class: "list-item", href: `/exercise/${row.id}`, "data-link": "" }, [
     el("span", { class: "grow" }, [el("div", { text: row.name }), detail ? el("div", { class: "tiny", text: detail }) : null]),
     icon("chevron")
@@ -244,14 +242,13 @@ export function renderExercise(container, params) {
     return;
   }
   const sets = setsOf(row.id);
-  const last = lastDone(row.id);
   barLead.append(el("button", { class: "bar-btn", type: "button", onclick: () => goBack(cardParent()) }, icon("back")));
   barActions.append(el("button", { class: "bar-btn", type: "button", onclick: (event) => openMenu(row, event.currentTarget) }, icon("more")));
 
   container.append(
     el("div", { class: "large-title" }, [
       el("h1", { text: row.name }),
-      el("div", { class: "tiny", text: [groupName(row.muscle_group), last ? t("lastDone", { when: relativeDay(last) }) : t("neverDone")].join(" · ") })
+      el("div", { class: "tiny", text: groupName(row.muscle_group) })
     ])
   );
 
