@@ -2,7 +2,7 @@
   "id": "/",
   "name": "GymTracker",
   "short_name": "GymTracker",
-  "description": "Your current weights, sets and machine settings for every exercise.",
+  "description": "Programs, workouts with a rest timer, exercise cards with your current weights, history and stats.",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",

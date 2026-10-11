@@ -112,6 +112,7 @@ export async function requestSync(quiet = false) {
   try {
     await cycle();
     failures = 0;
+    syncEvents.dispatchEvent(new CustomEvent("synced"));
     await refreshPending();
     if (state.pending > 0) rerun = true;
     setStatus("idle");

@@ -1,6 +1,6 @@
 import { el, icon, clear, toast, confirmAction, switchInput, sortable, swipeAction, promptSheet } from "../dom.js";
-import { exportData, planImport, applyImport, groupOrder, groupName, groupSize, setGroupOrder, defaultGroups, resetGroups, addGroup, deleteGroup } from "../store.js";
-import { t, language, languages, setLanguage, tn, tc } from "../i18n.js";
+import { exportData, planImport, applyImport, groupOrder, groupName, setGroupOrder, defaultGroups, resetGroups, addGroup, deleteGroup, exercisesIn, historyCount } from "../store.js";
+import { t, language, languages, setLanguage, tn, tc, historyLoss } from "../i18n.js";
 import { goBack } from "../router.js";
 import { syncEvents, getSyncState, requestSync } from "../sync.js";
 import { themeMode, themeModes, setTheme } from "../theme.js";
@@ -170,8 +170,10 @@ export function renderSettings(container) {
 }
 
 function confirmDelete(id, anchor) {
-  const count = groupSize(id);
-  return count === 0 || confirmAction(anchor, t("deleteGroup"), tc(count, "deleteGroupBody"), t("delete"));
+  const rows = exercisesIn(id);
+  if (rows.length === 0) return true;
+  const body = [tc(rows.length, "deleteGroupBody"), historyLoss(historyCount(rows.map((row) => row.id)))].filter(Boolean).join(" ");
+  return confirmAction(anchor, t("deleteGroup"), body, t("delete"));
 }
 
 function groupRow(id) {

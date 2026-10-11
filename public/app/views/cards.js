@@ -1,5 +1,5 @@
 import { el, icon, stepper, openSheet, popMenu, confirmAction, promptSheet, sheetBar, checkButton, edgeFade, swipeAction, formatDuration, emptyState } from "../dom.js";
-import { t, tn, locale, relativeDay } from "../i18n.js";
+import { t, tn, locale, relativeDay, historyLoss, weightFormat } from "../i18n.js";
 import {
   groupOrder,
   groupName,
@@ -11,12 +11,13 @@ import {
   createExercise,
   updateExercise,
   deleteExercise,
+  historyCount,
   moveExercise,
   addSet,
   updateSet,
   deleteSet
 } from "../store.js";
-import { navigate, goBack } from "../router.js";
+import { navigate, goBack, currentRoute } from "../router.js";
 
 const barLead = document.getElementById("bar-lead");
 const barActions = document.getElementById("bar-actions");
@@ -48,8 +49,7 @@ function range(values, format) {
 export function exerciseSummary(row) {
   const sets = setsOf(row.id);
   if (sets.length === 0) return row.settings || "";
-  const kilograms = new Intl.NumberFormat(locale(), { style: "unit", unit: "kilogram", maximumFractionDigits: 2, useGrouping: false });
-  const weight = range(sets.map((set) => set.weight_kg).filter((kg) => kg > 0), kilograms);
+  const weight = range(sets.map((set) => set.weight_kg).filter((kg) => kg > 0), weightFormat());
   const reps = range(sets.map((set) => set.reps).filter((count) => count > 0), new Intl.NumberFormat(locale()));
   return [weight, reps ? `${sets.length} × ${reps}` : tn(sets.length, "set")].filter(Boolean).join(" · ");
 }
@@ -180,6 +180,8 @@ function openSetMenu(set, anchor) {
   popMenu(anchor, [[{ icon: "trash", label: t("deleteSet"), danger: true, onSelect: () => deleteSet(set.id) }]]);
 }
 
+const cardParent = () => (currentRoute().tab === "/" ? "/" : "/exercises");
+
 function openMenu(row, anchor) {
   const siblings = exercisesIn(row.muscle_group);
   const index = siblings.findIndex((item) => item.id === row.id);
@@ -214,9 +216,10 @@ function openMenu(row, anchor) {
         label: t("deleteExercise"),
         danger: true,
         onSelect: async () => {
-          if (!(await confirmAction(anchor, t("deleteExercise"), t("deleteExerciseBody"), t("delete")))) return;
+          const body = [t("deleteExerciseBody"), historyLoss(historyCount([row.id]))].filter(Boolean).join(" ");
+          if (!(await confirmAction(anchor, t("deleteExercise"), body, t("delete")))) return;
           await deleteExercise(row.id);
-          goBack("/exercises");
+          goBack(cardParent());
         }
       }
     ]
@@ -242,7 +245,7 @@ export function renderExercise(container, params) {
   }
   const sets = setsOf(row.id);
   const last = lastDone(row.id);
-  barLead.append(el("button", { class: "bar-btn", type: "button", onclick: () => goBack("/exercises") }, icon("back")));
+  barLead.append(el("button", { class: "bar-btn", type: "button", onclick: () => goBack(cardParent()) }, icon("back")));
   barActions.append(el("button", { class: "bar-btn", type: "button", onclick: (event) => openMenu(row, event.currentTarget) }, icon("more")));
 
   container.append(

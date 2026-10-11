@@ -45,13 +45,23 @@ test("the database left by the first GymTracker on this address is cleared inste
   assert.equal(await db.getMeta("cursors", null), null);
 });
 
-test("today's database keeps its rows and the changes still waiting to be pushed", async () => {
+test("a database from the first GymTracker with other stores at version 3 is cleared too", async () => {
   await drop();
-  const stores = { outbox: ["table", "id"], meta: "key" };
-  for (const table of ["exercises", "exercise_sets", "prefs", "programs", "program_exercises", "workouts", "workout_exercises", "workout_sets"]) stores[table] = "id";
-  await seed(3, stores);
-  const db = await import("../public/app/db.js?current");
-  assert.equal((await db.readAll("exercises")).length, 1);
-  assert.equal(await db.countOutbox(), 1);
-  assert.deepEqual(await db.getMeta("cursors", null), { exercises: "9:old-exercise" });
+  await seed(3, { sessions: "id", exercises: "id", outbox: ["table", "id"], meta: "key" });
+  const db = await import("../public/app/db.js?legacy3");
+  assert.deepEqual(await db.readAll("exercises"), []);
+  assert.equal(await db.countOutbox(), 0);
 });
+
+for (const version of [3, 7]) {
+  test(`a database with today's stores at version ${version} keeps its rows and the changes still waiting to be pushed`, async () => {
+    await drop();
+    const stores = { outbox: ["table", "id"], meta: "key" };
+    for (const table of ["exercises", "exercise_sets", "prefs", "programs", "program_exercises", "workouts", "workout_exercises", "workout_sets"]) stores[table] = "id";
+    await seed(version, stores);
+    const db = await import(`../public/app/db.js?current${version}`);
+    assert.equal((await db.readAll("exercises")).length, 1);
+    assert.equal(await db.countOutbox(), 1);
+    assert.deepEqual(await db.getMeta("cursors", null), { exercises: "9:old-exercise" });
+  });
+}

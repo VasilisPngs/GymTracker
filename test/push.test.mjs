@@ -102,7 +102,7 @@ test("signs a VAPID token for the push service origin that verifies with the adv
   assert.equal(await crypto.subtle.verify({ name: "ECDSA", hash: "SHA-256" }, publicKey, base64UrlDecode(signature), encoder.encode(`${head}.${claims}`)), true);
 });
 
-test("fires the rest alarm as a declarative push the device can decrypt", async () => {
+test("fires the rest timer as a declarative push the device can decrypt", async () => {
   const phone = await device();
   const state = alarmState();
   const alarm = new RestTimer(state, { VAPID_KEY: await vapidKey() });

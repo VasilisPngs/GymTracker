@@ -147,7 +147,7 @@ function renderPrograms(container) {
   container.append(el("h1", { text: t("workoutTitle") }));
   if (active) barActions.append(el("button", { class: "bar-btn", type: "button", onclick: (event) => programMenu(active, event.currentTarget) }, icon("more")));
   barActions.append(el("button", { class: "bar-btn", type: "button", onclick: newProgram }, icon("plus")));
-  const empty = el("button", { class: "btn block", type: "button", text: t("startEmpty"), onclick: () => begin(null) });
+  const empty = el("button", { class: "btn", type: "button", text: t("startEmpty"), onclick: () => begin(null) });
   if (!active) {
     const state = emptyState("dumbbell", t("noPrograms"), t("noProgramsHint"), el("button", { class: "btn primary", type: "button", text: t("newProgram"), onclick: newProgram }));
     state.classList.add("page");
@@ -162,12 +162,12 @@ function renderPrograms(container) {
     el("section", { class: "group" }, [
       list.length > 1 ? null : el("h2", { class: "prominent", text: active.title }),
       el("div", { class: "card flush" }, [
-        items.length ? sortable(el("div", { class: "list" }, items.map(programRow)), (ids) => setProgramOrder(active.id, ids)) : el("div", { class: "empty", text: t("programEmpty") }),
+        items.length ? sortable(el("div", { class: "list" }, items.map(programRow)), (ids) => setProgramOrder(active.id, ids)) : emptyState("dumbbell", t("noExercises"), t("programEmpty")),
         el("button", { class: "list-action", type: "button", text: t("addExercise"), onclick: () => pickExercise(t("addExercise"), (id) => addToProgram(active.id, id), taken) })
       ]),
       el("p", { class: "tiny group-note", text: [tn(items.length, "exercise"), trained ? t("lastDone", { when: relativeDay(trained) }) : t("neverDone")].join(" · ") })
     ]),
-    el("button", { class: "btn primary block", type: "button", text: t("startWorkout"), disabled: items.length === 0, onclick: () => begin(active.id) }),
+    el("button", { class: "btn primary", type: "button", text: t("startWorkout"), disabled: items.length === 0, onclick: () => begin(active.id) }),
     empty
   );
 }
@@ -207,7 +207,7 @@ function itemMenu(item, owner, index, total, anchor) {
           { icon: "arrowDown", label: t("moveDown"), disabled: index >= total - 1, onSelect: () => moveWorkoutItem(item.id, 1) }
         ]
       : null,
-    [{ icon: "dumbbell", label: t("exerciseCard"), onSelect: () => navigate(`/exercise/${owner.id}`) }],
+    [{ icon: "dumbbell", label: t("exerciseCard"), onSelect: () => navigate(`/workout/exercise/${owner.id}`) }],
     [
       {
         icon: "trash",
@@ -289,10 +289,10 @@ function renderActive(container, row) {
     else clearInterval(clock);
   }, 1000);
   container.append(el("div", { class: "large-title" }, [el("h1", { text: row.title || t("workoutTitle") }), el("div", { class: "tiny" }, [timer, ` · ${tn(items.length, "exercise")}`])]));
-  if (items.length === 0) container.append(el("div", { class: "empty", text: t("workoutEmpty") }));
+  if (items.length === 0) container.append(emptyState("dumbbell", t("noExercises"), t("workoutEmpty")));
   items.forEach((item, index) => container.append(itemBlock(item, index, items.length)));
   container.append(
-    el("button", { class: "btn block", type: "button", onclick: () => pickExercise(t("addExercise"), (id) => addToWorkout(row.id, id)) }, [icon("plus"), t("addExercise")])
+    el("button", { class: "btn", type: "button", onclick: () => pickExercise(t("addExercise"), (id) => addToWorkout(row.id, id), new Set(items.map((item) => item.exercise_id))) }, [icon("plus"), t("addExercise")])
   );
 }
 

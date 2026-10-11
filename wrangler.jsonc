@@ -26,7 +26,6 @@
     "bindings": [{ "name": "REST", "class_name": "RestTimer" }]
   },
   "exports": {
-    "RestAlarm": { "type": "durable-object", "state": "deleted" },
     "RestTimer": { "type": "durable-object", "storage": "sqlite" }
   },
   "triggers": {

@@ -1,6 +1,6 @@
 import { TABLES, readAll, writeRows, prune } from "./db.js";
 import { scheduleSync, syncEvents } from "./sync.js";
-import { t, muscleGroupName } from "./i18n.js";
+import { t, muscleGroupName, dayStart, daysBetween } from "./i18n.js";
 
 export const MUSCLE_GROUPS = ["Back", "LowerBack", "Chest", "Quads", "Hamstrings", "Calves", "Shoulders", "Traps", "Biceps", "Triceps", "Forearms", "Abs", "Adductors", "Abductors", "Glutes", "Neck", "Cardio"];
 
@@ -56,6 +56,8 @@ async function commit(entries) {
   scheduleSync();
 }
 
+let hydrating = Promise.resolve();
+
 async function hydrate() {
   for (const table of TABLES) cache[table] = new Map((await readAll(table)).map((row) => [row.id, row]));
   indexes = null;
@@ -64,13 +66,12 @@ async function hydrate() {
 export async function initStore() {
   await hydrate();
   prune().catch(() => {});
-  await settleStale();
-  syncEvents.addEventListener("changed", async () => {
-    await hydrate();
-    storeEvents.dispatchEvent(new CustomEvent("changed"));
+  syncEvents.addEventListener("changed", () => {
+    hydrating = hydrate().then(() => storeEvents.dispatchEvent(new CustomEvent("changed")));
   });
-  document.addEventListener("visibilitychange", () => {
-    if (document.visibilityState === "visible") settleStale();
+  syncEvents.addEventListener("synced", async () => {
+    await hydrating;
+    await settleStale();
   });
 }
 
@@ -139,12 +140,10 @@ export async function addGroup(name) {
   return id;
 }
 
-export const groupSize = (id) => exercisesIn(id).length;
 
 export async function deleteGroup(id) {
   const { order, names } = groups();
-  const stamp = now();
-  await saveGroups(order.filter((group) => group !== id), names, exercisesIn(id).flatMap((row) => exerciseRemoval(row, stamp)));
+  await saveGroups(order.filter((group) => group !== id), names, exercisesRemoval(exercisesIn(id), now()));
 }
 
 export function groupsInUse() {
@@ -174,6 +173,31 @@ function exerciseRemoval(row, stamp) {
     ...items.map((item) => removal("workout_exercises", item, stamp)),
     ...items.flatMap((item) => workoutSets(item.id).map((set) => removal("workout_sets", set, stamp)))
   ];
+}
+
+function exercisesRemoval(rows, stamp) {
+  const entries = rows.flatMap((row) => exerciseRemoval(row, stamp));
+  const items = entries.filter((entry) => entry.table === "workout_exercises").map((entry) => entry.row);
+  const removed = new Set(items.map((item) => item.id));
+  for (const id of new Set(items.map((item) => item.workout_id))) {
+    const row = workout(id);
+    if (row && row.finished_at && listed(index().workoutItems, id).every((item) => removed.has(item.id))) entries.push(removal("workouts", row, stamp));
+  }
+  return entries;
+}
+
+export function historyCount(exerciseIds) {
+  const ids = new Set(exerciseIds);
+  const workouts = new Set();
+  let sets = 0;
+  for (const { workout: row, entries } of finishedSessions()) {
+    for (const entry of entries) {
+      if (!ids.has(entry.exercise.id)) continue;
+      workouts.add(row.id);
+      sets += entry.sets.length;
+    }
+  }
+  return { workouts: workouts.size, sets };
 }
 
 export async function createExercise(name, muscleGroup) {
@@ -209,7 +233,7 @@ export async function updateExercise(id, patch) {
 export async function deleteExercise(id) {
   const current = exercise(id);
   if (!current) return;
-  await commit(exerciseRemoval(current, now()));
+  await commit(exercisesRemoval([current], now()));
 }
 
 export async function moveExercise(id, direction) {
@@ -273,7 +297,7 @@ function shift(rows, id, direction) {
 
 export const programs = () => rowsOf("programs").sort(byPosition);
 
-export const program = (id) => alive(cache.programs.get(id));
+const program = (id) => alive(cache.programs.get(id));
 
 export const programItems = (programId) => listed(index().programItems, programId).filter((item) => exercise(item.exercise_id));
 
@@ -356,7 +380,6 @@ function itemEntries(workoutId, exerciseId, position, stamp) {
 }
 
 export async function startWorkout(programId = null) {
-  await settleStale();
   const current = activeWorkout();
   if (current) return current;
   const source = programId ? program(programId) : null;
@@ -369,7 +392,7 @@ export async function startWorkout(programId = null) {
 }
 
 export async function addToWorkout(workoutId, exerciseId) {
-  if (!workout(workoutId) || !exercise(exerciseId)) return;
+  if (!workout(workoutId) || !exercise(exerciseId) || workoutItems(workoutId).some((item) => item.exercise_id === exerciseId)) return;
   await commit(itemEntries(workoutId, exerciseId, nextPosition(listed(index().workoutItems, workoutId)), now()));
 }
 
@@ -473,14 +496,6 @@ async function settleStale() {
   for (const row of rowsOf("workouts")) if (!row.finished_at && !isActive(row)) await finishWorkout(row.id);
 }
 
-const DAY_MS = 86400000;
-
-function startOfDay(time) {
-  const date = new Date(time);
-  date.setHours(0, 0, 0, 0);
-  return date.getTime();
-}
-
 function finishedSessions() {
   const sessions = [];
   for (const row of rowsOf("workouts")) {
@@ -518,32 +533,34 @@ function bucket(sessions, from, to) {
 
 export function recentBreakdown(days = 7, weeks = 4) {
   const sessions = finishedSessions();
-  const end = startOfDay(now()) + DAY_MS;
-  const middle = end - days * DAY_MS;
+  const end = dayStart(now(), 1);
+  const middle = dayStart(now(), 1 - days);
   const current = bucket(sessions, middle, end);
-  const first = sessions.length ? startOfDay(sessions[0].workout.started_at) : middle;
-  const span = Math.max(0, Math.min(weeks, Math.floor(Math.round((middle - first) / DAY_MS) / days)));
+  const elapsed = sessions.length ? daysBetween(sessions[0].workout.started_at, middle) : 0;
+  const span = Math.max(0, Math.min(weeks, Math.floor(elapsed / days)));
   if (span === 0) return { current, baseline: null };
-  const before = bucket(sessions, middle - span * days * DAY_MS, middle);
+  const before = bucket(sessions, dayStart(now(), 1 - days - span * days), middle);
   return {
     current,
     baseline: { workouts: before.workouts / span, sets: before.sets / span, byGroup: Object.fromEntries(Object.entries(before.byGroup).map(([group, value]) => [group, value / span])) }
   };
 }
 
-export const estimatedMax = (set) => ((set.weight_kg || 0) > 0 ? set.weight_kg * (1 + (set.reps || 0) / 30) : set.reps || 0);
+const heavier = (a, b) => (a.weight_kg || 0) - (b.weight_kg || 0) || (a.reps || 0) - (b.reps || 0);
+
+const setValue = (set) => ((set.weight_kg || 0) > 0 ? set.weight_kg : set.reps || 0);
 
 export function exerciseProgress() {
   const byExercise = new Map();
   for (const { workout: row, entries } of finishedSessions()) {
     for (const { exercise: owner, sets } of entries) {
-      const best = sets.reduce((top, set) => (estimatedMax(set) > estimatedMax(top) || (estimatedMax(set) === estimatedMax(top) && (set.weight_kg || 0) > (top.weight_kg || 0)) ? set : top));
+      const best = sets.reduce((top, set) => (heavier(set, top) > 0 ? set : top));
       const list = byExercise.get(owner.id) || [];
       const last = list[list.length - 1];
       if (last && last.workout === row.id) {
-        if (estimatedMax(best) > last.value) Object.assign(last, { best, value: estimatedMax(best) });
+        if (heavier(best, last.best) > 0) Object.assign(last, { best, value: setValue(best) });
       } else {
-        list.push({ workout: row.id, at: row.started_at, best, value: estimatedMax(best) });
+        list.push({ workout: row.id, at: row.started_at, best, value: setValue(best) });
       }
       byExercise.set(owner.id, list);
     }

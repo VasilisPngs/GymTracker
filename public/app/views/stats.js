@@ -1,5 +1,5 @@
 import { el, icon, emptyState } from "../dom.js";
-import { t, tn, locale } from "../i18n.js";
+import { t, tn, locale, number, weightFormat, pluralForm } from "../i18n.js";
 import { recentBreakdown, exerciseProgress, workoutHistory, groupName } from "../store.js";
 import { sparkline, progressChart } from "../chart.js";
 import { historyRow, dayLabel } from "./history.js";
@@ -9,11 +9,11 @@ const barLead = document.getElementById("bar-lead");
 
 const RECENT = 3;
 
-const number = (value) => new Intl.NumberFormat(locale(), { maximumFractionDigits: 1 }).format(value);
+const tenths = (value) => Math.round(value * 10) / 10;
 
 function delta(value, before) {
   if (before === null) return null;
-  const change = Math.round((value - before) * 10) / 10;
+  const change = tenths(tenths(value) - tenths(before));
   if (change === 0) return el("span", { class: "delta", text: "–" });
   return el("span", { class: "delta num" }, [icon(change > 0 ? "arrowUp" : "arrowDown"), number(Math.abs(change))]);
 }
@@ -22,11 +22,13 @@ function stat(label, value, before) {
   return el("div", { class: "card stat" }, [el("span", { class: "tiny", text: label }), el("div", { class: "stat-value" }, [el("b", { class: "num", text: number(value) }), delta(value, before)])]);
 }
 
+const weighted = (set) => (set.weight_kg || 0) > 0;
+
 function setLabel(set) {
-  if (!((set.weight_kg || 0) > 0)) return `${number(set.reps || 0)} ${t("colReps").toLocaleLowerCase(locale())}`;
-  const kilograms = new Intl.NumberFormat(locale(), { style: "unit", unit: "kilogram", maximumFractionDigits: 2, useGrouping: false });
-  return `${kilograms.format(set.weight_kg)} × ${set.reps || 0}`;
+  return weighted(set) ? `${weightFormat().format(set.weight_kg)} × ${set.reps || 0}` : tn(set.reps || 0, "rep");
 }
+
+const valueLabel = (session) => (weighted(session.best) ? weightFormat().format(session.value) : tn(session.value, "rep"));
 
 function progressRow({ exercise: owner, sessions }) {
   const last = sessions[sessions.length - 1];
@@ -102,12 +104,6 @@ export function renderStats(container) {
   );
 }
 
-const weighted = (session) => (session.best.weight_kg || 0) > 0;
-
-const kilograms = () => new Intl.NumberFormat(locale(), { style: "unit", unit: "kilogram", maximumFractionDigits: 1, useGrouping: false });
-
-const valueText = (session) => kilograms().format(session.value);
-
 export function renderProgress(container, params) {
   barLead.append(el("button", { class: "bar-btn", type: "button", onclick: () => goBack("/stats") }, icon("back")));
   const progress = exerciseProgress().find((entry) => entry.exercise.id === params.id);
@@ -123,10 +119,11 @@ export function renderProgress(container, params) {
   const unit = el("span", { class: "tiny" });
   const detail = el("span", { class: "tiny" });
   const show = (session) => {
-    label.textContent = weighted(session) ? t("estimatedMax") : t("mostReps");
-    value.textContent = number(session.value);
-    unit.textContent = weighted(session) ? kilograms().formatToParts(session.value).find((part) => part.type === "unit").value : t("colReps").toLocaleLowerCase(locale());
-    detail.textContent = weighted(session) ? `${setLabel(session.best)} · ${dayLabel(session.at)}` : dayLabel(session.at);
+    const parts = weightFormat().formatToParts(session.value);
+    label.textContent = weighted(session.best) ? t("heaviestSet") : t("mostReps");
+    value.textContent = weighted(session.best) ? parts.filter((part) => part.type !== "unit" && part.type !== "literal").map((part) => part.value).join("") : number(session.value);
+    unit.textContent = weighted(session.best) ? parts.find((part) => part.type === "unit").value : pluralForm(session.value, "rep");
+    detail.textContent = weighted(session.best) ? `${tn(session.best.reps || 0, "rep")} · ${dayLabel(session.at)}` : dayLabel(session.at);
   };
   show(latest);
   const axis = new Intl.DateTimeFormat(locale(), { day: "numeric", month: "short" });
@@ -135,10 +132,17 @@ export function renderProgress(container, params) {
     axis: (time) => axis.format(time),
     onSelect: (index) => show(index === null ? latest : sessions[index])
   });
+  const first = sessions[0];
+  const summary =
+    sessions.length > 1
+      ? t("chartSummary", { name: owner.name, from: valueLabel(first), start: axis.format(first.at), to: valueLabel(latest), end: axis.format(latest.at) })
+      : t("chartSingle", { name: owner.name, value: valueLabel(latest), date: axis.format(latest.at) });
+  chart.setAttribute("role", "img");
+  chart.setAttribute("aria-label", summary);
   container.append(
     el("section", { class: "group" }, [
-      el("div", { class: "card chart-card" }, [el("div", { class: "chart-head" }, [label, el("div", { class: "chart-value" }, [value, unit]), detail]), chart]),
-      el("p", { class: "tiny group-note", text: weighted(latest) ? t("progressNote") : t("repsNote") })
+      el("div", { class: "card" }, [el("div", { class: "chart-head" }, [label, el("div", { class: "chart-value" }, [value, unit]), detail]), chart]),
+      el("p", { class: "tiny group-note", text: weighted(latest.best) ? t("progressNote") : t("repsNote") })
     ]),
     el("section", { class: "group" }, [
       el("h2", { text: t("statWorkouts") }),
@@ -154,7 +158,6 @@ export function renderProgress(container, params) {
             .map((session) =>
               el("a", { class: "list-item", href: `/stats/workout/${session.workout}`, "data-link": "" }, [
                 el("span", { class: "grow" }, [el("div", { text: setLabel(session.best) }), el("div", { class: "tiny", text: dayLabel(session.at) })]),
-                weighted(session) ? el("span", { class: "row-value num", text: valueText(session) }) : null,
                 icon("chevron")
               ])
             )
