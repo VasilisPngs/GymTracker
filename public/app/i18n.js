@@ -16,11 +16,11 @@ const STRINGS = {
 
   delete: ["Delete", "Διαγραφή"],
   rename: ["Rename", "Μετονομασία"],
+  namePlaceholder: ["Name", "Όνομα"],
   all: ["All", "Όλες"],
 
   exercisesTitle: ["Exercises", "Ασκήσεις"],
   newExercise: ["New exercise", "Νέα άσκηση"],
-  exerciseNamePlaceholder: ["e.g. Chest press, upstairs", "π.χ. Πρέσα στήθους, πάνω"],
   muscleGroup: ["Muscle group", "Μυϊκή ομάδα"],
   chooseGroup: ["Choose", "Επιλογή"],
   noExercises: ["No exercises yet", "Καμία άσκηση ακόμα"],
@@ -30,10 +30,9 @@ const STRINGS = {
   neverDone: ["Not done yet", "Δεν έχει γίνει ακόμα"],
 
   machineSettings: ["Machine settings", "Ρυθμίσεις μηχανήματος"],
-  settingsPlaceholder: ["e.g. seat 4, back 3", "π.χ. κάθισμα 4, πλάτη 3"],
+  settingsPlaceholder: ["seat 4, back 3", "κάθισμα 4, πλάτη 3"],
   addSettings: ["Add machine settings", "Προσθήκη ρυθμίσεων"],
   notes: ["Notes", "Σημειώσεις"],
-  notesPlaceholder: ["e.g. slow negative, pause at the bottom", "π.χ. αργή κάθοδος, παύση κάτω"],
   addNotes: ["Add notes", "Προσθήκη σημειώσεων"],
   setsHeading: ["Sets", "Σετ"],
   setsNote: ["Ticks clear by themselves 12 hours after the last one.", "Τα τικ σβήνουν μόνα τους 12 ώρες μετά το τελευταίο."],
@@ -73,7 +72,6 @@ const STRINGS = {
   muscleGroups: ["Muscle groups", "Μυϊκές ομάδες"],
   groupOrderNote: ["Drag ≡ to change the order of the groups on Exercises.", "Σύρε το ≡ για να αλλάξεις τη σειρά των ομάδων στις Ασκήσεις."],
   addGroup: ["Add muscle group", "Προσθήκη μυϊκής ομάδας"],
-  groupNamePlaceholder: ["Name", "Όνομα"],
   deleteGroup: ["Delete muscle group", "Διαγραφή μυϊκής ομάδας"],
   deleteGroupBodyOne: ["Its exercise and sets are deleted too.", "Διαγράφεται και η άσκησή της με τα σετ."],
   deleteGroupBodyOther: ["Its {count} exercises and their sets are deleted too.", "Διαγράφονται και οι {count} ασκήσεις της με τα σετ τους."],
