@@ -1,4 +1,4 @@
-const STORAGE_KEY = "gymnotes.lang";
+const STORAGE_KEY = "gymtracker.lang";
 const LANGUAGES = ["en", "el"];
 
 const STRINGS = {
@@ -11,8 +11,8 @@ const STRINGS = {
   sessionExpired: ["Your Cloudflare Access session expired. Your changes are safe and queued.", "Η σύνδεση στο Cloudflare Access έληξε. Οι αλλαγές σου είναι ασφαλείς και σε ουρά."],
   reload: ["Reload", "Επαναφόρτωση"],
   storageBlocked: [
-    "Another GymNotes window is open with an older version. Close every other tab and reload.",
-    "Ένα άλλο παράθυρο GymNotes είναι ανοιχτό με παλιότερη έκδοση. Κλείσε τις άλλες καρτέλες και φόρτωσε ξανά."
+    "Another GymTracker window is open with an older version. Close every other tab and reload.",
+    "Ένα άλλο παράθυρο GymTracker είναι ανοιχτό με παλιότερη έκδοση. Κλείσε τις άλλες καρτέλες και φόρτωσε ξανά."
   ],
   storageFailed: ["Local storage could not be opened.", "Δεν άνοιξε η τοπική αποθήκευση."],
 
@@ -62,7 +62,7 @@ const STRINGS = {
   exportBackup: ["Export backup (JSON)", "Εξαγωγή αντιγράφου (JSON)"],
   importBackup: ["Import backup (JSON)", "Εισαγωγή αντιγράφου (JSON)"],
   importAction: ["Import", "Εισαγωγή"],
-  backupInvalid: ["This file is not a GymNotes backup.", "Το αρχείο δεν είναι αντίγραφο του GymNotes."],
+  backupInvalid: ["This file is not a GymTracker backup.", "Το αρχείο δεν είναι αντίγραφο του GymTracker."],
   backupNothingNew: ["Nothing new in this backup, everything is already here.", "Δεν βρέθηκε τίποτα καινούργιο, όλα υπάρχουν ήδη."],
   backupImportBody: ["Adds {items}. Nothing you already have is changed or deleted.", "Θα προστεθούν {items}. Τίποτα από όσα έχεις δεν αλλάζει ή σβήνεται."],
   backupImported: ["Backup imported", "Το αντίγραφο εισήχθη"],
@@ -81,7 +81,7 @@ const STRINGS = {
   notifications: ["Notifications", "Ειδοποιήσεις"],
   restAlerts: ["End of rest", "Τέλος διαλείμματος"],
   restAlertsNote: ["Notifies you when rest ends, even in the background or with the phone locked.", "Σε ειδοποιεί όταν τελειώνει το διάλειμμα, ακόμα και στο παρασκήνιο ή με κλειδωμένο το κινητό."],
-  notificationsBlocked: ["Notifications for GymNotes are off in iPhone Settings.", "Οι ειδοποιήσεις του GymNotes είναι κλειστές στις Ρυθμίσεις του iPhone."],
+  notificationsBlocked: ["Notifications for GymTracker are off in iPhone Settings.", "Οι ειδοποιήσεις του GymTracker είναι κλειστές στις Ρυθμίσεις του iPhone."],
   notificationsFailed: ["Notifications could not be turned on.", "Δεν ενεργοποιήθηκαν οι ειδοποιήσεις."],
   restOver: ["Rest is over", "Τέλος διαλείμματος"],
 

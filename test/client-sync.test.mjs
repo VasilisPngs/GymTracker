@@ -36,7 +36,7 @@ async function reset() {
   navigator.onLine = true;
   await db.readAll("exercises");
   await new Promise((resolve, reject) => {
-    const request = indexedDB.open("gymnotes");
+    const request = indexedDB.open("gymtracker");
     request.onsuccess = () => {
       const connection = request.result;
       const tx = connection.transaction([...connection.objectStoreNames], "readwrite");

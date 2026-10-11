@@ -34,7 +34,7 @@ import { navigate } from "../router.js";
 
 const barActions = document.getElementById("bar-actions");
 
-const PROGRAM_KEY = "gymnotes.program";
+const PROGRAM_KEY = "gymtracker.program";
 
 let clock = 0;
 

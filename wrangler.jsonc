@@ -1,6 +1,6 @@
 {
   "$schema": "node_modules/wrangler/config-schema.json",
-  "name": "gymnotes",
+  "name": "gymtracker",
   "main": "src/index.js",
   "compatibility_date": "2026-10-06",
   "workers_dev": true,
@@ -17,8 +17,8 @@
   "d1_databases": [
     {
       "binding": "DB",
-      "database_name": "gymnotes",
-      "database_id": "8bc886b7-2d26-4919-b35a-d2fa00d0560e",
+      "database_name": "gymtracker",
+      "database_id": "cb02a3e4-6c42-46ab-9964-f4af4e0b47ff",
       "migrations_dir": "migrations"
     }
   ],

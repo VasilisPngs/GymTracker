@@ -23,7 +23,7 @@ function save(file) {
 
 async function exportBackup() {
   const payload = await exportData();
-  const file = new File([JSON.stringify(payload, null, 2)], `gymnotes-${payload.exportedAt.slice(0, 10)}.json`, { type: "application/json" });
+  const file = new File([JSON.stringify(payload, null, 2)], `gymtracker-${payload.exportedAt.slice(0, 10)}.json`, { type: "application/json" });
   if (navigator.canShare && navigator.canShare({ files: [file] })) {
     try {
       await navigator.share({ files: [file] });

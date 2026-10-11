@@ -1,4 +1,4 @@
-const STORAGE_KEY = "gymnotes.theme";
+const STORAGE_KEY = "gymtracker.theme";
 const MODES = ["system", "light", "dark"];
 const COLORS = { light: "#f2f2f7", dark: "#000000" };
 

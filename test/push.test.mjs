@@ -93,11 +93,11 @@ test("encrypts exactly like the RFC 8291 example message", async () => {
 test("signs a VAPID token for the push service origin that verifies with the advertised key", async () => {
   const jwk = JSON.parse(await vapidKey());
   const now = Date.UTC(2026, 9, 9, 12);
-  const header = await vapidAuthorization(jwk, ENDPOINT, "https://gymnotes.example", now);
+  const header = await vapidAuthorization(jwk, ENDPOINT, "https://gymtracker.example", now);
   const [, token, key] = header.match(/^vapid t=([^,]+), k=(.+)$/);
   const [head, claims, signature] = token.split(".");
   assert.deepEqual(JSON.parse(decoder.decode(base64UrlDecode(head))), { typ: "JWT", alg: "ES256" });
-  assert.deepEqual(JSON.parse(decoder.decode(base64UrlDecode(claims))), { aud: "https://web.push.apple.com", exp: now / 1000 + 3600, sub: "https://gymnotes.example" });
+  assert.deepEqual(JSON.parse(decoder.decode(base64UrlDecode(claims))), { aud: "https://web.push.apple.com", exp: now / 1000 + 3600, sub: "https://gymtracker.example" });
   const publicKey = await crypto.subtle.importKey("raw", base64UrlDecode(key), { name: "ECDSA", namedCurve: "P-256" }, false, ["verify"]);
   assert.equal(await crypto.subtle.verify({ name: "ECDSA", hash: "SHA-256" }, publicKey, base64UrlDecode(signature), encoder.encode(`${head}.${claims}`)), true);
 });
@@ -107,7 +107,7 @@ test("fires the rest alarm as a declarative push the device can decrypt", async 
   const state = alarmState();
   const alarm = new RestAlarm(state, { VAPID_KEY: await vapidKey() });
   const at = Date.now();
-  const job = { subscription: phone.subscription, at, title: "Rest is over", body: "Chest press", lang: "en", navigate: "https://gymnotes.example/exercise/ex-1", subject: "https://gymnotes.example" };
+  const job = { subscription: phone.subscription, at, title: "Rest is over", body: "Chest press", lang: "en", navigate: "https://gymtracker.example/exercise/ex-1", subject: "https://gymtracker.example" };
   assert.equal((await alarm.fetch(new Request("https://rest/schedule", { method: "POST", body: JSON.stringify(job) }))).status, 204);
   assert.equal(state.alarm, at);
   const calls = capture();
@@ -122,7 +122,7 @@ test("fires the rest alarm as a declarative push the device can decrypt", async 
   assert.match(sent.headers.authorization, /^vapid t=[\w-]+\.[\w-]+\.[\w-]+, k=[\w-]{87}$/);
   assert.deepEqual(JSON.parse(await decrypt(sent.body, phone)), {
     web_push: 8030,
-    notification: { title: "Rest is over", body: "Chest press", lang: "en", tag: "rest", navigate: "https://gymnotes.example/exercise/ex-1", silent: false }
+    notification: { title: "Rest is over", body: "Chest press", lang: "en", tag: "rest", navigate: "https://gymtracker.example/exercise/ex-1", silent: false }
   });
   const again = capture();
   await alarm.alarm();
