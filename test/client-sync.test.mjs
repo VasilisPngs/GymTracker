@@ -389,8 +389,8 @@ test("a forgotten workout closes only after a sync, so sets ticked on another de
   } finally {
     Date.now = realNow;
   }
-  assert.equal(store.workout(workout.id).finished_at, tick);
-  assert.equal(store.workoutSets(item.id).filter((set) => set.done_at).length, 3);
+  assert.ok(store.workout(workout.id).finished_at);
+  await until(() => store.workoutSets(item.id).filter((set) => set.done_at).length === 3);
   assert.equal(rows(env, `SELECT COUNT(*) AS n FROM workout_sets WHERE workout_exercise_id = '${item.id}' AND done_at IS NOT NULL`)[0].n, 3);
 });
 
@@ -460,6 +460,34 @@ test("history lists finished workouts newest first, a correction changes stats b
   assert.equal(count("workouts"), 1);
 });
 
+test("closing a forgotten workout deletes nothing, so ticks that arrive later from another device still count", async () => {
+  const { press, program } = await training();
+  const workout = await store.startWorkout(program.id);
+  const item = store.workoutItems(workout.id).find((entry) => entry.exercise_id === press.id);
+  const [first, second, third] = store.workoutSets(item.id);
+  await store.toggleWorkoutSet(first.id);
+  await client.requestSync();
+  await settled();
+  const realNow = Date.now;
+  Date.now = () => realNow() + 13 * 3600000;
+  try {
+    await client.requestSync();
+    await until(() => store.workout(workout.id).finished_at);
+    await settled();
+  } finally {
+    Date.now = realNow;
+  }
+  assert.equal(store.workout(workout.id).finished_at, store.workoutSets(item.id).find((set) => set.id === first.id).done_at);
+  assert.equal(store.workoutSets(item.id).length, 3);
+  const tick = Date.now();
+  await otherDevice(worker, env, { mutations: [mutation("workout_sets", { ...second, done_at: tick }), mutation("workout_sets", { ...third, done_at: tick })] });
+  await client.requestSync();
+  await settled();
+  await until(() => store.workoutSets(item.id).filter((set) => set.done_at).length === 3);
+  assert.equal(rows(env, `SELECT COUNT(*) AS n FROM workout_sets WHERE workout_exercise_id = '${item.id}' AND done_at IS NOT NULL`)[0].n, 3);
+  assert.ok(store.lastTrained(program.id) > 0);
+});
+
 test("deleting an exercise or a group removes the finished workouts it empties and counts what History loses", async () => {
   const { press, row, program } = await training();
   const finish = async (exerciseIds) => {
@@ -502,6 +530,26 @@ test("progress follows the heaviest set and breaks a tie on weight with more rep
   const pressSessions = store.exerciseProgress().find((entry) => entry.exercise.id === press.id).sessions;
   const top = pressSessions[pressSessions.length - 1];
   assert.deepEqual([top.value, top.best.weight_kg, top.best.reps], [85, 85, 6]);
+});
+
+test("progress follows the kind of the latest set, so kilograms and reps never share a line", async () => {
+  const { press } = await training();
+  const log = async (weight, reps) => {
+    const workout = await store.startWorkout();
+    await store.addToWorkout(workout.id, press.id);
+    const set = store.workoutSets(store.workoutItems(workout.id)[0].id)[0];
+    await store.updateWorkoutSet(set.id, { weight_kg: weight, reps });
+    await store.toggleWorkoutSet(set.id);
+    await store.finishWorkout(workout.id);
+  };
+  await log(60, 10);
+  await log(null, 15);
+  await log(62.5, 8);
+  const weighted = store.exerciseProgress().find((entry) => entry.exercise.id === press.id).sessions;
+  assert.deepEqual(weighted.map((session) => session.value), [60, 62.5]);
+  await log(0, 18);
+  const bodyweight = store.exerciseProgress().find((entry) => entry.exercise.id === press.id).sessions;
+  assert.deepEqual(bodyweight.map((session) => session.value), [15, 18]);
 });
 
 test("a backup carries programs and finished workouts to a fresh device", async () => {

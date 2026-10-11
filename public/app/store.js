@@ -140,7 +140,6 @@ export async function addGroup(name) {
   return id;
 }
 
-
 export async function deleteGroup(id) {
   const { order, names } = groups();
   await saveGroups(order.filter((group) => group !== id), names, exercisesRemoval(exercisesIn(id), now()));
@@ -279,7 +278,6 @@ export async function deleteSet(id) {
   await commit([{ table: "exercise_sets", row: { ...current, deleted_at: now() } }]);
 }
 
-
 async function reorder(table, rows, ids) {
   const byId = new Map(rows.map((row) => [row.id, row]));
   const ordered = [...ids.filter((id) => byId.has(id)).map((id) => byId.get(id)), ...rows.filter((row) => !ids.includes(row.id))];
@@ -341,7 +339,7 @@ export const setProgramOrder = (programId, ids) => reorder("program_exercises", 
 
 export function lastTrained(programId) {
   let latest = 0;
-  for (const row of rowsOf("workouts")) if (row.program_id === programId && row.finished_at && row.started_at > latest) latest = row.started_at;
+  for (const { workout: row } of finishedSessions()) if (row.program_id === programId && row.started_at > latest) latest = row.started_at;
   return latest || null;
 }
 
@@ -492,8 +490,18 @@ export async function finishWorkout(id) {
   return "finished";
 }
 
+async function closeForgotten(row) {
+  const stamp = now();
+  const entries = [{ table: "workouts", row: { ...row, finished_at: lastActivity(row) } }];
+  for (const item of listed(index().workoutItems, row.id)) {
+    const sets = workoutSets(item.id).filter((set) => set.done_at);
+    if (sets.length && exercise(item.exercise_id)) entries.push(...cardEntries(item.exercise_id, sets, stamp));
+  }
+  await commit(entries);
+}
+
 async function settleStale() {
-  for (const row of rowsOf("workouts")) if (!row.finished_at && !isActive(row)) await finishWorkout(row.id);
+  for (const row of rowsOf("workouts")) if (!row.finished_at && !isActive(row)) await closeForgotten(row);
 }
 
 function finishedSessions() {
@@ -565,7 +573,12 @@ export function exerciseProgress() {
       byExercise.set(owner.id, list);
     }
   }
-  return [...byExercise].map(([id, sessions]) => ({ exercise: exercise(id), sessions })).sort((a, b) => b.sessions[b.sessions.length - 1].at - a.sessions[a.sessions.length - 1].at);
+  return [...byExercise]
+    .map(([id, sessions]) => {
+      const weighted = (sessions[sessions.length - 1].best.weight_kg || 0) > 0;
+      return { exercise: exercise(id), sessions: sessions.filter((session) => ((session.best.weight_kg || 0) > 0) === weighted) };
+    })
+    .sort((a, b) => b.sessions[b.sessions.length - 1].at - a.sessions[a.sessions.length - 1].at);
 }
 
 const BACKUP_COLUMNS = {
