@@ -90,7 +90,7 @@ export function startRest(seconds, label = "") {
   paint();
 }
 
-function stopRest() {
+export function stopRest() {
   deadline = null;
   clearInterval(ticker);
   ticker = null;

@@ -1,7 +1,7 @@
 const DB_NAME = "gymnotes";
-const DB_VERSION = 2;
+const DB_VERSION = 3;
 
-export const TABLES = ["exercises", "exercise_sets", "prefs"];
+export const TABLES = ["exercises", "exercise_sets", "prefs", "programs", "program_exercises", "workouts", "workout_exercises", "workout_sets"];
 
 let dbPromise = null;
 

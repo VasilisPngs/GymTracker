@@ -45,7 +45,7 @@ async function restore(file, anchor) {
   if (!plan) return toast(t("backupInvalid"));
   if (plan.entries.length === 0) return toast(t("backupNothingNew"));
   const { counts } = plan;
-  const items = [counts.exercises ? tn(counts.exercises, "exercise") : null, counts.sets ? tn(counts.sets, "set") : null].filter(Boolean);
+  const items = [["exercises", "exercise"], ["sets", "set"], ["programs", "program"], ["workouts", "workout"]].filter(([key]) => counts[key]).map(([key, noun]) => tn(counts[key], noun));
   if (!(await confirmAction(anchor, t("importBackup"), t("backupImportBody", { items: items.join(", ") }), t("importAction"), false))) return;
   await applyImport(plan);
   toast(t("backupImported"));

@@ -3,7 +3,9 @@ import { startShell, scrollViewTop, watchBars, placeLens } from "./shell.js";
 import { initStore, storeEvents } from "./store.js";
 import { startSync, syncEvents, getSyncState } from "./sync.js";
 import { currentRoute, navigation, startRouter } from "./router.js";
+import { renderWorkout } from "./views/workout.js";
 import { renderExercises, renderExercise } from "./views/cards.js";
+import { renderStats } from "./views/stats.js";
 import { renderSettings, renderGroups } from "./views/settings.js";
 import { t, applyLanguage, i18nEvents } from "./i18n.js";
 import { applyTheme, themeEvents } from "./theme.js";
@@ -16,15 +18,17 @@ const barActions = document.getElementById("bar-actions");
 const tabs = [...document.querySelectorAll(".tab")];
 
 const VIEWS = {
+  workout: renderWorkout,
   exercises: renderExercises,
   exercise: renderExercise,
+  stats: renderStats,
   settings: renderSettings,
   groups: renderGroups
 };
 
 const DEPTH = { exercise: 1, groups: 1 };
 
-const TAB_LABELS = { exercises: "tabExercises", settings: "tabSettings" };
+const TAB_LABELS = { workout: "tabWorkout", exercises: "tabExercises", stats: "tabStats", settings: "tabSettings" };
 
 let lastRouteKey = "";
 let lastTab = "";

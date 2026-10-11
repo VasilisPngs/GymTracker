@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import worker from "../src/index.js";
-import { environment, sync, exerciseRow, setRow, mutation, rows } from "./helpers.mjs";
+import { environment, sync, exerciseRow, setRow, programRow, workoutRow, linkRow, loggedSet, mutation, rows } from "./helpers.mjs";
 
 const ids = (list) => list.map((row) => row.id).sort();
 
@@ -14,13 +14,13 @@ test("stores a push under one new rev and hands it back with cursors", async () 
   assert.deepEqual(first.json.changes.exercises.map((row) => [row.id, row.name, row.rev]), [[exercise.id, "Chest press", 1]]);
   assert.deepEqual(ids(first.json.changes.exercise_sets), ids(sets));
   assert.ok(first.json.changes.exercise_sets.every((row) => row.rev === 1 && row.deleted_at === undefined));
-  assert.deepEqual(first.json.cursors, { exercises: { rev: 1, id: exercise.id }, exercise_sets: { rev: 1, id: ids(sets)[1] }, prefs: { rev: 0, id: "" } });
+  assert.deepEqual(first.json.cursors, { exercises: { rev: 1, id: exercise.id }, exercise_sets: { rev: 1, id: ids(sets)[1] }, prefs: { rev: 0, id: "" }, programs: { rev: 0, id: "" }, program_exercises: { rev: 0, id: "" }, workouts: { rev: 0, id: "" }, workout_exercises: { rev: 0, id: "" }, workout_sets: { rev: 0, id: "" } });
   assert.equal(first.json.hasMore, false);
   assert.equal(first.json.deletions, 1);
-  assert.deepEqual(first.json.live, { exercises: [exercise.id], exercise_sets: ids(sets), prefs: [] });
+  assert.deepEqual(first.json.live, { exercises: [exercise.id], exercise_sets: ids(sets), prefs: [], programs: [], program_exercises: [], workouts: [], workout_exercises: [], workout_sets: [] });
 
   const second = await sync(worker, env, { cursors: first.json.cursors, deletions: first.json.deletions, mutations: [] });
-  assert.deepEqual(second.json.changes, { exercises: [], exercise_sets: [], prefs: [] });
+  assert.deepEqual(second.json.changes, { exercises: [], exercise_sets: [], prefs: [], programs: [], program_exercises: [], workouts: [], workout_exercises: [], workout_sets: [] });
   assert.deepEqual(second.json.cursors, first.json.cursors);
   assert.equal(second.json.live, null);
 });
@@ -77,9 +77,9 @@ test("rejects rows missing required columns, keeps the valid ones and records th
 test("coerces column types and treats blanks as missing", async () => {
   const env = environment();
   const exercise = exerciseRow({ position: "3", rest_seconds: "", created_at: "1700000000000", notes: 42 });
-  await sync(worker, env, { mutations: [mutation("exercises", exercise), mutation("exercise_sets", setRow(exercise.id, { weight_kg: "62.5", reps: "8.9", done_at: "" }))] });
+  await sync(worker, env, { mutations: [mutation("exercises", exercise), mutation("exercise_sets", setRow(exercise.id, { weight_kg: "62.5", reps: "8.9" }))] });
   assert.deepEqual(rows(env, "SELECT position, rest_seconds, created_at, notes FROM exercises"), [{ position: 3, rest_seconds: null, created_at: 1700000000000, notes: "42" }]);
-  assert.deepEqual(rows(env, "SELECT weight_kg, reps, done_at FROM exercise_sets"), [{ weight_kg: 62.5, reps: 8, done_at: null }]);
+  assert.deepEqual(rows(env, "SELECT weight_kg, reps FROM exercise_sets"), [{ weight_kg: 62.5, reps: 8 }]);
 });
 
 test("accepts the largest push a client sends and refuses anything bigger", async () => {
@@ -131,4 +131,64 @@ test("a saved preference syncs to other clients and its removal reaches them as 
   assert.deepEqual(other.json.changes.prefs.map((row) => row.value), [order]);
   const reset = await sync(worker, env, { deletions: 1, mutations: [mutation("prefs", { id: "groups", deleted_at: 1700000002000 })] });
   assert.deepEqual(reset.json.live.prefs, []);
+});
+
+test("programs and workouts sync with their exercises, sets and finish time", async () => {
+  const env = environment();
+  const exercise = exerciseRow();
+  const program = programRow();
+  const workout = workoutRow({ program_id: program.id, title: program.title });
+  const item = linkRow("workout_exercises", workout.id, exercise.id);
+  const result = await sync(worker, env, {
+    mutations: [
+      mutation("exercises", exercise),
+      mutation("programs", program),
+      mutation("program_exercises", linkRow("program_exercises", program.id, exercise.id)),
+      mutation("workouts", workout),
+      mutation("workout_exercises", item),
+      mutation("workout_sets", loggedSet(item.id, { weight_kg: "82.5", reps: "8" }))
+    ]
+  });
+  assert.equal(result.status, 200);
+  assert.deepEqual(rows(env, "SELECT title, started_at, finished_at FROM workouts"), [{ title: "Chest day", started_at: 1700000000000, finished_at: 1700000003600 }]);
+  assert.deepEqual(rows(env, "SELECT weight_kg, reps, done_at FROM workout_sets"), [{ weight_kg: 82.5, reps: 8, done_at: 1700000001000 }]);
+  assert.equal(result.json.changes.program_exercises.length, 1);
+  assert.equal(result.json.changes.workout_sets.length, 1);
+});
+
+test("deleting an exercise, program or workout sweeps everything that hung from it", async () => {
+  const env = environment();
+  const keep = exerciseRow();
+  const gone = exerciseRow({ position: 1 });
+  const program = programRow();
+  const workout = workoutRow();
+  const other = workoutRow();
+  const kept = linkRow("workout_exercises", workout.id, keep.id);
+  const lost = linkRow("workout_exercises", workout.id, gone.id, { position: 1 });
+  const elsewhere = linkRow("workout_exercises", other.id, keep.id);
+  await sync(worker, env, {
+    mutations: [
+      mutation("exercises", keep),
+      mutation("exercises", gone),
+      mutation("programs", program),
+      mutation("program_exercises", linkRow("program_exercises", program.id, keep.id)),
+      mutation("program_exercises", linkRow("program_exercises", program.id, gone.id, { position: 1 })),
+      mutation("workouts", workout),
+      mutation("workouts", other),
+      mutation("workout_exercises", kept),
+      mutation("workout_exercises", lost),
+      mutation("workout_exercises", elsewhere),
+      mutation("workout_sets", loggedSet(kept.id)),
+      mutation("workout_sets", loggedSet(lost.id)),
+      mutation("workout_sets", loggedSet(elsewhere.id))
+    ]
+  });
+  await sync(worker, env, { deletions: 1, mutations: [mutation("exercises", { id: gone.id, deleted_at: 1 })] });
+  assert.deepEqual(rows(env, "SELECT exercise_id FROM program_exercises"), [{ exercise_id: keep.id }]);
+  assert.deepEqual(rows(env, "SELECT id FROM workout_exercises ORDER BY id"), [{ id: kept.id }, { id: elsewhere.id }].sort((a, b) => (a.id < b.id ? -1 : 1)));
+  assert.equal(rows(env, "SELECT id FROM workout_sets").length, 2);
+  await sync(worker, env, { deletions: 2, mutations: [mutation("programs", { id: program.id, deleted_at: 2 }), mutation("workouts", { id: other.id, deleted_at: 2 })] });
+  assert.deepEqual(rows(env, "SELECT id FROM program_exercises"), []);
+  assert.deepEqual(rows(env, "SELECT id FROM workout_exercises"), [{ id: kept.id }]);
+  assert.deepEqual(rows(env, "SELECT workout_exercise_id FROM workout_sets"), [{ workout_exercise_id: kept.id }]);
 });

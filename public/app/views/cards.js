@@ -7,7 +7,6 @@ import {
   exercisesIn,
   groupsInUse,
   setsOf,
-  isDone,
   lastDone,
   createExercise,
   updateExercise,
@@ -15,10 +14,8 @@ import {
   moveExercise,
   addSet,
   updateSet,
-  deleteSet,
-  toggleSet
+  deleteSet
 } from "../store.js";
-import { startRest } from "../timer.js";
 import { navigate, goBack } from "../router.js";
 
 const barLead = document.getElementById("bar-lead");
@@ -48,7 +45,7 @@ function range(values, format) {
   return low === high ? format.format(low) : format.formatRange(low, high);
 }
 
-function summary(row) {
+export function exerciseSummary(row) {
   const sets = setsOf(row.id);
   if (sets.length === 0) return row.settings || "";
   const kilograms = new Intl.NumberFormat(locale(), { style: "unit", unit: "kilogram", maximumFractionDigits: 2, useGrouping: false });
@@ -119,7 +116,7 @@ function groupChips(groups, active) {
       text: label,
       onclick: () => {
         rememberGroup(group);
-        navigate("/");
+        navigate("/exercises");
       }
     });
   const strip = el("div", { class: "chips" }, [chip(null, t("all")), ...groups.map((group) => chip(group, groupName(group)))]);
@@ -133,13 +130,10 @@ function groupChips(groups, active) {
 }
 
 function exerciseRow(row) {
-  const sets = setsOf(row.id);
-  const done = sets.filter(isDone).length;
   const last = lastDone(row.id);
-  const detail = [summary(row), last ? relativeDay(last) : null].filter(Boolean).join(" · ");
+  const detail = [exerciseSummary(row), last ? relativeDay(last) : null].filter(Boolean).join(" · ");
   return el("a", { class: "list-item", href: `/exercise/${row.id}`, "data-link": "" }, [
     el("span", { class: "grow" }, [el("div", { text: row.name }), detail ? el("div", { class: "tiny", text: detail }) : null]),
-    done > 0 ? el("span", { class: "row-value ticked num", text: `${done}/${sets.length}` }) : null,
     icon("chevron")
   ]);
 }
@@ -174,7 +168,7 @@ async function editText(row, column, title, placeholder) {
   if (value !== null) updateExercise(row.id, { [column]: value || null });
 }
 
-function editRest(row) {
+export function editRest(row) {
   openSheet((close) => [
     sheetBar(t("rest"), null, checkButton({ type: "button", onclick: close })),
     stepper(row.rest_seconds, 15, 0, (value) => updateExercise(row.id, { rest_seconds: value || null }), { duration: true }),
@@ -222,32 +216,20 @@ function openMenu(row, anchor) {
         onSelect: async () => {
           if (!(await confirmAction(anchor, t("deleteExercise"), t("deleteExerciseBody"), t("delete")))) return;
           await deleteExercise(row.id);
-          goBack("/");
+          goBack("/exercises");
         }
       }
     ]
   ]);
 }
 
-function setRow(row, set, index) {
-  const done = isDone(set);
-  const grid = el("div", { class: done ? "set-grid done" : "set-grid" }, [
+function setRow(set, index) {
+  const grid = el("div", { class: "set-grid plan" }, [
     matchMedia("(pointer: coarse)").matches
       ? el("span", { class: "set-index", text: String(index + 1) })
       : el("button", { class: "set-index", type: "button", text: String(index + 1), onclick: (event) => openSetMenu(set, event.currentTarget) }),
     stepper(set.weight_kg, 2.5, 0, (value) => updateSet(set.id, { weight_kg: value }), { decimal: true }),
-    stepper(set.reps, 1, 0, (value) => updateSet(set.id, { reps: value })),
-    el(
-      "button",
-      {
-        class: done ? "check on" : "check",
-        type: "button",
-        onclick: async () => {
-          if (await toggleSet(set.id)) startRest(row.rest_seconds, row.name);
-        }
-      },
-      icon("check")
-    )
+    stepper(set.reps, 1, 0, (value) => updateSet(set.id, { reps: value }))
   ]);
   return swipeAction(grid, t("delete"), () => deleteSet(set.id));
 }
@@ -260,7 +242,7 @@ export function renderExercise(container, params) {
   }
   const sets = setsOf(row.id);
   const last = lastDone(row.id);
-  barLead.append(el("button", { class: "bar-btn", type: "button", onclick: () => goBack("/") }, icon("back")));
+  barLead.append(el("button", { class: "bar-btn", type: "button", onclick: () => goBack("/exercises") }, icon("back")));
   barActions.append(el("button", { class: "bar-btn", type: "button", onclick: (event) => openMenu(row, event.currentTarget) }, icon("more")));
 
   container.append(
@@ -273,15 +255,10 @@ export function renderExercise(container, params) {
   const card = el("div", { class: "card flush" });
   if (sets.length > 0) {
     card.append(
-      el("div", { class: "set-grid header" }, [
-        el("span", { text: t("colSet") }),
-        el("span", { text: t("colWeight") }),
-        el("span", { text: t("colReps") }),
-        el("span")
-      ])
+      el("div", { class: "set-grid plan header" }, [el("span", { text: t("colSet") }), el("span", { text: t("colWeight") }), el("span", { text: t("colReps") })])
     );
   }
-  sets.forEach((set, index) => card.append(setRow(row, set, index)));
+  sets.forEach((set, index) => card.append(setRow(set, index)));
   card.append(
     el("div", { class: "exercise-foot" }, [
       el("button", { class: "btn small grow", type: "button", onclick: () => addSet(row.id) }, [icon("plus"), t("addSet")]),
@@ -296,8 +273,7 @@ export function renderExercise(container, params) {
   container.append(
     el("section", { class: "group" }, [
       el("h2", { text: t("setsHeading") }),
-      card,
-      sets.some(isDone) ? el("p", { class: "tiny group-note", text: t("setsNote") }) : null
+      card
     ])
   );
 
