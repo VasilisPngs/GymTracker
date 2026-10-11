@@ -1,5 +1,6 @@
 const DB_NAME = "gymtracker";
-const DB_VERSION = 3;
+const DB_VERSION = 7;
+const LEGACY_VERSIONS = [1, 2, 4, 5, 6];
 
 export const TABLES = ["exercises", "exercise_sets", "prefs", "programs", "program_exercises", "workouts", "workout_exercises", "workout_sets"];
 
@@ -16,8 +17,9 @@ function openDatabase() {
   if (dbPromise) return dbPromise;
   dbPromise = new Promise((resolve, reject) => {
     const request = indexedDB.open(DB_NAME, DB_VERSION);
-    request.onupgradeneeded = () => {
+    request.onupgradeneeded = (event) => {
       const db = request.result;
+      if (LEGACY_VERSIONS.includes(event.oldVersion)) for (const name of [...db.objectStoreNames]) db.deleteObjectStore(name);
       const ensure = (name, keyPath) => {
         if (!db.objectStoreNames.contains(name)) db.createObjectStore(name, { keyPath });
       };
