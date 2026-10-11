@@ -1,7 +1,7 @@
 import { checkAccess } from "./access.js";
 import { base64UrlDecode } from "./push.js";
 
-export { RestTimer, RestTimer as RestAlarm } from "./push.js";
+export { RestTimer } from "./push.js";
 
 const MAX_BOUND_PARAMS = 90;
 const PULL_LIMIT = 400;
