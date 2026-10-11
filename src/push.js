@@ -55,7 +55,7 @@ export async function vapidAuthorization(jwk, endpoint, subject, now = Date.now(
   return `vapid t=${unsigned}.${base64UrlEncode(signature)}, k=${base64UrlEncode(publicKey)}`;
 }
 
-export async function sendPush(env, job) {
+async function sendPush(env, job) {
   const message = JSON.stringify({
     web_push: 8030,
     notification: { title: job.title, body: job.body, lang: job.lang, tag: "rest", navigate: job.navigate, silent: false }

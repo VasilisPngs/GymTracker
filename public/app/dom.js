@@ -1,4 +1,4 @@
-import { t, locale } from "./i18n.js";
+import { locale } from "./i18n.js";
 
 export function el(tag, props = {}, children = []) {
   const node = document.createElement(tag);
