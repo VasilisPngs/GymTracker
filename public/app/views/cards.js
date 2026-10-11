@@ -93,7 +93,7 @@ function openCreator(group) {
             type: "text",
             autocomplete: "off",
             enterKeyHint: "done",
-            placeholder: t("exerciseNamePlaceholder"),
+            placeholder: t("namePlaceholder"),
             oninput: (event) => {
               name = event.target.value;
               validate();
@@ -195,7 +195,7 @@ function openMenu(row, anchor) {
         icon: "pencil",
         label: t("rename"),
         onSelect: async () => {
-          const name = await promptSheet(t("rename"), row.name, { placeholder: t("exerciseNamePlaceholder"), required: true });
+          const name = await promptSheet(t("rename"), row.name, { placeholder: t("namePlaceholder"), required: true });
           if (name) updateExercise(row.id, { name });
         }
       },
@@ -320,7 +320,7 @@ export function renderExercise(container, params) {
         class: row.notes ? "card note-card" : "card note-card empty-value",
         type: "button",
         text: row.notes || t("addNotes"),
-        onclick: () => editText(row, "notes", t("notes"), t("notesPlaceholder"))
+        onclick: () => editText(row, "notes", t("notes"))
       })
     ])
   );

@@ -196,7 +196,7 @@ export function renderGroups(container) {
   barLead.append(el("button", { class: "bar-btn", type: "button", onclick: () => goBack("/settings") }, icon("back")));
   container.append(el("h1", { text: t("muscleGroups") }));
   const add = async () => {
-    const name = await promptSheet(t("addGroup"), "", { placeholder: t("groupNamePlaceholder"), required: true });
+    const name = await promptSheet(t("addGroup"), "", { placeholder: t("namePlaceholder"), required: true });
     if (name) await addGroup(name);
   };
   container.append(
