@@ -73,6 +73,7 @@ const STRINGS = {
   muscleGroups: ["Muscle groups", "Μυϊκές ομάδες"],
   addGroup: ["New group", "Νέα ομάδα"],
   edit: ["Edit", "Αλλαγές"],
+  editList: ["Edit list", "Επεξεργασία λίστας"],
   deleteGroup: ["Delete muscle group", "Διαγραφή μυϊκής ομάδας"],
   deleteGroupBodyOne: ["Its exercise and sets are deleted too.", "Διαγράφεται και η άσκησή της με τα σετ."],
   deleteGroupBodyOther: ["Its {count} exercises and their sets are deleted too.", "Διαγράφονται και οι {count} ασκήσεις της με τα σετ τους."],

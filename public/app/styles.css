@@ -1006,12 +1006,6 @@ button.set-index:active {
   line-height: calc(18 / 13);
 }
 
-.edit-page {
-  display: flex;
-  flex-direction: column;
-  gap: var(--view-gap);
-}
-
 .edit-remove {
   position: relative;
   flex: none;
@@ -1040,21 +1034,31 @@ button.set-index:active {
   background: #ffffff;
 }
 
-.editing .edit-remove {
+.view[data-editing] .edit-remove {
   width: 22px;
-  margin-right: 0;
+  margin-right: 6px;
   opacity: 1;
   transform: none;
 }
 
-.edit-page .drag-handle,
-.edit-page .edit-hide {
+.view[data-editing] .revealed .edit-remove {
+  transform: rotate(-90deg);
+}
+
+.editable .drag-handle,
+.edit-hide,
+.edit-dim {
   transition: opacity var(--speed) var(--ease);
 }
 
-.edit-page:not(.editing) .drag-handle,
-.editing .edit-hide {
+.view:not([data-editing]) .editable .drag-handle,
+.view[data-editing] .edit-hide {
   opacity: 0;
+  pointer-events: none;
+}
+
+.view[data-editing] .edit-dim {
+  opacity: 0.35;
   pointer-events: none;
 }
 
@@ -1067,6 +1071,12 @@ button.set-index:active {
   color: var(--text-3);
   touch-action: none;
   cursor: grab;
+}
+
+.drag-handle .icon {
+  width: 24px;
+  height: 24px;
+  stroke-width: 1.36;
 }
 
 .sorting > * {
