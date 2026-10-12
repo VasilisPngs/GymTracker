@@ -252,12 +252,7 @@ export function swipeAction(content, label, onAction, confirm) {
       swallow = false;
     }, 0);
     if (offset < -Math.max(SWIPE_REVEAL * 2, wrap.offsetWidth * 0.55)) return commit();
-    if (offset < -SWIPE_REVEAL / 2) {
-      move(-SWIPE_REVEAL, true);
-      wrap.classList.add("revealed");
-      openSwipe = { wrap, close };
-      return;
-    }
+    if (offset < -SWIPE_REVEAL / 2) return wrap.reveal();
     close();
   };
   wrap.addEventListener("pointerup", release);

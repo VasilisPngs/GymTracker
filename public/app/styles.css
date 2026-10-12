@@ -328,11 +328,11 @@ a:not([target="_blank"]) {
   width: auto;
   padding: 0 var(--pad);
   font: inherit;
-  font-weight: var(--fw-semibold);
+  font-weight: var(--fw-medium);
 }
 
-.bar-btn.label:not(.primary) {
-  font-weight: var(--fw-medium);
+.bar-btn.label.primary {
+  font-weight: var(--fw-semibold);
 }
 
 .bar-btn.concealed {
@@ -1018,7 +1018,7 @@ button.set-index:active {
   flex: none;
   width: 0;
   height: 22px;
-  margin: 0 -12px 0 0;
+  margin: 0 calc(-1 * var(--item-gap)) 0 0;
   padding: 0;
   border: 0;
   border-radius: 50%;
@@ -1043,7 +1043,7 @@ button.set-index:active {
 
 .view[data-editing] .edit-remove {
   width: 22px;
-  margin-right: 6px;
+  margin-right: calc(18px - var(--item-gap));
   opacity: 1;
   transform: none;
 }
@@ -1121,12 +1121,6 @@ button.set-index:active {
   background: var(--surface);
 }
 
-@media (pointer: coarse) {
-  .swipe .fine-only {
-    display: none;
-  }
-}
-
 .note-action {
   padding: 0;
   border: 0;
@@ -1191,10 +1185,11 @@ input.switch-input:focus-visible {
 }
 
 .list-item {
+  --item-gap: 12px;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
+  gap: var(--item-gap);
   min-height: var(--row);
   padding: var(--space-3) var(--pad);
   text-decoration: none;

@@ -1,4 +1,4 @@
-const VERSION = "v156";
+const VERSION = "v157";
 const CACHE = `gymtracker-${VERSION}`;
 
 const SHELL = [
