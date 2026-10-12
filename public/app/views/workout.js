@@ -1,4 +1,4 @@
-import { el, icon, clear, stepper, popMenu, confirmAction, promptSheet, edgeFade, swipeAction, sortable, formatDuration, emptyState, toast, editMode, setEditMode } from "../dom.js";
+import { el, icon, clear, stepper, popMenu, confirmAction, promptSheet, edgeFade, swipeAction, sortable, formatDuration, emptyState, toast, editMode, setEditMode, editHide } from "../dom.js";
 import { t } from "../i18n.js";
 import {
   groupName,
@@ -157,7 +157,7 @@ function renderPrograms(container) {
     }
     watchBars();
   };
-  const empty = el("button", { class: "btn edit-hide", type: "button", text: t("startEmpty"), onclick: () => begin(null) });
+  const empty = editHide(el("button", { class: "btn", type: "button", text: t("startEmpty"), onclick: () => begin(null) }));
   if (!active) {
     edit(false);
     const state = emptyState("dumbbell", t("noPrograms"), t("noProgramsHint"), el("button", { class: "btn primary", type: "button", text: t("newProgram"), onclick: newProgram }));
@@ -165,7 +165,7 @@ function renderPrograms(container) {
     container.append(state, empty);
     return;
   }
-  if (list.length > 1) container.append(el("div", { class: "list-bar edit-dim" }, programChips(list, active)));
+  if (list.length > 1) container.append(el("div", { class: "list-bar" }, programChips(list, active)));
   const items = programItems(active.id);
   const taken = new Set(items.map((item) => item.exercise_id));
   container.append(
@@ -173,8 +173,8 @@ function renderPrograms(container) {
       list.length > 1 ? null : el("h2", { class: "prominent", text: active.title }),
       el("div", { class: "card flush" }, items.length ? sortable(el("div", { class: "list editable" }, items.map(programRow)), (ids) => setProgramOrder(active.id, ids)) : emptyState("dumbbell", t("noExercises"), t("programEmpty")))
     ]),
-    el("section", { class: "group edit-hide" }, el("div", { class: "card flush" }, el("button", { class: "list-action", type: "button", text: t("addExercise"), onclick: () => pickExercise(t("addExercise"), (id) => addToProgram(active.id, id), taken) }))),
-    el("button", { class: "btn primary edit-hide", type: "button", text: t("startWorkout"), disabled: items.length === 0, onclick: () => begin(active.id) }),
+    editHide(el("section", { class: "group" }, el("div", { class: "card flush" }, el("button", { class: "list-action", type: "button", text: t("addExercise"), onclick: () => pickExercise(t("addExercise"), (id) => addToProgram(active.id, id), taken) })))),
+    editHide(el("button", { class: "btn primary", type: "button", text: t("startWorkout"), disabled: items.length === 0, onclick: () => begin(active.id) })),
     empty
   );
   edit(editMode() && items.length > 0);
