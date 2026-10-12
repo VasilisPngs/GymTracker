@@ -1072,6 +1072,7 @@ button.set-index:active {
   min-height: 0;
   margin: -4px;
   padding: 4px;
+  border-radius: calc(var(--radius) + 4px);
   overflow: hidden;
 }
 
