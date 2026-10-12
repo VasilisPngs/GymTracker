@@ -73,6 +73,7 @@ function render() {
     clear(barLead);
     clear(barActions);
     delete view.dataset.title;
+    delete view.dataset.editing;
     VIEWS[route.name](view, route.params);
     if (changed) {
       lastRouteKey = key;

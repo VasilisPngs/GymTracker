@@ -48,7 +48,7 @@ const ICON_PATHS = {
   chart: "M4.5 19.5h15M7 16.5v-5M12 16.5V6.5M17 16.5v-8",
   trash: "M4.5 6.5h15M9.5 6.5v-2c0-.6.4-1 1-1h3c.6 0 1 .4 1 1v2M6.5 6.5l.9 12.6c.1.8.7 1.4 1.5 1.4h6.2c.8 0 1.4-.6 1.5-1.4l.9-12.6M10 10.5v6M14 10.5v6",
   dumbbell: "M6.5 7v10M17.5 7v10M3.5 9.5v5M20.5 9.5v5M6.5 12h11",
-  grip: "M4.5 8h15M4.5 12h15M4.5 16h15"
+  grip: "M1.83 7.25h20.34M1.83 12h20.34M1.83 16.75h20.34"
 };
 
 export function icon(name) {
@@ -165,6 +165,14 @@ document.addEventListener(
   true
 );
 
+export const editMode = () => Boolean(history.state && history.state.editing);
+
+export function setEditMode(view, on) {
+  if (!on && openSwipe) openSwipe.close();
+  history.replaceState({ ...history.state, editing: on }, "");
+  view.toggleAttribute("data-editing", on);
+}
+
 export function swipeAction(content, label, onAction, confirm) {
   const action = el("button", { class: "swipe-action", type: "button", text: label });
   const wrap = el("div", { class: "swipe" }, [action, content]);
@@ -186,7 +194,14 @@ export function swipeAction(content, label, onAction, confirm) {
   };
   const close = () => {
     move(0, true);
+    wrap.classList.remove("revealed");
     if (openSwipe && openSwipe.wrap === wrap) openSwipe = null;
+  };
+  wrap.reveal = () => {
+    if (openSwipe && openSwipe.wrap !== wrap) openSwipe.close();
+    move(-SWIPE_REVEAL, true);
+    wrap.classList.add("revealed");
+    openSwipe = { wrap, close };
   };
   const commit = async () => {
     if (confirm && !(await confirm(wrap))) return close();
@@ -239,6 +254,7 @@ export function swipeAction(content, label, onAction, confirm) {
     if (offset < -Math.max(SWIPE_REVEAL * 2, wrap.offsetWidth * 0.55)) return commit();
     if (offset < -SWIPE_REVEAL / 2) {
       move(-SWIPE_REVEAL, true);
+      wrap.classList.add("revealed");
       openSwipe = { wrap, close };
       return;
     }

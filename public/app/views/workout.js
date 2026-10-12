@@ -1,4 +1,4 @@
-import { el, icon, stepper, popMenu, confirmAction, promptSheet, edgeFade, swipeAction, sortable, formatDuration, emptyState, toast } from "../dom.js";
+import { el, icon, clear, stepper, popMenu, confirmAction, promptSheet, edgeFade, swipeAction, sortable, formatDuration, emptyState, toast, editMode, setEditMode } from "../dom.js";
 import { t } from "../i18n.js";
 import {
   groupName,
@@ -96,10 +96,11 @@ function programChips(list, active) {
   return edgeFade(strip);
 }
 
-function programMenu(row, anchor) {
+function programMenu(row, anchor, onEdit) {
   const list = programs();
   const index = list.findIndex((item) => item.id === row.id);
   popMenu(anchor, [
+    programItems(row.id).length ? [{ icon: "grip", label: t("editList"), onSelect: onEdit }] : null,
     [
       {
         icon: "pencil",
@@ -133,8 +134,8 @@ function programRow(item) {
   const owner = exercise(item.exercise_id);
   const detail = groupName(owner.muscle_group);
   const content = el("div", { class: "list-item" }, [
+    el("button", { class: "edit-remove", type: "button", onclick: () => row.reveal() }),
     el("span", { class: "grow" }, [el("div", { text: owner.name }), el("div", { class: "tiny", text: detail })]),
-    el("button", { class: "btn small ghost danger fine-only", type: "button", text: t("remove"), onclick: () => removeFromProgram(item.id) }),
     el("span", { class: "drag-handle" }, icon("grip"))
   ]);
   const row = swipeAction(content, t("remove"), () => removeFromProgram(item.id));
@@ -146,27 +147,37 @@ function renderPrograms(container) {
   const list = programs();
   const active = selectedProgram();
   container.append(el("h1", { text: t("workoutTitle") }));
-  if (active) barActions.append(el("button", { class: "bar-btn", type: "button", onclick: (event) => programMenu(active, event.currentTarget) }, icon("more")));
-  barActions.append(el("button", { class: "bar-btn", type: "button", onclick: newProgram }, icon("plus")));
-  const empty = el("button", { class: "btn", type: "button", text: t("startEmpty"), onclick: () => begin(null) });
+  const edit = (on) => {
+    setEditMode(container, on);
+    clear(barActions);
+    if (on) barActions.append(el("button", { class: "bar-btn primary", type: "button", onclick: () => edit(false) }, icon("check")));
+    else {
+      if (active) barActions.append(el("button", { class: "bar-btn", type: "button", onclick: (event) => programMenu(active, event.currentTarget, () => edit(true)) }, icon("more")));
+      barActions.append(el("button", { class: "bar-btn", type: "button", onclick: newProgram }, icon("plus")));
+    }
+    watchBars();
+  };
+  const empty = el("button", { class: "btn edit-hide", type: "button", text: t("startEmpty"), onclick: () => begin(null) });
   if (!active) {
+    edit(false);
     const state = emptyState("dumbbell", t("noPrograms"), t("noProgramsHint"), el("button", { class: "btn primary", type: "button", text: t("newProgram"), onclick: newProgram }));
     state.classList.add("page");
     container.append(state, empty);
     return;
   }
-  if (list.length > 1) container.append(el("div", { class: "list-bar" }, programChips(list, active)));
+  if (list.length > 1) container.append(el("div", { class: "list-bar edit-dim" }, programChips(list, active)));
   const items = programItems(active.id);
   const taken = new Set(items.map((item) => item.exercise_id));
   container.append(
     el("section", { class: "group" }, [
       list.length > 1 ? null : el("h2", { class: "prominent", text: active.title }),
-      el("div", { class: "card flush" }, items.length ? sortable(el("div", { class: "list" }, items.map(programRow)), (ids) => setProgramOrder(active.id, ids)) : emptyState("dumbbell", t("noExercises"), t("programEmpty")))
+      el("div", { class: "card flush" }, items.length ? sortable(el("div", { class: "list editable" }, items.map(programRow)), (ids) => setProgramOrder(active.id, ids)) : emptyState("dumbbell", t("noExercises"), t("programEmpty")))
     ]),
-    el("section", { class: "group" }, el("div", { class: "card flush" }, el("button", { class: "list-action", type: "button", text: t("addExercise"), onclick: () => pickExercise(t("addExercise"), (id) => addToProgram(active.id, id), taken) }))),
-    el("button", { class: "btn primary", type: "button", text: t("startWorkout"), disabled: items.length === 0, onclick: () => begin(active.id) }),
+    el("section", { class: "group edit-hide" }, el("div", { class: "card flush" }, el("button", { class: "list-action", type: "button", text: t("addExercise"), onclick: () => pickExercise(t("addExercise"), (id) => addToProgram(active.id, id), taken) }))),
+    el("button", { class: "btn primary edit-hide", type: "button", text: t("startWorkout"), disabled: items.length === 0, onclick: () => begin(active.id) }),
     empty
   );
+  edit(editMode() && items.length > 0);
 }
 
 function setMenu(set, anchor) {

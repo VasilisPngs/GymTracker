@@ -1,6 +1,7 @@
-import { el, icon, clear, toast, confirmAction, switchInput, sortable, swipeAction, promptSheet } from "../dom.js";
+import { el, icon, clear, toast, confirmAction, switchInput, sortable, swipeAction, promptSheet, editMode, setEditMode } from "../dom.js";
 import { exportData, planImport, applyImport, groupOrder, groupName, setGroupOrder, defaultGroups, resetGroups, addGroup, deleteGroup, exercisesIn, historyCount } from "../store.js";
 import { t, language, languages, setLanguage, tn, tc, historyLoss } from "../i18n.js";
+import { watchBars } from "../shell.js";
 import { goBack } from "../router.js";
 import { syncEvents, getSyncState, requestSync } from "../sync.js";
 import { themeMode, themeModes, setTheme } from "../theme.js";
@@ -179,13 +180,7 @@ function confirmDelete(id, anchor) {
 
 function groupRow(id) {
   const content = el("div", { class: "list-item" }, [
-    el("button", {
-      class: "edit-remove",
-      type: "button",
-      onclick: async (event) => {
-        if (await confirmDelete(id, event.currentTarget)) deleteGroup(id);
-      }
-    }),
+    el("button", { class: "edit-remove", type: "button", onclick: () => row.reveal() }),
     el("span", { class: "grow", text: groupName(id) }),
     el("span", { class: "drag-handle" }, icon("grip"))
   ]);
@@ -195,21 +190,16 @@ function groupRow(id) {
 }
 
 export function renderGroups(container) {
-  let editing = Boolean(history.state && history.state.editing);
   const back = el("button", { class: "bar-btn", type: "button", onclick: () => goBack("/settings") }, icon("back"));
   const toggle = el("button", { type: "button" });
-  const page = el("div", { class: "edit-page" });
-  const apply = () => {
-    page.classList.toggle("editing", editing);
-    back.classList.toggle("concealed", editing);
-    toggle.className = editing ? "bar-btn primary" : "bar-btn label";
-    toggle.replaceChildren(editing ? icon("check") : t("edit"));
+  const apply = (on) => {
+    setEditMode(container, on);
+    back.classList.toggle("concealed", on);
+    toggle.className = on ? "bar-btn primary" : "bar-btn label";
+    toggle.replaceChildren(on ? icon("check") : t("edit"));
+    watchBars();
   };
-  toggle.addEventListener("click", () => {
-    editing = !editing;
-    history.replaceState({ ...history.state, editing }, "");
-    apply();
-  });
+  toggle.addEventListener("click", () => apply(!editMode()));
   barLead.append(back);
   barActions.append(toggle);
   container.dataset.title = t("muscleGroups");
@@ -217,13 +207,12 @@ export function renderGroups(container) {
     const name = await promptSheet(t("addGroup"), "", { placeholder: t("namePlaceholder"), required: true });
     if (name) await addGroup(name);
   };
-  page.append(
-    el("section", { class: "group" }, el("div", { class: "card flush" }, sortable(el("div", { class: "list" }, groupOrder().map(groupRow)), setGroupOrder))),
+  container.append(
+    el("section", { class: "group" }, el("div", { class: "card flush" }, sortable(el("div", { class: "list editable" }, groupOrder().map(groupRow)), setGroupOrder))),
     el("section", { class: "group edit-hide" }, el("div", { class: "card flush" }, el("button", { class: "list-action", type: "button", text: t("addGroup"), onclick: add })))
   );
   if (!defaultGroups()) {
-    page.append(el("section", { class: "group edit-hide" }, el("div", { class: "card flush" }, el("button", { class: "list-action", type: "button", text: t("restoreGroups"), onclick: resetGroups }))));
+    container.append(el("section", { class: "group edit-hide" }, el("div", { class: "card flush" }, el("button", { class: "list-action", type: "button", text: t("restoreGroups"), onclick: resetGroups }))));
   }
-  container.append(page);
-  apply();
+  apply(editMode());
 }

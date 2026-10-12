@@ -6,7 +6,7 @@ import { openCreator } from "./cards.js";
 export function pickExercise(title, onPick, taken = new Set()) {
   openSheet((close) => [
     sheetBar(title, close, null),
-    el("div", { class: "card flush" }, el("button", { class: "list-action", type: "button", text: `${t("newExercise")}…`, onclick: () => { close(); openCreator(null, onPick); } })),
+    el("div", { class: "card flush" }, el("button", { class: "list-action", type: "button", text: t("newExercise"), onclick: () => { close(); openCreator(null, onPick); } })),
     ...groupsInUse().map((group) =>
       el("section", { class: "group" }, [
         el("h2", { class: "prominent", text: groupName(group) }),
