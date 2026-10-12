@@ -332,7 +332,7 @@ a:not([target="_blank"]) {
 }
 
 .bar-btn.label:not(.primary) {
-  font-weight: 400;
+  font-weight: var(--fw-medium);
 }
 
 .bar-btn.concealed {
