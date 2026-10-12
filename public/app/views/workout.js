@@ -291,7 +291,7 @@ function renderActive(container, row) {
     heading.push(el("div", { class: "tiny" }, timer));
   }
   container.append(el("div", { class: "large-title" }, heading));
-  if (items.length === 0) container.append(emptyState("dumbbell", t("noExercises"), t("workoutEmpty")));
+  if (items.length === 0) container.append(el("div", { class: "card flush" }, emptyState("dumbbell", t("noExercises"), t("workoutEmpty"))));
   items.forEach((item, index) => container.append(itemBlock(item, index, items.length)));
   container.append(
     el("button", { class: "btn", type: "button", onclick: () => pickExercise(t("addExercise"), (id) => addToWorkout(row.id, id), new Set(items.map((item) => item.exercise_id))) }, [icon("plus"), t("addExercise")])
