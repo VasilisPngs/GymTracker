@@ -1,4 +1,4 @@
-import { locale } from "./i18n.js";
+import { locale, t } from "./i18n.js";
 
 export function el(tag, props = {}, children = []) {
   const node = document.createElement(tag);
@@ -134,6 +134,12 @@ export function sortable(list, onSort) {
 
 export function emptyState(symbol, title, message, action) {
   return el("div", { class: "empty" }, [icon(symbol), el("strong", { text: title }), el("p", { text: message }), action]);
+}
+
+export function notFound(title) {
+  const state = emptyState("dumbbell", title, t("removedElsewhere"));
+  state.classList.add("page");
+  return state;
 }
 
 const NATIVE_SWITCH = "switch" in HTMLInputElement.prototype;

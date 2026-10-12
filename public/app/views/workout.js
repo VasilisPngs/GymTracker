@@ -31,6 +31,7 @@ import { startRest, stopRest } from "../timer.js";
 import { editRest } from "./cards.js";
 import { pickExercise } from "./picker.js";
 import { navigate } from "../router.js";
+import { watchBars } from "../shell.js";
 
 const barActions = document.getElementById("bar-actions");
 
@@ -283,19 +284,18 @@ function renderActive(container, row) {
   clearInterval(clock);
   if (items.length) {
     const elapsed = () => formatDuration((Date.now() - row.started_at) / 1000);
-    const timer = el("span", { class: "num", text: elapsed() });
+    const timer = el("span", { class: "num", "data-bar-subtitle": "", text: elapsed() });
     clock = setInterval(() => {
-      if (timer.isConnected) timer.textContent = elapsed();
-      else clearInterval(clock);
+      if (!timer.isConnected) return clearInterval(clock);
+      timer.textContent = elapsed();
+      watchBars();
     }, 1000);
     heading.push(el("div", { class: "tiny" }, timer));
   }
   container.append(el("div", { class: "large-title" }, heading));
-  if (items.length === 0) container.append(el("div", { class: "card flush" }, emptyState("dumbbell", t("noExercises"), t("workoutEmpty"))));
+  const add = el("button", { class: "list-action", type: "button", text: t("addExercise"), onclick: () => pickExercise(t("addExercise"), (id) => addToWorkout(row.id, id), new Set(items.map((item) => item.exercise_id))) });
   items.forEach((item, index) => container.append(itemBlock(item, index, items.length)));
-  container.append(
-    el("button", { class: "btn", type: "button", onclick: () => pickExercise(t("addExercise"), (id) => addToWorkout(row.id, id), new Set(items.map((item) => item.exercise_id))) }, [icon("plus"), t("addExercise")])
-  );
+  container.append(el("div", { class: "card flush" }, items.length ? add : [emptyState("dumbbell", t("noExercises"), t("workoutEmpty")), add]));
 }
 
 export function renderWorkout(container) {
