@@ -376,8 +376,13 @@ export async function startWorkout(programId = null) {
 }
 
 export async function addToWorkout(workoutId, exerciseId) {
-  if (!workout(workoutId) || !exercise(exerciseId) || workoutItems(workoutId).some((item) => item.exercise_id === exerciseId)) return;
-  await commit(itemEntries(workoutId, exerciseId, nextPosition(listed(index().workoutItems, workoutId)), now()));
+  const row = workout(workoutId);
+  const items = workoutItems(workoutId);
+  if (!row || !exercise(exerciseId) || items.some((item) => item.exercise_id === exerciseId)) return;
+  const stamp = now();
+  const entries = itemEntries(workoutId, exerciseId, nextPosition(listed(index().workoutItems, workoutId)), stamp);
+  if (items.length === 0) entries.push({ table: "workouts", row: { ...row, started_at: stamp } });
+  await commit(entries);
 }
 
 function itemRemoval(item, stamp) {

@@ -461,6 +461,23 @@ test("history lists finished workouts newest first, a correction changes stats b
   assert.equal(count("workouts"), 1);
 });
 
+test("a free workout starts its clock when the first exercise is added", async () => {
+  const { press, row } = await training();
+  const realNow = Date.now;
+  try {
+    const workout = await store.startWorkout();
+    Date.now = () => realNow() + 600000;
+    await store.addToWorkout(workout.id, press.id);
+    const started = store.workout(workout.id).started_at;
+    assert.ok(started - workout.started_at >= 600000);
+    Date.now = () => realNow() + 1200000;
+    await store.addToWorkout(workout.id, row.id);
+    assert.equal(store.workout(workout.id).started_at, started);
+  } finally {
+    Date.now = realNow;
+  }
+});
+
 test("closing a forgotten workout deletes nothing, so ticks that arrive later from another device still count", async () => {
   const { press, program } = await training();
   const workout = await store.startWorkout(program.id);
