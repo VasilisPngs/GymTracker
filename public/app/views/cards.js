@@ -1,4 +1,4 @@
-import { el, icon, stepper, openSheet, popMenu, confirmAction, promptSheet, sheetBar, checkButton, edgeFade, swipeAction, formatDuration, emptyState } from "../dom.js";
+import { el, icon, stepper, openSheet, popMenu, confirmAction, promptSheet, sheetBar, checkButton, edgeFade, swipeAction, formatDuration, emptyState, notFound } from "../dom.js";
 import { t, tn, locale, historyLoss, weightFormat } from "../i18n.js";
 import {
   groupOrder,
@@ -63,7 +63,7 @@ function muscleSelect(value, onChange) {
   ]);
 }
 
-function openCreator(group) {
+export function openCreator(group, onCreated) {
   let name = "";
   let muscle = group;
   openSheet(
@@ -80,7 +80,8 @@ function openCreator(group) {
             if (create.disabled) return;
             close();
             const row = await createExercise(name.trim(), muscle);
-            navigate(`/exercise/${row.id}`);
+            if (onCreated) onCreated(row.id);
+            else navigate(`/exercise/${row.id}`);
           }
         },
         [
@@ -236,13 +237,13 @@ function setRow(set, index) {
 }
 
 export function renderExercise(container, params) {
+  barLead.append(el("button", { class: "bar-btn", type: "button", onclick: () => goBack(cardParent()) }, icon("back")));
   const row = exercise(params.id);
   if (!row) {
-    container.append(el("div", { class: "empty", text: t("exerciseNotFound") }));
+    container.append(notFound(t("exerciseNotFound")));
     return;
   }
   const sets = setsOf(row.id);
-  barLead.append(el("button", { class: "bar-btn", type: "button", onclick: () => goBack(cardParent()) }, icon("back")));
   barActions.append(el("button", { class: "bar-btn", type: "button", onclick: (event) => openMenu(row, event.currentTarget) }, icon("more")));
 
   container.append(

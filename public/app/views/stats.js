@@ -1,4 +1,4 @@
-import { el, icon, emptyState } from "../dom.js";
+import { el, icon, emptyState, notFound } from "../dom.js";
 import { t, tn, locale, number, weightFormat, pluralForm } from "../i18n.js";
 import { recentBreakdown, exerciseProgress, workoutHistory, groupName } from "../store.js";
 import { sparkline, progressChart } from "../chart.js";
@@ -106,7 +106,7 @@ export function renderProgress(container, params) {
   barLead.append(el("button", { class: "bar-btn", type: "button", onclick: () => goBack("/stats") }, icon("back")));
   const progress = exerciseProgress().find((entry) => entry.exercise.id === params.id);
   if (!progress) {
-    container.append(el("div", { class: "empty", text: t("exerciseNotFound") }));
+    container.append(notFound(t("exerciseNotFound")));
     return;
   }
   const { exercise: owner, sessions } = progress;

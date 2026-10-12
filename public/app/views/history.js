@@ -1,4 +1,4 @@
-import { el, icon, stepper, popMenu, confirmAction, emptyState } from "../dom.js";
+import { el, icon, stepper, popMenu, confirmAction, emptyState, notFound } from "../dom.js";
 import { t, tn, locale, relativeDay, daysBetween } from "../i18n.js";
 import { workoutHistory, finishedWorkout, updateWorkoutSet, discardWorkout } from "../store.js";
 import { goBack, previousPath } from "../router.js";
@@ -93,7 +93,7 @@ export function renderRecord(container, params) {
   barLead.append(el("button", { class: "bar-btn", type: "button", onclick: () => goBack(parent) }, icon("back")));
   const session = finishedWorkout(params.id);
   if (!session) {
-    container.append(el("div", { class: "empty", text: t("workoutNotFound") }));
+    container.append(notFound(t("workoutNotFound")));
     return;
   }
   const row = session.workout;

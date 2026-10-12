@@ -212,12 +212,29 @@ a:not([target="_blank"]) {
 .bar-title {
   grid-column: 2;
   min-width: 0;
-  overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
   font-weight: var(--fw-semibold);
   opacity: 0;
   transition: opacity var(--speed) var(--ease);
+}
+
+.bar-title > span {
+  max-width: 100%;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.bar-subtitle {
+  font-size: var(--text-footnote);
+  font-weight: 400;
+  color: var(--muted);
+}
+
+.bar-subtitle:empty {
+  display: none;
 }
 
 .titled .bar-title {

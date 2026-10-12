@@ -43,6 +43,7 @@ function syncViewport() {
 let barFrame = 0;
 let hold = null;
 const barTitle = document.getElementById("bar-title");
+const [barText, barSubtitle] = barTitle.children;
 
 function paintBars() {
   barFrame = 0;
@@ -62,8 +63,10 @@ function paintBars() {
   const view = document.querySelector(".view");
   const heading = view.querySelector("h1");
   const title = heading ? heading.textContent : view.dataset.title || "";
-  const fresh = barTitle.textContent !== title;
-  if (fresh) barTitle.textContent = title;
+  const fresh = barText.textContent !== title;
+  if (fresh) barText.textContent = title;
+  const subtitle = view.querySelector("[data-bar-subtitle]")?.textContent || "";
+  if (barSubtitle.textContent !== subtitle) barSubtitle.textContent = subtitle;
   root.classList.toggle("snap-bars", fresh);
   if (hold && (fresh || hold.path !== location.pathname || Math.abs(scrollY - hold.top) <= 1)) hold = null;
   root.classList.toggle("titled", hold ? hold.titled : heading ? scrolled && heading.getBoundingClientRect().bottom <= edge : Boolean(title));
