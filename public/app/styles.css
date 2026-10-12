@@ -324,6 +324,15 @@ a:not([target="_blank"]) {
   font-weight: var(--fw-semibold);
 }
 
+.bar-btn.label:not(.primary) {
+  font-weight: 400;
+}
+
+.bar-btn.concealed {
+  opacity: 0;
+  pointer-events: none;
+}
+
 .bar-btn.primary:disabled {
   background: var(--fill);
   color: var(--text-3);
@@ -346,6 +355,10 @@ a:not([target="_blank"]) {
 
 .view > :first-child {
   margin-top: var(--view-gap);
+}
+
+.view[data-title] > :first-child {
+  margin-top: calc(var(--view-gap) + 6px);
 }
 
 .list-bar {
@@ -991,6 +1004,58 @@ button.set-index:active {
   margin: 0;
   padding-inline: var(--pad);
   line-height: calc(18 / 13);
+}
+
+.edit-page {
+  display: flex;
+  flex-direction: column;
+  gap: var(--view-gap);
+}
+
+.edit-remove {
+  position: relative;
+  flex: none;
+  width: 0;
+  height: 22px;
+  margin: 0 -12px 0 0;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: var(--danger);
+  opacity: 0;
+  transform: scale(0.4);
+  cursor: pointer;
+  transition: width var(--speed) var(--ease), margin var(--speed) var(--ease), opacity var(--speed) var(--ease), transform var(--speed) var(--ease);
+}
+
+.edit-remove::before {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 5.5px;
+  right: 5.5px;
+  height: 2px;
+  margin-top: -1px;
+  border-radius: 1px;
+  background: #ffffff;
+}
+
+.editing .edit-remove {
+  width: 22px;
+  margin-right: 0;
+  opacity: 1;
+  transform: none;
+}
+
+.edit-page .drag-handle,
+.edit-page .edit-hide {
+  transition: opacity var(--speed) var(--ease);
+}
+
+.edit-page:not(.editing) .drag-handle,
+.editing .edit-hide {
+  opacity: 0;
+  pointer-events: none;
 }
 
 .drag-handle {
