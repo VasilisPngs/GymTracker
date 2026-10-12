@@ -1216,7 +1216,6 @@ input.switch-input:focus-visible {
   min-height: var(--row);
   padding: var(--space-3) var(--pad);
   color: var(--accent);
-  font-weight: var(--fw-medium);
 }
 
 :is(a, button).list-item:active,
