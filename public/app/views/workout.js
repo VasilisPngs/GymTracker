@@ -16,6 +16,7 @@ import {
   startWorkout,
   workoutItems,
   workoutSets,
+  setsLeft,
   addToWorkout,
   removeFromWorkout,
   moveWorkoutItem,
@@ -173,7 +174,7 @@ function setMenu(set, anchor) {
   popMenu(anchor, [[{ icon: "trash", label: t("deleteSet"), danger: true, onSelect: () => deleteWorkoutSet(set.id) }]]);
 }
 
-function loggedRow(owner, set, index) {
+function loggedRow(item, owner, set, index) {
   const grid = el("div", { class: set.done_at ? "set-grid done" : "set-grid" }, [
     matchMedia("(pointer: coarse)").matches
       ? el("span", { class: "set-index", text: String(index + 1) })
@@ -186,7 +187,7 @@ function loggedRow(owner, set, index) {
         class: set.done_at ? "check on" : "check",
         type: "button",
         onclick: async () => {
-          if (await toggleWorkoutSet(set.id)) startRest(owner.rest_seconds, owner.name);
+          if ((await toggleWorkoutSet(set.id)) && setsLeft(item.workout_id)) startRest(owner.rest_seconds, owner.name);
         }
       },
       icon("check")
@@ -226,7 +227,7 @@ function itemBlock(item, index, total) {
   if (sets.length) {
     card.append(el("div", { class: "set-grid header" }, [el("span", { text: t("colSet") }), el("span", { text: t("colWeight") }), el("span", { text: t("colReps") }), el("span")]));
   }
-  sets.forEach((set, position) => card.append(loggedRow(owner, set, position)));
+  sets.forEach((set, position) => card.append(loggedRow(item, owner, set, position)));
   card.append(
     el("div", { class: "exercise-foot" }, [
       el("button", { class: "btn small grow", type: "button", onclick: () => addWorkoutSet(item.id) }, [icon("plus"), t("addSet")]),
