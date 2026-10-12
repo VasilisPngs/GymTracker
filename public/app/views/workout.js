@@ -161,11 +161,9 @@ function renderPrograms(container) {
   container.append(
     el("section", { class: "group" }, [
       list.length > 1 ? null : el("h2", { class: "prominent", text: active.title }),
-      el("div", { class: "card flush" }, [
-        items.length ? sortable(el("div", { class: "list" }, items.map(programRow)), (ids) => setProgramOrder(active.id, ids)) : emptyState("dumbbell", t("noExercises"), t("programEmpty")),
-        el("button", { class: "list-action", type: "button", text: t("addExercise"), onclick: () => pickExercise(t("addExercise"), (id) => addToProgram(active.id, id), taken) })
-      ])
+      el("div", { class: "card flush" }, items.length ? sortable(el("div", { class: "list" }, items.map(programRow)), (ids) => setProgramOrder(active.id, ids)) : emptyState("dumbbell", t("noExercises"), t("programEmpty")))
     ]),
+    el("section", { class: "group" }, el("div", { class: "card flush" }, el("button", { class: "list-action", type: "button", text: t("addExercise"), onclick: () => pickExercise(t("addExercise"), (id) => addToProgram(active.id, id), taken) }))),
     el("button", { class: "btn primary", type: "button", text: t("startWorkout"), disabled: items.length === 0, onclick: () => begin(active.id) }),
     empty
   );
@@ -295,7 +293,8 @@ function renderActive(container, row) {
   container.append(el("div", { class: "large-title" }, heading));
   const add = el("button", { class: "list-action", type: "button", text: t("addExercise"), onclick: () => pickExercise(t("addExercise"), (id) => addToWorkout(row.id, id), new Set(items.map((item) => item.exercise_id))) });
   items.forEach((item, index) => container.append(itemBlock(item, index, items.length)));
-  container.append(el("div", { class: "card flush" }, items.length ? add : [emptyState("dumbbell", t("noExercises"), t("workoutEmpty")), add]));
+  if (items.length === 0) container.append(el("div", { class: "card flush" }, emptyState("dumbbell", t("noExercises"), t("workoutEmpty"))));
+  container.append(el("div", { class: "card flush" }, add));
 }
 
 export function renderWorkout(container) {
