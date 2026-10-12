@@ -12,6 +12,15 @@ let restLabel = "";
 let restPath = "/";
 let pushed = false;
 
+const STORAGE_KEY = "gymtracker.rest";
+
+function save() {
+  try {
+    if (deadline === null) localStorage.removeItem(STORAGE_KEY);
+    else localStorage.setItem(STORAGE_KEY, JSON.stringify({ deadline, label: restLabel, path: restPath, pushed }));
+  } catch {}
+}
+
 function beep() {
   try {
     if (!audioContext) audioContext = new AudioContext();
@@ -75,6 +84,7 @@ function paint() {
 function adjust(delta) {
   if (deadline === null) return;
   deadline = Math.max(Date.now(), deadline + delta * 1000);
+  save();
   paint();
 }
 
@@ -85,6 +95,7 @@ export function startRest(seconds, label = "") {
   warmAudio();
   keepAwake(true);
   deadline = Date.now() + seconds * 1000;
+  save();
   clearInterval(ticker);
   ticker = setInterval(paint, 250);
   paint();
@@ -92,6 +103,7 @@ export function startRest(seconds, label = "") {
 
 export function stopRest() {
   deadline = null;
+  save();
   clearInterval(ticker);
   ticker = null;
   keepAwake(false);
@@ -127,11 +139,43 @@ async function keepAwake(enabled) {
 
 document.addEventListener("visibilitychange", () => {
   if (document.visibilityState === "hidden") {
-    if (deadline !== null) pushed = scheduleRest(deadline, restLabel, restPath);
+    if (deadline !== null) {
+      pushed = scheduleRest(deadline, restLabel, restPath);
+      save();
+    }
     return;
   }
   if (pushed) cancelRest();
   pushed = false;
+  save();
   if (wakeWanted) keepAwake(true);
   paint();
 });
+
+function restore() {
+  let saved = null;
+  try {
+    saved = JSON.parse(localStorage.getItem(STORAGE_KEY));
+  } catch {}
+  if (!saved || !(saved.deadline > Date.now())) return save();
+  deadline = saved.deadline;
+  restLabel = saved.label || "";
+  restPath = saved.path || "/";
+  pushed = Boolean(saved.pushed);
+  addEventListener(
+    "pointerdown",
+    () => {
+      warmAudio();
+      if (!pushed || document.visibilityState !== "visible") return;
+      cancelRest();
+      pushed = false;
+      save();
+    },
+    { once: true }
+  );
+  keepAwake(true);
+  ticker = setInterval(paint, 250);
+  paint();
+}
+
+restore();
