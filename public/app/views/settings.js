@@ -191,17 +191,17 @@ function groupRow(id) {
 
 export function renderGroups(container) {
   const back = el("button", { class: "bar-btn", type: "button", onclick: () => goBack("/settings") }, icon("back"));
-  const toggle = el("button", { type: "button" });
   const apply = (on) => {
     setEditMode(container, on);
     back.classList.toggle("concealed", on);
-    toggle.className = on ? "bar-btn primary" : "bar-btn label";
-    toggle.replaceChildren(on ? icon("check") : t("edit"));
+    barActions.replaceChildren(
+      on
+        ? el("button", { class: "bar-btn primary", type: "button", onclick: () => apply(false) }, icon("check"))
+        : el("button", { class: "bar-btn label", type: "button", text: t("edit"), onclick: () => apply(true) })
+    );
     watchBars();
   };
-  toggle.addEventListener("click", () => apply(!editMode()));
   barLead.append(back);
-  barActions.append(toggle);
   container.dataset.title = t("muscleGroups");
   const add = async () => {
     const name = await promptSheet(t("addGroup"), "", { placeholder: t("namePlaceholder"), required: true });
