@@ -202,10 +202,29 @@ a:not([target="_blank"]) {
   bottom: calc(-1 * (var(--bar-h, 0px) + var(--edge-fade)));
 }
 
-.bar-start {
+.bar-group {
   display: flex;
   align-items: center;
   gap: var(--space-2);
+  min-height: var(--control);
+}
+
+.bar-lead {
+  grid-column: 1;
+  margin-inline-end: 13px;
+}
+
+.bar-lead:empty {
+  display: none;
+}
+
+.bar-trail {
+  grid-column: 3;
+  justify-self: end;
+}
+
+.bar-trail:not(:empty) {
+  margin-inline-start: 13px;
 }
 
 .bar-title {
@@ -242,30 +261,6 @@ a:not([target="_blank"]) {
 
 .snap-bars .bar-title {
   transition: none;
-}
-
-.topbar > .bar-actions {
-  grid-column: 3;
-  justify-self: end;
-}
-
-.bar-lead {
-  margin-inline-end: 13px;
-}
-
-.bar-lead:empty {
-  display: none;
-}
-
-.topbar > .bar-actions:not(:empty) {
-  margin-inline-start: 13px;
-}
-
-.bar-actions {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  min-height: var(--control);
 }
 
 .bar-btn {
