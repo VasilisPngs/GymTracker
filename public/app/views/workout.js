@@ -150,11 +150,12 @@ function renderPrograms(container) {
   const edit = (on) => {
     setEditMode(container, on);
     if (on) barActions.replaceChildren(el("button", { class: "bar-btn primary", type: "button", onclick: () => edit(false) }, icon("check")));
-    else
+    else {
       barActions.replaceChildren(
         ...(active ? [el("button", { class: "bar-btn", type: "button", onclick: (event) => programMenu(active, event.currentTarget, () => edit(true)) }, icon("more"))] : []),
         el("button", { class: "bar-btn", type: "button", onclick: newProgram }, icon("plus"))
       );
+    }
     watchBars();
   };
   const empty = editHide(el("button", { class: "btn", type: "button", text: t("startEmpty"), onclick: () => begin(null) }));
