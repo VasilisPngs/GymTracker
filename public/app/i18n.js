@@ -146,7 +146,7 @@ const PLURALS = {
   program: [["program", "programs"], ["πρόγραμμα", "προγράμματα"]]
 };
 
-const MUSCLE_GROUPS = {
+const MUSCLE_NAMES_EL = {
   Chest: "Στήθος",
   Back: "Πλάτη",
   LowerBack: "Ραχιαίοι",
@@ -241,4 +241,4 @@ export function relativeDay(timestamp) {
   return formatter(Intl.RelativeTimeFormat, { numeric: "auto" }).format(-days, "day");
 }
 
-export const muscleGroupName = (value) => (current === "el" ? MUSCLE_GROUPS[value] : MUSCLE_NAMES_EN[value]) || value;
+export const muscleGroupName = (value) => (current === "el" ? MUSCLE_NAMES_EL[value] : MUSCLE_NAMES_EN[value]) || value;

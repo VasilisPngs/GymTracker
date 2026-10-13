@@ -199,7 +199,7 @@ export async function createExercise(name, muscleGroup) {
     settings: null,
     notes: null,
     rest_seconds: DEFAULT_REST,
-    position: siblings.length ? siblings[siblings.length - 1].position + 1 : 0,
+    position: nextPosition(siblings),
     created_at: stamp,
     deleted_at: null
   };
@@ -213,8 +213,7 @@ export async function updateExercise(id, patch) {
   if (!current) return;
   const next = { ...current, ...patch };
   if (patch.muscle_group && patch.muscle_group !== current.muscle_group) {
-    const siblings = exercisesIn(patch.muscle_group);
-    next.position = siblings.length ? siblings[siblings.length - 1].position + 1 : 0;
+    next.position = nextPosition(exercisesIn(patch.muscle_group));
   }
   await commit([{ table: "exercises", row: next }]);
 }
@@ -228,13 +227,9 @@ export async function deleteExercise(id) {
 export async function moveExercise(id, direction) {
   const current = exercise(id);
   if (!current) return;
-  const order = exercisesIn(current.muscle_group);
-  const from = order.findIndex((row) => row.id === id);
-  const to = from + direction;
-  if (from < 0 || to < 0 || to >= order.length) return;
-  const [moved] = order.splice(from, 1);
-  order.splice(to, 0, moved);
-  await commit(order.flatMap((row, position) => (row.position === position ? [] : [{ table: "exercises", row: { ...row, position } }])));
+  const rows = exercisesIn(current.muscle_group);
+  const ids = shift(rows, id, direction);
+  if (ids) await reorder("exercises", rows, ids);
 }
 
 export async function addSet(exerciseId) {
@@ -246,7 +241,7 @@ export async function addSet(exerciseId) {
       row: {
         id: uid(),
         exercise_id: exerciseId,
-        position: last ? last.position + 1 : 0,
+        position: nextPosition(sets),
         weight_kg: last?.weight_kg ?? null,
         reps: last?.reps ?? null,
         created_at: now(),
@@ -257,15 +252,13 @@ export async function addSet(exerciseId) {
 }
 
 export async function updateSet(id, patch) {
-  const current = cache.exercise_sets.get(id);
-  if (!current || current.deleted_at) return;
-  await commit([{ table: "exercise_sets", row: { ...current, ...patch } }]);
+  const current = alive(cache.exercise_sets.get(id));
+  if (current) await commit([{ table: "exercise_sets", row: { ...current, ...patch } }]);
 }
 
 export async function deleteSet(id) {
-  const current = cache.exercise_sets.get(id);
-  if (!current || current.deleted_at) return;
-  await commit([{ table: "exercise_sets", row: { ...current, deleted_at: now() } }]);
+  const current = alive(cache.exercise_sets.get(id));
+  if (current) await commit([removal("exercise_sets", current, now())]);
 }
 
 async function reorder(table, rows, ids) {
@@ -629,8 +622,8 @@ export async function applyImport(plan) {
 export async function exportData() {
   const data = {};
   for (const [table, columns] of Object.entries(BACKUP_COLUMNS)) {
-    const live = (await readAll(table)).filter((row) => !row.deleted_at);
-    data[table] = live.map((row) => Object.fromEntries(columns.map((column) => [column, row[column] ?? null])));
+    const rows = (await readAll(table)).filter((row) => !row.deleted_at);
+    data[table] = rows.map((row) => Object.fromEntries(columns.map((column) => [column, row[column] ?? null])));
   }
   data.groups = groups();
   return { exportedAt: new Date().toISOString(), data };
