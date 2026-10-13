@@ -61,6 +61,7 @@ function build(bar) {
 }
 
 function paint() {
+  clearTimeout(ticker);
   const bar = document.getElementById("timer-bar");
   if (deadline === null) {
     bar.hidden = true;
@@ -68,15 +69,16 @@ function paint() {
     value = null;
     return;
   }
-  const remaining = (deadline - Date.now()) / 1000;
-  if (remaining <= 0) {
-    if (remaining > -1) beep();
+  const left = deadline - Date.now();
+  if (left <= 0) {
+    if (left > -1000) beep();
     stopRest();
     return;
   }
   if (!value || !bar.contains(value)) build(bar);
   bar.hidden = false;
-  value.textContent = formatDuration(remaining);
+  value.textContent = formatDuration(Math.ceil(left / 1000));
+  ticker = setTimeout(paint, left % 1000 || 1000);
 }
 
 function adjust(delta) {
@@ -94,16 +96,12 @@ export function startRest(seconds, label = "") {
   keepAwake(true);
   deadline = Date.now() + seconds * 1000;
   save();
-  clearInterval(ticker);
-  ticker = setInterval(paint, 250);
   paint();
 }
 
 export function stopRest() {
   deadline = null;
   save();
-  clearInterval(ticker);
-  ticker = null;
   keepAwake(false);
   paint();
 }
@@ -171,7 +169,6 @@ function restore() {
     { once: true }
   );
   keepAwake(true);
-  ticker = setInterval(paint, 250);
   paint();
 }
 
