@@ -273,7 +273,13 @@ export function swipeAction(content, label, onAction, confirm) {
   return wrap;
 }
 
-export function edgeFade(strip) {
+export function setIndex(index, onDelete) {
+  const text = String(index + 1);
+  if (!onDelete || matchMedia("(pointer: coarse)").matches) return el("span", { class: "set-index", text });
+  return el("button", { class: "set-index", type: "button", text, onclick: (event) => popMenu(event.currentTarget, [[{ icon: "trash", label: t("deleteSet"), danger: true, onSelect: onDelete }]]) });
+}
+
+function edgeFade(strip) {
   const edges = () => {
     strip.classList.toggle("more-start", strip.scrollLeft > 1);
     strip.classList.toggle("more-end", strip.scrollLeft + strip.clientWidth < strip.scrollWidth - 1);
@@ -281,6 +287,17 @@ export function edgeFade(strip) {
   strip.addEventListener("scroll", edges, { passive: true });
   new ResizeObserver(edges).observe(strip);
   return strip;
+}
+
+export function chipStrip(chips) {
+  const strip = el("div", { class: "chips" }, chips);
+  requestAnimationFrame(() => {
+    const pressed = strip.querySelector(".chip.on");
+    if (!pressed) return;
+    const over = pressed.getBoundingClientRect().right - strip.getBoundingClientRect().right;
+    if (over > 0) strip.scrollLeft += over + 32;
+  });
+  return edgeFade(strip);
 }
 
 export function formatDuration(seconds) {

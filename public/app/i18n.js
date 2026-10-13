@@ -1,3 +1,5 @@
+import { readLocal, writeLocal } from "./db.js";
+
 const STORAGE_KEY = "gymtracker.lang";
 const LANGUAGES = ["en", "el"];
 
@@ -169,10 +171,8 @@ const MUSCLE_NAMES_EN = { LowerBack: "Lower back" };
 export const i18nEvents = new EventTarget();
 
 function detect() {
-  try {
-    const stored = localStorage.getItem(STORAGE_KEY);
-    if (LANGUAGES.includes(stored)) return stored;
-  } catch {}
+  const stored = readLocal(STORAGE_KEY);
+  if (LANGUAGES.includes(stored)) return stored;
   return (navigator.language || "en").toLowerCase().startsWith("el") ? "el" : "en";
 }
 
@@ -196,9 +196,7 @@ export function setLanguage(next) {
   if (!LANGUAGES.includes(next) || next === current) return;
   current = next;
   index = LANGUAGES.indexOf(next);
-  try {
-    localStorage.setItem(STORAGE_KEY, next);
-  } catch {}
+  writeLocal(STORAGE_KEY, next);
   document.documentElement.lang = next;
   i18nEvents.dispatchEvent(new CustomEvent("changed"));
 }
