@@ -1,4 +1,4 @@
-import { el, icon, stepper, popMenu, confirmAction, promptSheet, edgeFade, swipeAction, sortable, formatDuration, emptyState, toast, editMode, setEditMode, editHide } from "../dom.js";
+import { el, icon, stepper, popMenu, confirmAction, promptSheet, chipStrip, setIndex, swipeAction, sortable, formatDuration, emptyState, toast, editMode, setEditMode, editHide } from "../dom.js";
 import { t } from "../i18n.js";
 import {
   groupName,
@@ -28,10 +28,11 @@ import {
   discardWorkout
 } from "../store.js";
 import { startRest, stopRest } from "../timer.js";
-import { editRest } from "./cards.js";
+import { restButton } from "./cards.js";
 import { pickExercise } from "./picker.js";
 import { navigate } from "../router.js";
 import { watchBars } from "../shell.js";
+import { readLocal, writeLocal } from "../db.js";
 
 const barActions = document.getElementById("bar-actions");
 
@@ -39,30 +40,16 @@ const PROGRAM_KEY = "gymtracker.program";
 
 let clock = 0;
 
-function storedProgram() {
-  try {
-    return localStorage.getItem(PROGRAM_KEY);
-  } catch {
-    return null;
-  }
-}
-
-function rememberProgram(id) {
-  try {
-    localStorage.setItem(PROGRAM_KEY, id);
-  } catch {}
-}
-
 function selectedProgram() {
   const list = programs();
-  return list.find((row) => row.id === storedProgram()) || list[0] || null;
+  return list.find((row) => row.id === readLocal(PROGRAM_KEY)) || list[0] || null;
 }
 
 async function newProgram() {
   const title = await promptSheet(t("newProgram"), "", { placeholder: t("namePlaceholder"), required: true });
   if (!title) return;
   const row = await createProgram(title);
-  rememberProgram(row.id);
+  writeLocal(PROGRAM_KEY, row.id);
   navigate("/");
 }
 
@@ -72,28 +59,19 @@ async function begin(programId) {
 }
 
 function programChips(list, active) {
-  const strip = el(
-    "div",
-    { class: "chips" },
+  return chipStrip(
     list.map((row) =>
       el("button", {
         class: row.id === active.id ? "chip on" : "chip",
         type: "button",
         text: row.title,
         onclick: () => {
-          rememberProgram(row.id);
+          writeLocal(PROGRAM_KEY, row.id);
           navigate("/");
         }
       })
     )
   );
-  requestAnimationFrame(() => {
-    const pressed = strip.querySelector(".chip.on");
-    if (!pressed) return;
-    const over = pressed.getBoundingClientRect().right - strip.getBoundingClientRect().right;
-    if (over > 0) strip.scrollLeft += over + 32;
-  });
-  return edgeFade(strip);
 }
 
 function programMenu(row, anchor, onEdit) {
@@ -181,15 +159,9 @@ function renderPrograms(container) {
   edit(editMode() && items.length > 0);
 }
 
-function setMenu(set, anchor) {
-  popMenu(anchor, [[{ icon: "trash", label: t("deleteSet"), danger: true, onSelect: () => deleteWorkoutSet(set.id) }]]);
-}
-
 function loggedRow(item, owner, set, index) {
   const grid = el("div", { class: set.done_at ? "set-grid done" : "set-grid" }, [
-    matchMedia("(pointer: coarse)").matches
-      ? el("span", { class: "set-index", text: String(index + 1) })
-      : el("button", { class: "set-index", type: "button", text: String(index + 1), onclick: (event) => setMenu(set, event.currentTarget) }),
+    setIndex(index, () => deleteWorkoutSet(set.id)),
     stepper(set.weight_kg, 2.5, 0, (value) => updateWorkoutSet(set.id, { weight_kg: value }), { decimal: true }),
     stepper(set.reps, 1, 0, (value) => updateWorkoutSet(set.id, { reps: value })),
     el(
@@ -242,10 +214,7 @@ function itemBlock(item, index, total) {
   card.append(
     el("div", { class: "exercise-foot" }, [
       el("button", { class: "btn small grow", type: "button", onclick: () => addWorkoutSet(item.id) }, [icon("plus"), t("addSet")]),
-      el("button", { class: "btn small", type: "button", onclick: () => editRest(owner) }, [
-        icon("timer"),
-        el("span", { class: "num", text: owner.rest_seconds ? formatDuration(owner.rest_seconds) : t("restOff") })
-      ]),
+      restButton(owner),
       el("button", { class: "btn small", type: "button", onclick: (event) => itemMenu(item, owner, index, total, event.currentTarget) }, icon("more"))
     ])
   );

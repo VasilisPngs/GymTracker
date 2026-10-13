@@ -1,3 +1,5 @@
+import { readLocal, writeLocal } from "./db.js";
+
 const STORAGE_KEY = "gymtracker.theme";
 const MODES = ["system", "light", "dark"];
 const COLORS = { light: "#f2f2f7", dark: "#000000" };
@@ -5,11 +7,8 @@ const COLORS = { light: "#f2f2f7", dark: "#000000" };
 const query = matchMedia("(prefers-color-scheme: light)");
 
 function detect() {
-  try {
-    const stored = localStorage.getItem(STORAGE_KEY);
-    if (MODES.includes(stored)) return stored;
-  } catch {}
-  return "system";
+  const stored = readLocal(STORAGE_KEY);
+  return MODES.includes(stored) ? stored : "system";
 }
 
 let current = detect();
@@ -39,9 +38,7 @@ export function applyTheme() {
 export function setTheme(next) {
   if (!MODES.includes(next) || next === current) return;
   current = next;
-  try {
-    localStorage.setItem(STORAGE_KEY, next);
-  } catch {}
+  writeLocal(STORAGE_KEY, next);
   applyTheme();
 }
 

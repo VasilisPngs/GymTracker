@@ -1,4 +1,4 @@
-import { el, icon, stepper, popMenu, confirmAction, emptyState, notFound } from "../dom.js";
+import { el, icon, stepper, popMenu, confirmAction, emptyState, notFound, setIndex } from "../dom.js";
 import { t, tn, locale, formatter, relativeDay, daysBetween } from "../i18n.js";
 import { workoutHistory, finishedWorkout, updateWorkoutSet, discardWorkout } from "../store.js";
 import { goBack, previousPath } from "../router.js";
@@ -82,7 +82,7 @@ function recordMenu(row, anchor, parent) {
 
 function recordSet(set, index) {
   return el("div", { class: "set-grid plan" }, [
-    el("span", { class: "set-index", text: String(index + 1) }),
+    setIndex(index),
     stepper(set.weight_kg, 2.5, 0, (value) => updateWorkoutSet(set.id, { weight_kg: value }), { decimal: true }),
     stepper(set.reps, 1, 0, (value) => updateWorkoutSet(set.id, { reps: value }))
   ]);

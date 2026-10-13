@@ -1,4 +1,4 @@
-import { el, icon, stepper, openSheet, popMenu, confirmAction, promptSheet, sheetBar, checkButton, edgeFade, swipeAction, formatDuration, emptyState, notFound } from "../dom.js";
+import { el, icon, stepper, openSheet, popMenu, confirmAction, promptSheet, sheetBar, checkButton, chipStrip, setIndex, swipeAction, formatDuration, emptyState, notFound } from "../dom.js";
 import { t, tn, formatter, historyLoss, weightFormat } from "../i18n.js";
 import {
   groupOrder,
@@ -17,26 +17,12 @@ import {
   deleteSet
 } from "../store.js";
 import { navigate, goBack, currentRoute } from "../router.js";
+import { readLocal, writeLocal } from "../db.js";
 
 const barLead = document.getElementById("bar-lead");
 const barActions = document.getElementById("bar-actions");
 
 const GROUP_KEY = "gymtracker.group";
-
-function storedGroup() {
-  try {
-    return localStorage.getItem(GROUP_KEY);
-  } catch {
-    return null;
-  }
-}
-
-function rememberGroup(group) {
-  try {
-    if (group) localStorage.setItem(GROUP_KEY, group);
-    else localStorage.removeItem(GROUP_KEY);
-  } catch {}
-}
 
 function range(values, format) {
   if (values.length === 0) return null;
@@ -115,18 +101,11 @@ function groupChips(groups, active) {
       type: "button",
       text: label,
       onclick: () => {
-        rememberGroup(group);
+        writeLocal(GROUP_KEY, group);
         navigate("/exercises");
       }
     });
-  const strip = el("div", { class: "chips" }, [chip(null, t("all")), ...groups.map((group) => chip(group, groupName(group)))]);
-  requestAnimationFrame(() => {
-    const pressed = strip.querySelector(".chip.on");
-    if (!pressed) return;
-    const over = pressed.getBoundingClientRect().right - strip.getBoundingClientRect().right;
-    if (over > 0) strip.scrollLeft += over + 32;
-  });
-  return edgeFade(strip);
+  return chipStrip([chip(null, t("all")), ...groups.map((group) => chip(group, groupName(group)))]);
 }
 
 function exerciseRow(row) {
@@ -139,7 +118,7 @@ function exerciseRow(row) {
 
 export function renderExercises(container) {
   const groups = groupsInUse();
-  const stored = storedGroup();
+  const stored = readLocal(GROUP_KEY);
   const active = groups.includes(stored) ? stored : null;
   container.append(
     el("h1", { text: t("exercisesTitle") })
@@ -167,7 +146,7 @@ async function editText(row, column, title, placeholder) {
   if (value !== null) updateExercise(row.id, { [column]: value || null });
 }
 
-export function editRest(row) {
+function editRest(row) {
   openSheet((close) => [
     sheetBar(t("rest"), null, checkButton({ type: "button", onclick: close })),
     stepper(row.rest_seconds, 15, 0, (value) => updateExercise(row.id, { rest_seconds: value || null }), { duration: true }),
@@ -175,8 +154,11 @@ export function editRest(row) {
   ]);
 }
 
-function openSetMenu(set, anchor) {
-  popMenu(anchor, [[{ icon: "trash", label: t("deleteSet"), danger: true, onSelect: () => deleteSet(set.id) }]]);
+export function restButton(row) {
+  return el("button", { class: "btn small", type: "button", onclick: () => editRest(row) }, [
+    icon("timer"),
+    el("span", { class: "num", text: row.rest_seconds ? formatDuration(row.rest_seconds) : t("restOff") })
+  ]);
 }
 
 const cardParent = () => (currentRoute().tab === "/" ? "/" : "/exercises");
@@ -227,9 +209,7 @@ function openMenu(row, anchor) {
 
 function setRow(set, index) {
   const grid = el("div", { class: "set-grid plan" }, [
-    matchMedia("(pointer: coarse)").matches
-      ? el("span", { class: "set-index", text: String(index + 1) })
-      : el("button", { class: "set-index", type: "button", text: String(index + 1), onclick: (event) => openSetMenu(set, event.currentTarget) }),
+    setIndex(index, () => deleteSet(set.id)),
     stepper(set.weight_kg, 2.5, 0, (value) => updateSet(set.id, { weight_kg: value }), { decimal: true }),
     stepper(set.reps, 1, 0, (value) => updateSet(set.id, { reps: value }))
   ]);
@@ -263,12 +243,7 @@ export function renderExercise(container, params) {
   card.append(
     el("div", { class: "exercise-foot" }, [
       el("button", { class: "btn small grow", type: "button", onclick: () => addSet(row.id) }, [icon("plus"), t("addSet")]),
-      sets.length > 0
-        ? el("button", { class: "btn small", type: "button", onclick: () => editRest(row) }, [
-            icon("timer"),
-            el("span", { class: "num", text: row.rest_seconds ? formatDuration(row.rest_seconds) : t("restOff") })
-          ])
-        : null
+      sets.length > 0 ? restButton(row) : null
     ])
   );
   container.append(

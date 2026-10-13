@@ -1,6 +1,7 @@
 import { el, formatDuration } from "./dom.js";
 import { t } from "./i18n.js";
 import { scheduleRest, cancelRest } from "./push.js";
+import { readLocal, writeLocal } from "./db.js";
 
 let deadline = null;
 let ticker = null;
@@ -15,10 +16,7 @@ let pushed = false;
 const STORAGE_KEY = "gymtracker.rest";
 
 function save() {
-  try {
-    if (deadline === null) localStorage.removeItem(STORAGE_KEY);
-    else localStorage.setItem(STORAGE_KEY, JSON.stringify({ deadline, label: restLabel, path: restPath, pushed }));
-  } catch {}
+  writeLocal(STORAGE_KEY, deadline === null ? null : JSON.stringify({ deadline, label: restLabel, path: restPath, pushed }));
 }
 
 function beep() {
@@ -148,10 +146,7 @@ document.addEventListener("visibilitychange", () => {
 });
 
 function restore() {
-  let saved = null;
-  try {
-    saved = JSON.parse(localStorage.getItem(STORAGE_KEY));
-  } catch {}
+  const saved = JSON.parse(readLocal(STORAGE_KEY));
   if (!saved || !(saved.deadline > Date.now())) return save();
   deadline = saved.deadline;
   restLabel = saved.label || "";
