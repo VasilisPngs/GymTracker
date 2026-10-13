@@ -585,3 +585,25 @@ test("a backup carries programs and finished workouts to a fresh device", async 
   assert.equal(store.programItems(store.programs()[0].id).length, 2);
   assert.deepEqual(store.recentBreakdown().current.byGroup, { Chest: 1 });
 });
+
+test("ticking a set and editing set numbers save without a render, adding a set renders", async () => {
+  const { press, program } = await training();
+  const workout = await store.startWorkout(program.id);
+  const item = store.workoutItems(workout.id)[0];
+  const [first] = store.workoutSets(item.id);
+  let renders = 0;
+  const changed = () => (renders += 1);
+  store.storeEvents.addEventListener("changed", changed);
+  assert.equal(await store.toggleWorkoutSet(first.id), true);
+  await store.updateWorkoutSet(first.id, { reps: 12 });
+  await store.updateSet(store.setsOf(press.id)[0].id, { reps: 8 });
+  assert.equal(renders, 0);
+  await store.addWorkoutSet(item.id);
+  assert.equal(renders, 1);
+  store.storeEvents.removeEventListener("changed", changed);
+  const saved = (await local("workout_sets")).find((set) => set.id === first.id);
+  assert.equal(saved.reps, 12);
+  assert.ok(saved.done_at);
+  assert.equal((await local("exercise_sets")).find((set) => set.id === store.setsOf(press.id)[0].id).reps, 8);
+  assert.ok((await db.countOutbox()) > 0);
+});

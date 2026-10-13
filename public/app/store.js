@@ -47,13 +47,17 @@ function index() {
 
 const listed = (map, key) => (map.get(key) || []).slice();
 
-async function commit(entries) {
-  if (entries.length === 0) return;
+async function save(entries) {
   for (const entry of entries) cache[entry.table].set(entry.row.id, entry.row);
   indexes = null;
   await writeRows(entries);
-  storeEvents.dispatchEvent(new CustomEvent("changed"));
   scheduleSync();
+}
+
+async function commit(entries) {
+  if (entries.length === 0) return;
+  await save(entries);
+  storeEvents.dispatchEvent(new CustomEvent("changed"));
 }
 
 let hydrating = Promise.resolve();
@@ -253,7 +257,7 @@ export async function addSet(exerciseId) {
 
 export async function updateSet(id, patch) {
   const current = alive(cache.exercise_sets.get(id));
-  if (current) await commit([{ table: "exercise_sets", row: { ...current, ...patch } }]);
+  if (current) await save([{ table: "exercise_sets", row: { ...current, ...patch } }]);
 }
 
 export async function deleteSet(id) {
@@ -408,7 +412,7 @@ export async function addWorkoutSet(itemId) {
 
 export async function updateWorkoutSet(id, patch) {
   const current = alive(cache.workout_sets.get(id));
-  if (current) await commit([{ table: "workout_sets", row: { ...current, ...patch } }]);
+  if (current) await save([{ table: "workout_sets", row: { ...current, ...patch } }]);
 }
 
 export async function deleteWorkoutSet(id) {
@@ -420,7 +424,7 @@ export async function toggleWorkoutSet(id) {
   const current = alive(cache.workout_sets.get(id));
   if (!current) return false;
   const completing = !current.done_at;
-  await commit([{ table: "workout_sets", row: { ...current, done_at: completing ? now() : null } }]);
+  await save([{ table: "workout_sets", row: { ...current, done_at: completing ? now() : null } }]);
   return completing;
 }
 
