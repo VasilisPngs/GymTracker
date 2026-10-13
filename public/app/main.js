@@ -9,7 +9,7 @@ import { renderStats, renderProgress } from "./views/stats.js";
 import { renderHistory, renderRecord } from "./views/history.js";
 import { renderSettings, renderGroups } from "./views/settings.js";
 import { t, applyLanguage, i18nEvents } from "./i18n.js";
-import { applyTheme, themeEvents } from "./theme.js";
+import { applyTheme } from "./theme.js";
 import { resting } from "./timer.js";
 import { loadPush } from "./push.js";
 
@@ -161,7 +161,6 @@ async function boot() {
   await loadPush();
   storeEvents.addEventListener("changed", () => render());
   i18nEvents.addEventListener("changed", () => render());
-  themeEvents.addEventListener("changed", () => render());
   syncEvents.addEventListener("state", paintBanner);
   startRouter(render);
   paintBanner();
