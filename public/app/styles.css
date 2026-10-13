@@ -164,7 +164,7 @@ svg {
   }
 }
 
-a:not([target="_blank"]) {
+a {
   -webkit-touch-callout: none;
   -webkit-user-drag: none;
 }
@@ -546,10 +546,6 @@ h2 {
 
 .btn.ghost {
   background: transparent;
-}
-
-.btn.danger {
-  color: var(--danger);
 }
 
 .btn.small {
@@ -1374,7 +1370,7 @@ body:has(.timer-bar:not([hidden])) .view {
 }
 
 @media (pointer: coarse) and (width < 56.25rem) {
-  body:has(:is(input[type="text"], input[type="search"], textarea):focus) :is(.tabbar, .timer-bar) {
+  body:has(:is(input[type="text"], textarea):focus) :is(.tabbar, .timer-bar) {
     visibility: hidden;
     transition: visibility 0s var(--speed);
   }

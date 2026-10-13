@@ -77,7 +77,7 @@ export function scrollViewTop() {
   scrollTo({ top: 0, behavior: "instant" });
 }
 
-const TYPING = 'input[type="text"], input[type="search"], textarea';
+const TYPING = 'input[type="text"], textarea';
 let dragStart = null;
 let typingTop = null;
 let restoreToken = 0;
