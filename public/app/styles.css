@@ -864,6 +864,10 @@ textarea {
   transition: transform var(--speed-sheet) var(--ease-sheet);
 }
 
+.swipe > .set-grid {
+  transition: transform var(--speed-sheet) var(--ease-sheet), background var(--speed) var(--ease);
+}
+
 .swipe-action {
   position: absolute;
   inset: 0;
@@ -966,7 +970,7 @@ button.set-index {
   align-items: center;
   justify-content: center;
   cursor: pointer;
-  transition: transform var(--speed) var(--ease), background var(--speed) var(--ease), color var(--speed) var(--ease);
+  transition: transform var(--speed) var(--ease), background var(--speed) var(--ease), color var(--speed) var(--ease), border-color var(--speed) var(--ease);
 }
 
 .check.on {

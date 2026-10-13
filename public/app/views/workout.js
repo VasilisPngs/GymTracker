@@ -169,8 +169,12 @@ function loggedRow(item, owner, set, index) {
       {
         class: set.done_at ? "check on" : "check",
         type: "button",
-        onclick: async () => {
-          if ((await toggleWorkoutSet(set.id)) && setsLeft(item.workout_id)) startRest(owner.rest_seconds, owner.name);
+        onclick: async (event) => {
+          const check = event.currentTarget;
+          const done = await toggleWorkoutSet(set.id);
+          check.classList.toggle("on", done);
+          grid.classList.toggle("done", done);
+          if (done && setsLeft(item.workout_id)) startRest(owner.rest_seconds, owner.name);
         }
       },
       icon("check")
