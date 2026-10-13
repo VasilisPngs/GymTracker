@@ -1,4 +1,5 @@
 import { t, language } from "./i18n.js";
+import { report } from "./report.js";
 
 const SERVER_KEY = "BFaQkoqDR38ysm0Pe--IzZrNMWMi6AXppUp7G9Oqj9NxOF2R60OvVqGag84CUkowMYkOB-JkI4vCBDBhdSfJkW0";
 
@@ -33,7 +34,12 @@ export async function disablePush() {
 }
 
 function post(path, body) {
-  fetch(path, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body), keepalive: true }).catch(() => {});
+  fetch(path, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body), keepalive: true }).then(
+    (response) => {
+      if (!response.ok && response.status !== 401 && response.status !== 403) report("api", `${response.status} ${path}`, "");
+    },
+    (error) => report("network", `${path} unreachable`, error.message)
+  );
 }
 
 export function scheduleRest(at, body, navigate) {
