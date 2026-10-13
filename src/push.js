@@ -2,6 +2,7 @@ const encoder = new TextEncoder();
 const RECORD_SIZE = 4096;
 const TOKEN_LIFETIME_S = 3600;
 const LATE_MS = 60000;
+const PUSH_TIMEOUT_MS = 5000;
 
 export function base64UrlDecode(value) {
   const padded = value.replace(/-/g, "+").replace(/_/g, "/");
@@ -71,7 +72,8 @@ async function sendPush(env, job) {
       urgency: "high",
       topic: "rest"
     },
-    body: await encrypt(message, keys.p256dh, keys.auth)
+    body: await encrypt(message, keys.p256dh, keys.auth),
+    signal: AbortSignal.timeout(PUSH_TIMEOUT_MS)
   });
 }
 
