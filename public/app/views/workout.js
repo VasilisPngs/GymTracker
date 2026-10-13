@@ -291,15 +291,19 @@ function renderActive(container, row) {
     el("button", { class: "bar-btn primary label", type: "button", text: t("finishShort"), onclick: (event) => finish(row, event.currentTarget) })
   );
   const heading = [el("h1", { text: row.title || t("workoutTitle") })];
-  clearInterval(clock);
+  clearTimeout(clock);
   if (items.length) {
-    const elapsed = () => formatDuration((Date.now() - row.started_at) / 1000);
-    const timer = el("span", { class: "num", "data-bar-subtitle": "", text: elapsed() });
-    clock = setInterval(() => {
-      if (!timer.isConnected) return clearInterval(clock);
-      timer.textContent = elapsed();
-      watchBars();
-    }, 1000);
+    const timer = el("span", { class: "num", "data-bar-subtitle": "" });
+    const tick = () => {
+      const elapsed = Date.now() - row.started_at;
+      timer.textContent = formatDuration(Math.floor(elapsed / 1000));
+      clock = setTimeout(() => {
+        if (!timer.isConnected) return;
+        tick();
+        watchBars();
+      }, 1000 - (elapsed % 1000));
+    };
+    tick();
     heading.push(el("div", { class: "tiny" }, timer));
   }
   container.append(el("div", { class: "large-title" }, heading));
