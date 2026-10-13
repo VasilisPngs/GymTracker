@@ -45,4 +45,3 @@ addEventListener("unhandledrejection", (event) => {
   const reason = event.reason;
   report("rejection", reason && reason.message ? reason.message : String(reason), reason && reason.stack);
 });
-

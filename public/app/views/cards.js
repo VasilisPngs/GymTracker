@@ -120,9 +120,7 @@ export function renderExercises(container) {
   const groups = groupsInUse();
   const stored = readLocal(GROUP_KEY);
   const active = groups.includes(stored) ? stored : null;
-  container.append(
-    el("h1", { text: t("exercisesTitle") })
-  );
+  container.append(el("h1", { text: t("exercisesTitle") }));
   barActions.append(el("button", { class: "bar-btn", type: "button", onclick: () => openCreator(active) }, icon("plus")));
   if (groups.length > 1) container.append(el("div", { class: "list-bar" }, groupChips(groups, active)));
   if (groups.length === 0) {
@@ -179,11 +177,8 @@ function openMenu(row, anchor) {
       {
         icon: "tag",
         label: t("muscleGroup"),
-        detail: row.muscle_group ? groupName(row.muscle_group) : t("chooseGroup"),
-        options: [
-          ...(row.muscle_group ? [] : [{ value: "", text: t("chooseGroup"), disabled: true, selected: true }]),
-          ...groupOrder().map((group) => ({ value: group, text: groupName(group), selected: group === row.muscle_group }))
-        ],
+        detail: groupName(row.muscle_group),
+        options: groupOrder().map((group) => ({ value: group, text: groupName(group), selected: group === row.muscle_group })),
         onSelect: (value) => updateExercise(row.id, { muscle_group: value })
       }
     ],
