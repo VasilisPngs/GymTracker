@@ -3,10 +3,10 @@ import { report } from "./report.js";
 
 const ENDPOINT = "/api/sync";
 const PUSH_BATCH = 100;
-const REQUEST_TIMEOUT = 15000;
-const RETRY_BASE = 4000;
-const RETRY_MAX = 60000;
-const PULL_INTERVAL = 60000;
+const REQUEST_TIMEOUT_MS = 15000;
+const RETRY_BASE_MS = 4000;
+const RETRY_MAX_MS = 60000;
+const PULL_INTERVAL_MS = 60000;
 
 export const syncEvents = new EventTarget();
 
@@ -47,7 +47,7 @@ async function postSync(body) {
       body: JSON.stringify(body),
       redirect: "manual",
       cache: "no-store",
-      signal: AbortSignal.timeout(REQUEST_TIMEOUT)
+      signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS)
     });
   } catch (error) {
     report("network", `${ENDPOINT} unreachable`, error.message);
@@ -69,7 +69,7 @@ async function postSync(body) {
 
 function scheduleRetry() {
   if (retryTimer) return;
-  const delay = Math.min(RETRY_BASE * 2 ** Math.min(failures, 5), RETRY_MAX);
+  const delay = Math.min(RETRY_BASE_MS * 2 ** Math.min(failures, 5), RETRY_MAX_MS);
   retryTimer = setTimeout(() => {
     retryTimer = null;
     requestSync();
@@ -166,5 +166,5 @@ export async function startSync() {
   });
   setInterval(() => {
     if (document.visibilityState === "visible" && !retryTimer && state.status !== "auth") requestSync(true);
-  }, PULL_INTERVAL);
+  }, PULL_INTERVAL_MS);
 }
