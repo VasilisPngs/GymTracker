@@ -1,4 +1,4 @@
-import { el, clear, formatDuration } from "./dom.js";
+import { el, formatDuration } from "./dom.js";
 import { t } from "./i18n.js";
 import { scheduleRest, cancelRest } from "./push.js";
 
@@ -51,9 +51,8 @@ let value = null;
 export const resting = () => deadline !== null;
 
 function build(bar) {
-  clear(bar);
   value = el("span", { class: "timer-value num" });
-  bar.append(
+  bar.replaceChildren(
     value,
     el("button", { class: "btn small ghost", type: "button", text: "−30", onclick: () => adjust(-30) }),
     el("button", { class: "btn small ghost", type: "button", text: "+30", onclick: () => adjust(30) }),
@@ -65,7 +64,7 @@ function paint() {
   const bar = document.getElementById("timer-bar");
   if (deadline === null) {
     bar.hidden = true;
-    clear(bar);
+    bar.replaceChildren();
     value = null;
     return;
   }

@@ -1,4 +1,4 @@
-import { el, clear } from "./dom.js";
+import { el } from "./dom.js";
 import { startShell, scrollViewTop, watchBars, placeLens } from "./shell.js";
 import { initStore, storeEvents } from "./store.js";
 import { startSync, syncEvents, getSyncState } from "./sync.js";
@@ -69,9 +69,9 @@ function render() {
   const direction = animate && changed && route.tab === lastTab && from !== to ? (to > from ? "push" : "pop") : null;
   if (changed) positions.set(lastRouteKey, scrollY);
   const update = () => {
-    clear(view);
-    clear(barLead);
-    clear(barActions);
+    view.replaceChildren();
+    barLead.replaceChildren();
+    barActions.replaceChildren();
     delete view.dataset.title;
     delete view.dataset.editing;
     VIEWS[route.name](view, route.params);
@@ -171,10 +171,9 @@ async function boot() {
 }
 
 boot().catch((error) => {
-  clear(view);
-  clear(barLead);
-  clear(barActions);
-  view.append(
+  barLead.replaceChildren();
+  barActions.replaceChildren();
+  view.replaceChildren(
     el("div", { class: "empty" }, [
       el("p", { text: String(error && error.message) === "database_blocked" ? t("storageBlocked") : t("storageFailed") }),
       el("button", { class: "btn primary", type: "button", text: t("reload"), onclick: () => location.reload() })

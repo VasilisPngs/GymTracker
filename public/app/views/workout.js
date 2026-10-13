@@ -1,4 +1,4 @@
-import { el, icon, clear, stepper, popMenu, confirmAction, promptSheet, edgeFade, swipeAction, sortable, formatDuration, emptyState, toast, editMode, setEditMode, editHide } from "../dom.js";
+import { el, icon, stepper, popMenu, confirmAction, promptSheet, edgeFade, swipeAction, sortable, formatDuration, emptyState, toast, editMode, setEditMode, editHide } from "../dom.js";
 import { t } from "../i18n.js";
 import {
   groupName,
@@ -149,12 +149,12 @@ function renderPrograms(container) {
   container.append(el("h1", { text: t("workoutTitle") }));
   const edit = (on) => {
     setEditMode(container, on);
-    clear(barActions);
-    if (on) barActions.append(el("button", { class: "bar-btn primary", type: "button", onclick: () => edit(false) }, icon("check")));
-    else {
-      if (active) barActions.append(el("button", { class: "bar-btn", type: "button", onclick: (event) => programMenu(active, event.currentTarget, () => edit(true)) }, icon("more")));
-      barActions.append(el("button", { class: "bar-btn", type: "button", onclick: newProgram }, icon("plus")));
-    }
+    if (on) barActions.replaceChildren(el("button", { class: "bar-btn primary", type: "button", onclick: () => edit(false) }, icon("check")));
+    else
+      barActions.replaceChildren(
+        ...(active ? [el("button", { class: "bar-btn", type: "button", onclick: (event) => programMenu(active, event.currentTarget, () => edit(true)) }, icon("more"))] : []),
+        el("button", { class: "bar-btn", type: "button", onclick: newProgram }, icon("plus"))
+      );
     watchBars();
   };
   const empty = editHide(el("button", { class: "btn", type: "button", text: t("startEmpty"), onclick: () => begin(null) }));

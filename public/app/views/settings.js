@@ -1,4 +1,4 @@
-import { el, icon, clear, toast, confirmAction, switchInput, sortable, swipeAction, promptSheet, editMode, setEditMode, editHide } from "../dom.js";
+import { el, icon, toast, confirmAction, switchInput, sortable, swipeAction, promptSheet, editMode, setEditMode, editHide } from "../dom.js";
 import { exportData, planImport, applyImport, groupOrder, groupName, setGroupOrder, defaultGroups, resetGroups, addGroup, deleteGroup, exercisesIn, historyCount } from "../store.js";
 import { t, language, languages, setLanguage, tn, tc, historyLoss } from "../i18n.js";
 import { watchBars } from "../shell.js";
@@ -77,9 +77,8 @@ function syncNote() {
     note.dataset.painted = "1";
     const { pending } = getSyncState();
     note.hidden = pending === 0;
-    clear(note);
-    if (pending === 0) return;
-    note.append(`${tc(pending, "unsynced")} `, el("button", { class: "note-action", type: "button", text: t("syncNow"), onclick: () => requestSync() }));
+    if (pending === 0) return note.replaceChildren();
+    note.replaceChildren(`${tc(pending, "unsynced")} `, el("button", { class: "note-action", type: "button", text: t("syncNow"), onclick: () => requestSync() }));
   };
   syncEvents.addEventListener("state", paint);
   paint();

@@ -284,11 +284,6 @@ export function edgeFade(strip) {
   return strip;
 }
 
-export function clear(node) {
-  while (node.firstChild) node.firstChild.remove();
-  return node;
-}
-
 const formatNumber = (value) => new Intl.NumberFormat(locale(), { maximumFractionDigits: 2, useGrouping: false }).format(value);
 
 export function formatDuration(seconds) {
