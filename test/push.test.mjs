@@ -108,7 +108,7 @@ test("fires the rest timer as a declarative push the device can decrypt", async 
   const alarm = new RestTimer(state, { VAPID_KEY: await vapidKey() });
   const at = Date.now();
   const job = { subscription: phone.subscription, at, title: "Rest is over", body: "Chest press", lang: "en", navigate: "https://gymtracker.example/exercise/ex-1", subject: "https://gymtracker.example" };
-  assert.equal((await alarm.fetch(new Request("https://rest/schedule", { method: "POST", body: JSON.stringify(job) }))).status, 204);
+  await alarm.schedule(job);
   assert.equal(state.alarm, at);
   const calls = capture();
   await alarm.alarm();
@@ -134,11 +134,11 @@ test("sends nothing for a cancelled rest or an alarm that runs a minute late", a
   const env = { VAPID_KEY: await vapidKey() };
   const cancelled = alarmState();
   const first = new RestTimer(cancelled, env);
-  await first.fetch(new Request("https://rest/schedule", { method: "POST", body: JSON.stringify({ subscription: phone.subscription, at: Date.now(), title: "Rest" }) }));
-  await first.fetch(new Request("https://rest/cancel", { method: "POST" }));
+  await first.schedule({ subscription: phone.subscription, at: Date.now(), title: "Rest" });
+  await first.cancel();
   assert.equal(cancelled.alarm, null);
   const late = new RestTimer(alarmState(), env);
-  await late.fetch(new Request("https://rest/schedule", { method: "POST", body: JSON.stringify({ subscription: phone.subscription, at: Date.now() - 61000, title: "Rest" }) }));
+  await late.schedule({ subscription: phone.subscription, at: Date.now() - 61000, title: "Rest" });
   const calls = capture();
   await first.alarm();
   await late.alarm();
@@ -149,12 +149,9 @@ function restNamespace() {
   const calls = [];
   return {
     calls,
-    idFromName: (name) => name,
-    get: (id) => ({
-      fetch: async (url, init) => {
-        calls.push({ id, url, body: init.body ? JSON.parse(init.body) : null });
-        return new Response(null, { status: 204 });
-      }
+    getByName: (id) => ({
+      schedule: async (job) => void calls.push({ id, method: "schedule", job }),
+      cancel: async () => void calls.push({ id, method: "cancel", job: null })
     })
   };
 }
@@ -183,8 +180,8 @@ test("schedules and cancels rest pushes only for Apple push endpoints with sane 
 
   const [scheduled, redirected, cancelled] = REST.calls;
   assert.equal(scheduled.id, ENDPOINT);
-  assert.equal(scheduled.url, "https://rest/schedule");
-  assert.deepEqual(scheduled.body, {
+  assert.equal(scheduled.method, "schedule");
+  assert.deepEqual(scheduled.job, {
     subscription: phone.subscription,
     at,
     title: "Rest is over",
@@ -193,8 +190,8 @@ test("schedules and cancels rest pushes only for Apple push endpoints with sane 
     navigate: "https://localhost/exercise/ex-1",
     subject: "https://localhost"
   });
-  assert.equal(redirected.body.navigate, "https://localhost/");
-  assert.equal(redirected.body.lang, "en");
-  assert.deepEqual(cancelled, { id: ENDPOINT, url: "https://rest/cancel", body: null });
+  assert.equal(redirected.job.navigate, "https://localhost/");
+  assert.equal(redirected.job.lang, "en");
+  assert.deepEqual(cancelled, { id: ENDPOINT, method: "cancel", job: null });
   assert.equal(REST.calls.length, 3);
 });

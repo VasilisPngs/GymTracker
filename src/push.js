@@ -1,3 +1,5 @@
+import { DurableObject } from "cloudflare:workers";
+
 const encoder = new TextEncoder();
 const RECORD_SIZE = 4096;
 const TOKEN_LIFETIME_S = 3600;
@@ -77,28 +79,20 @@ async function sendPush(env, job) {
   });
 }
 
-export class RestTimer {
-  constructor(state, env) {
-    this.state = state;
-    this.env = env;
+export class RestTimer extends DurableObject {
+  async schedule(job) {
+    await this.ctx.storage.put("job", job);
+    await this.ctx.storage.setAlarm(job.at);
   }
 
-  async fetch(request) {
-    const storage = this.state.storage;
-    if (new URL(request.url).pathname === "/cancel") {
-      await storage.deleteAlarm();
-      await storage.delete("job");
-    } else {
-      const job = await request.json();
-      await storage.put("job", job);
-      await storage.setAlarm(job.at);
-    }
-    return new Response(null, { status: 204 });
+  async cancel() {
+    await this.ctx.storage.deleteAlarm();
+    await this.ctx.storage.delete("job");
   }
 
   async alarm() {
-    const job = await this.state.storage.get("job");
-    await this.state.storage.delete("job");
+    const job = await this.ctx.storage.get("job");
+    await this.ctx.storage.delete("job");
     if (!job || Date.now() - job.at > LATE_MS) return;
     try {
       const response = await sendPush(this.env, job);

@@ -292,8 +292,6 @@ function keyLength(value) {
   }
 }
 
-const restTimer = (env, endpoint) => env.REST.get(env.REST.idFromName(endpoint));
-
 async function schedulePush(request, env) {
   const payload = (await request.json().catch(() => null)) || {};
   const subscription = payload.subscription || {};
@@ -311,17 +309,14 @@ async function schedulePush(request, env) {
   try {
     target = new URL(String(payload.navigate).slice(0, 200), origin);
   } catch {}
-  await restTimer(env, endpoint).fetch("https://rest/schedule", {
-    method: "POST",
-    body: JSON.stringify({
-      subscription: { endpoint, keys: { p256dh: keys.p256dh, auth: keys.auth } },
-      at,
-      title,
-      body,
-      lang: payload.lang === "el" ? "el" : "en",
-      navigate: target && target.origin === origin ? target.href : `${origin}/`,
-      subject: origin
-    })
+  await env.REST.getByName(endpoint).schedule({
+    subscription: { endpoint, keys: { p256dh: keys.p256dh, auth: keys.auth } },
+    at,
+    title,
+    body,
+    lang: payload.lang === "el" ? "el" : "en",
+    navigate: target && target.origin === origin ? target.href : `${origin}/`,
+    subject: origin
   });
   return json({ ok: true });
 }
@@ -330,7 +325,7 @@ async function cancelPush(request, env) {
   const payload = (await request.json().catch(() => null)) || {};
   const endpoint = pushEndpoint(payload.endpoint);
   if (!endpoint) return json({ error: "invalid_push" }, 400);
-  await restTimer(env, endpoint).fetch("https://rest/cancel", { method: "POST" });
+  await env.REST.getByName(endpoint).cancel();
   return json({ ok: true });
 }
 
