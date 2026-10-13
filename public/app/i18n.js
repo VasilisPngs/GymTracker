@@ -132,8 +132,6 @@ const STRINGS = {
   deleteWorkoutBody: ["It leaves Stats and History. The exercise cards stay as they are.", "Φεύγει από τα Στατιστικά και το Ιστορικό. Οι κάρτες των ασκήσεων μένουν όπως είναι."],
   recordNote: ["Corrections here change Stats only. The exercise cards stay as they are.", "Οι διορθώσεις εδώ αλλάζουν μόνο τα Στατιστικά. Οι κάρτες των ασκήσεων μένουν όπως είναι."],
   heaviestSet: ["Heaviest set", "Βαρύτερο σετ"],
-  chartSummary: ["{name}: from {from} on {start} to {to} on {end}.", "{name}: από {from} στις {start} σε {to} στις {end}."],
-  chartSingle: ["{name}: {value} on {date}.", "{name}: {value} στις {date}."],
   mostReps: ["Most reps", "Περισσότερες επαναλήψεις"],
   repsNote: ["The line follows the set with the most reps in each workout.", "Η γραμμή ακολουθεί το σετ με τις περισσότερες επαναλήψεις σε κάθε προπόνηση."]
 };
