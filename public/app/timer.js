@@ -110,7 +110,6 @@ export function stopRest() {
 
 async function keepAwake(enabled) {
   wakeWanted = enabled;
-  if (!("wakeLock" in navigator)) return;
   if (enabled && !wakeLock && !wakeRequest && document.visibilityState === "visible") {
     wakeRequest = navigator.wakeLock
       .request("screen")

@@ -114,7 +114,6 @@ function signIn() {
 const UPDATE_CHECK_MS = 60000;
 
 function watchServiceWorker() {
-  if (!("serviceWorker" in navigator)) return;
   const replacing = Boolean(navigator.serviceWorker.controller);
   let updated = false;
   navigator.serviceWorker.addEventListener("controllerchange", () => {
