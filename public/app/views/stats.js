@@ -28,8 +28,6 @@ function setLabel(set) {
   return weighted(set) ? `${weightFormat().format(set.weight_kg)} × ${set.reps || 0}` : tn(set.reps || 0, "rep");
 }
 
-const valueLabel = (session) => (weighted(session.best) ? weightFormat().format(session.value) : tn(session.value, "rep"));
-
 function progressRow({ exercise: owner, sessions }) {
   const last = sessions[sessions.length - 1];
   return el("a", { class: "list-item", href: `/stats/exercise/${owner.id}`, "data-link": "" }, [
@@ -130,13 +128,6 @@ export function renderProgress(container, params) {
     axis: (time) => axis.format(time),
     onSelect: (index) => show(index === null ? latest : sessions[index])
   });
-  const first = sessions[0];
-  const summary =
-    sessions.length > 1
-      ? t("chartSummary", { name: owner.name, from: valueLabel(first), start: axis.format(first.at), to: valueLabel(latest), end: axis.format(latest.at) })
-      : t("chartSingle", { name: owner.name, value: valueLabel(latest), date: axis.format(latest.at) });
-  chart.setAttribute("role", "img");
-  chart.setAttribute("aria-label", summary);
   container.append(
     el("section", { class: "group" }, [
       el("div", { class: "card" }, [el("div", { class: "chart-head" }, [label, el("div", { class: "chart-value" }, [value, unit]), detail]), chart]),

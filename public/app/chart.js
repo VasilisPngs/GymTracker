@@ -18,7 +18,7 @@ export function sparkline(values) {
     const [x3, y3] = at(index + 2);
     line += ` C${(x1 + (x2 - x0) / 6).toFixed(2)} ${clamp(y1 + (y2 - y0) / 6).toFixed(2)} ${(x2 - (x3 - x1) / 6).toFixed(2)} ${clamp(y2 - (y3 - y1) / 6).toFixed(2)} ${x2.toFixed(2)} ${y2.toFixed(2)}`;
   }
-  return svg("svg", { class: "spark", viewBox: `0 0 ${width} ${height}`, preserveAspectRatio: "none", "aria-hidden": "true" }, [
+  return svg("svg", { class: "spark", viewBox: `0 0 ${width} ${height}`, preserveAspectRatio: "none" }, [
     svg("path", { class: "area", d: `${line} L${width} ${height} L0 ${height} Z` }),
     svg("path", { d: line, "vector-effect": "non-scaling-stroke" })
   ]);
@@ -58,7 +58,7 @@ export function progressChart(points, { format, axis, onSelect }) {
   const rule = el("span", { class: "chart-rule" });
   const plot = el("div", { class: "chart-plot" }, [
     ...ticks.map((value) => el("span", { class: "chart-tick", style: `top: ${(1 - (value - low) / (high - low)) * 100}%` }, el("span", { class: "num", text: format(value) }))),
-    svg("svg", { viewBox: "0 0 100 100", preserveAspectRatio: "none", "aria-hidden": "true" }, shapes),
+    svg("svg", { viewBox: "0 0 100 100", preserveAspectRatio: "none" }, shapes),
     rule,
     ...dots
   ]);
