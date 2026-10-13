@@ -63,7 +63,6 @@ function build(bar) {
 
 function paint() {
   const bar = document.getElementById("timer-bar");
-  if (!bar) return;
   if (deadline === null) {
     bar.hidden = true;
     clear(bar);
