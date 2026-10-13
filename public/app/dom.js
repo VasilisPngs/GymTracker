@@ -1,4 +1,4 @@
-import { locale, t } from "./i18n.js";
+import { formatter, t } from "./i18n.js";
 
 export function el(tag, props = {}, children = []) {
   const node = document.createElement(tag);
@@ -283,8 +283,6 @@ export function edgeFade(strip) {
   return strip;
 }
 
-const formatNumber = (value) => new Intl.NumberFormat(locale(), { maximumFractionDigits: 2, useGrouping: false }).format(value);
-
 export function formatDuration(seconds) {
   const total = Math.max(0, Math.round(seconds));
   const hours = Math.floor(total / 3600);
@@ -560,7 +558,7 @@ const readDuration = (raw) => {
 };
 
 export function stepper(value, step, min, onCommit, options = {}) {
-  const show = (next) => (next === null || next === undefined ? "" : options.duration ? formatDuration(next) : formatNumber(next));
+  const show = (next) => (next === null || next === undefined ? "" : options.duration ? formatDuration(next) : formatter(Intl.NumberFormat, { maximumFractionDigits: 2, useGrouping: false }).format(next));
   const read = (raw) => (options.duration ? readDuration(raw) : options.decimal ? Number(raw) : Math.round(Number(raw)));
   let current = value === null || value === undefined ? null : value;
   const input = el("input", {

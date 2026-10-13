@@ -185,6 +185,15 @@ export const language = () => current;
 export const languages = () => [...LANGUAGES];
 export const locale = () => (current === "el" ? "el-GR" : "en-GB");
 
+const formatters = new Map();
+
+export function formatter(Type, options = {}, locales = locale()) {
+  const key = `${Type.name}|${locales}|${JSON.stringify(options)}`;
+  let instance = formatters.get(key);
+  if (!instance) formatters.set(key, (instance = new Type(locales, options)));
+  return instance;
+}
+
 export function setLanguage(next) {
   if (!LANGUAGES.includes(next) || next === current) return;
   current = next;
@@ -208,11 +217,11 @@ export function t(key, params) {
   return value.replace(/\{(\w+)\}/g, (match, name) => (params[name] === undefined ? match : String(params[name])));
 }
 
-const isOne = (count) => new Intl.PluralRules(locale()).select(count) === "one";
+const isOne = (count) => formatter(Intl.PluralRules).select(count) === "one";
 
-export const number = (value) => new Intl.NumberFormat(locale(), { maximumFractionDigits: 1 }).format(value);
+export const number = (value) => formatter(Intl.NumberFormat, { maximumFractionDigits: 1 }).format(value);
 
-export const weightFormat = () => new Intl.NumberFormat(locale(), { style: "unit", unit: "kilogram", maximumFractionDigits: 2, useGrouping: false });
+export const weightFormat = () => formatter(Intl.NumberFormat, { style: "unit", unit: "kilogram", maximumFractionDigits: 2, useGrouping: false });
 
 export const pluralForm = (count, key) => PLURALS[key][index][isOne(count) ? 0 : 1];
 
@@ -233,7 +242,7 @@ export const daysBetween = (from, to) => Math.round((dayStart(to) - dayStart(fro
 
 export function relativeDay(timestamp) {
   const days = Math.max(0, daysBetween(timestamp, Date.now()));
-  return new Intl.RelativeTimeFormat(locale(), { numeric: "auto" }).format(-days, "day");
+  return formatter(Intl.RelativeTimeFormat, { numeric: "auto" }).format(-days, "day");
 }
 
 export const muscleGroupName = (value) => (current === "el" ? MUSCLE_GROUPS[value] : MUSCLE_NAMES_EN[value]) || value;

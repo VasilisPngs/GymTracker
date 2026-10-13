@@ -1,5 +1,5 @@
 import { el, icon, stepper, popMenu, confirmAction, emptyState, notFound } from "../dom.js";
-import { t, tn, locale, relativeDay, daysBetween } from "../i18n.js";
+import { t, tn, locale, formatter, relativeDay, daysBetween } from "../i18n.js";
 import { workoutHistory, finishedWorkout, updateWorkoutSet, discardWorkout } from "../store.js";
 import { goBack, previousPath } from "../router.js";
 
@@ -12,7 +12,7 @@ const workoutName = (row) => row.title || t("startEmpty");
 
 function duration(row) {
   const minutes = Math.max(1, Math.round((row.finished_at - row.started_at) / 60000));
-  return new Intl.DurationFormat(locale(), { style: "short" }).format({ hours: Math.floor(minutes / 60), minutes: minutes % 60 });
+  return formatter(Intl.DurationFormat, { style: "short" }).format({ hours: Math.floor(minutes / 60), minutes: minutes % 60 });
 }
 
 export function dayLabel(time) {
@@ -21,8 +21,8 @@ export function dayLabel(time) {
     const text = relativeDay(time);
     return text.charAt(0).toLocaleUpperCase(locale()) + text.slice(1);
   }
-  if (days < 7) return new Intl.DateTimeFormat(locale(), { weekday: "long" }).format(time);
-  return new Intl.DateTimeFormat(locale(), { day: "numeric", month: "short", year: new Date(time).getFullYear() === new Date().getFullYear() ? undefined : "numeric" }).format(time);
+  if (days < 7) return formatter(Intl.DateTimeFormat, { weekday: "long" }).format(time);
+  return formatter(Intl.DateTimeFormat, { day: "numeric", month: "short", year: new Date(time).getFullYear() === new Date().getFullYear() ? undefined : "numeric" }).format(time);
 }
 
 export function historyRow(session) {
@@ -47,7 +47,7 @@ export function renderHistory(container) {
     container.append(state);
     return;
   }
-  const format = new Intl.DateTimeFormat(locale(), { month: "long", year: "numeric" });
+  const format = formatter(Intl.DateTimeFormat, { month: "long", year: "numeric" });
   const months = new Map();
   for (const session of sessions) {
     const label = format.format(session.workout.started_at);
@@ -99,7 +99,7 @@ export function renderRecord(container, params) {
   const row = session.workout;
   barActions.append(el("button", { class: "bar-btn", type: "button", onclick: (event) => recordMenu(row, event.currentTarget, parent) }, icon("more")));
   const thisYear = new Date(row.started_at).getFullYear() === new Date().getFullYear();
-  const when = new Intl.DateTimeFormat(locale(), { weekday: "long", day: "numeric", month: "long", year: thisYear ? undefined : "numeric", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(row.started_at);
+  const when = formatter(Intl.DateTimeFormat, { weekday: "long", day: "numeric", month: "long", year: thisYear ? undefined : "numeric", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(row.started_at);
   container.append(el("div", { class: "large-title" }, [el("h1", { text: workoutName(row) }), el("div", { class: "tiny", text: [when, duration(row), tn(setCount(session), "set")].join(" · ") })]));
   const sections = session.entries.map(({ exercise: owner, sets }) =>
     el("section", { class: "group" }, [
