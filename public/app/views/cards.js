@@ -1,5 +1,5 @@
 import { el, icon, stepper, openSheet, popMenu, confirmAction, promptSheet, sheetBar, checkButton, edgeFade, swipeAction, formatDuration, emptyState, notFound } from "../dom.js";
-import { t, tn, locale, historyLoss, weightFormat } from "../i18n.js";
+import { t, tn, formatter, historyLoss, weightFormat } from "../i18n.js";
 import {
   groupOrder,
   groupName,
@@ -49,7 +49,7 @@ function exerciseSummary(row) {
   const sets = setsOf(row.id);
   if (sets.length === 0) return row.settings || "";
   const weight = range(sets.map((set) => set.weight_kg).filter((kg) => kg > 0), weightFormat());
-  const reps = range(sets.map((set) => set.reps).filter((count) => count > 0), new Intl.NumberFormat(locale()));
+  const reps = range(sets.map((set) => set.reps).filter((count) => count > 0), formatter(Intl.NumberFormat));
   return [weight, reps ? `${sets.length} × ${reps}` : tn(sets.length, "set")].filter(Boolean).join(" · ");
 }
 

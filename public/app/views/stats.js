@@ -1,5 +1,5 @@
 import { el, icon, emptyState, notFound } from "../dom.js";
-import { t, tn, locale, number, weightFormat, pluralForm } from "../i18n.js";
+import { t, tn, formatter, number, weightFormat, pluralForm } from "../i18n.js";
 import { recentBreakdown, exerciseProgress, workoutHistory, groupName } from "../store.js";
 import { sparkline, progressChart } from "../chart.js";
 import { historyRow, dayLabel } from "./history.js";
@@ -124,7 +124,7 @@ export function renderProgress(container, params) {
     detail.textContent = weighted(session.best) ? `${tn(session.best.reps || 0, "rep")} · ${dayLabel(session.at)}` : dayLabel(session.at);
   };
   show(latest);
-  const axis = new Intl.DateTimeFormat(locale(), { day: "numeric", month: "short" });
+  const axis = formatter(Intl.DateTimeFormat, { day: "numeric", month: "short" });
   const chart = progressChart(sessions, {
     format: number,
     axis: (time) => axis.format(time),

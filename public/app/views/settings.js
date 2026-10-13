@@ -1,6 +1,6 @@
 import { el, icon, toast, confirmAction, switchInput, sortable, swipeAction, promptSheet, editMode, setEditMode, editHide } from "../dom.js";
 import { exportData, planImport, applyImport, groupOrder, groupName, setGroupOrder, defaultGroups, resetGroups, addGroup, deleteGroup, exercisesIn, historyCount } from "../store.js";
-import { t, language, languages, setLanguage, tn, tc, historyLoss } from "../i18n.js";
+import { t, language, languages, setLanguage, tn, tc, historyLoss, formatter } from "../i18n.js";
 import { watchBars } from "../shell.js";
 import { goBack } from "../router.js";
 import { syncEvents, getSyncState, requestSync } from "../sync.js";
@@ -127,7 +127,7 @@ export function renderSettings(container) {
                 }
               },
               languages().map((code) =>
-                el("option", { value: code, text: new Intl.DisplayNames([code], { type: "language" }).of(code), selected: code === language() })
+                el("option", { value: code, text: formatter(Intl.DisplayNames, { type: "language" }, code).of(code), selected: code === language() })
               )
             )
           ),
