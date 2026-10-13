@@ -1,4 +1,5 @@
 import { listOutbox, clearOutbox, applyRemote, prune, getMeta, setMeta, countOutbox } from "./db.js";
+import { report } from "./report.js";
 
 const ENDPOINT = "/api/sync";
 const PUSH_BATCH = 100;
@@ -38,20 +39,27 @@ async function refreshPending() {
 }
 
 async function postSync(body) {
-  const response = await fetch(ENDPOINT, {
-    method: "POST",
-    headers: { "content-type": "application/json" },
-    body: JSON.stringify(body),
-    redirect: "manual",
-    cache: "no-store",
-    signal: AbortSignal.timeout(REQUEST_TIMEOUT)
-  });
+  let response;
+  try {
+    response = await fetch(ENDPOINT, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify(body),
+      redirect: "manual",
+      cache: "no-store",
+      signal: AbortSignal.timeout(REQUEST_TIMEOUT)
+    });
+  } catch (error) {
+    report("network", `${ENDPOINT} unreachable`, error.message);
+    throw error;
+  }
   if (response.type === "opaqueredirect" || response.status === 401 || response.status === 403) {
     const error = new Error("auth_required");
     error.code = "auth";
     throw error;
   }
   if (!response.ok) {
+    report("api", `${response.status} ${ENDPOINT}`, "");
     const error = new Error(`sync_http_${response.status}`);
     error.code = "http";
     throw error;

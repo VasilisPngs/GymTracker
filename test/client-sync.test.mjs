@@ -6,6 +6,7 @@ import { environment, context, sync as otherDevice, exerciseRow, setRow, mutatio
 
 Object.defineProperty(globalThis, "navigator", { value: { onLine: true }, configurable: true, writable: true });
 globalThis.document = { visibilityState: "visible", addEventListener() {} };
+globalThis.addEventListener = () => {};
 
 const db = await import("../public/app/db.js");
 const client = await import("../public/app/sync.js");
