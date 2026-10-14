@@ -10,6 +10,7 @@ globalThis.addEventListener = () => {};
 
 const db = await import("../public/app/db.js");
 const client = await import("../public/app/sync.js");
+const i18n = await import("../public/app/i18n.js");
 const store = await import("../public/app/store.js");
 
 let env;
@@ -226,7 +227,7 @@ test("a backup holds exactly what the import reads and restores a fresh device",
   assert.deepEqual(rows(env, "SELECT name FROM exercises ORDER BY name"), [{ name: "Mine" }, { name: "Theirs" }]);
 });
 
-test("a custom muscle group order reaches the server and resetting it brings back the default everywhere", async () => {
+test("a custom muscle group order reaches the server with its names and resetting it brings back the default everywhere", async () => {
   await reset();
   await store.initStore();
   assert.deepEqual(store.groupOrder(), store.MUSCLE_GROUPS);
@@ -236,7 +237,7 @@ test("a custom muscle group order reaches the server and resetting it brings bac
   assert.equal(store.defaultGroups(), false);
   await client.requestSync();
   await settled();
-  assert.deepEqual(rows(env, "SELECT id, value FROM prefs"), [{ id: "groups", value: JSON.stringify({ order: custom, names: {} }) }]);
+  assert.deepEqual(rows(env, "SELECT id, value FROM prefs"), [{ id: "groups", value: JSON.stringify({ order: custom, names: Object.fromEntries(custom.map((id) => [id, i18n.greekMuscleName(id)])) }) }]);
   await store.setGroupOrder(store.MUSCLE_GROUPS);
   assert.deepEqual(store.groupOrder(), store.MUSCLE_GROUPS);
   assert.equal(store.defaultGroups(), true);

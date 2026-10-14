@@ -242,3 +242,5 @@ export function relativeDay(timestamp) {
 }
 
 export const muscleGroupName = (value) => (current === "el" ? MUSCLE_NAMES_EL[value] : MUSCLE_NAMES_EN[value]) || value;
+
+export const greekMuscleName = (value) => MUSCLE_NAMES_EL[value];
