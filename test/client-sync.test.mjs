@@ -10,7 +10,6 @@ globalThis.addEventListener = () => {};
 
 const db = await import("../public/app/db.js");
 const client = await import("../public/app/sync.js");
-const i18n = await import("../public/app/i18n.js");
 const store = await import("../public/app/store.js");
 
 let env;
@@ -227,23 +226,17 @@ test("a backup holds exactly what the import reads and restores a fresh device",
   assert.deepEqual(rows(env, "SELECT name FROM exercises ORDER BY name"), [{ name: "Mine" }, { name: "Theirs" }]);
 });
 
-test("a custom muscle group order reaches the server with its names and resetting it brings back the default everywhere", async () => {
+test("a fresh install has no muscle groups and their order reaches the server", async () => {
   await reset();
   await store.initStore();
-  assert.deepEqual(store.groupOrder(), store.MUSCLE_GROUPS);
-  const custom = ["Cardio", ...store.MUSCLE_GROUPS.filter((group) => group !== "Cardio")];
-  await store.setGroupOrder(custom);
-  assert.deepEqual(store.groupOrder(), custom);
-  assert.equal(store.defaultGroups(), false);
+  assert.deepEqual(store.groupOrder(), []);
+  const back = await store.addGroup("Back");
+  const chest = await store.addGroup("Chest");
+  await store.setGroupOrder([chest, back]);
+  assert.deepEqual(store.groupOrder(), [chest, back]);
   await client.requestSync();
   await settled();
-  assert.deepEqual(rows(env, "SELECT id, value FROM prefs"), [{ id: "groups", value: JSON.stringify({ order: custom, names: Object.fromEntries(custom.map((id) => [id, i18n.greekMuscleName(id)])) }) }]);
-  await store.setGroupOrder(store.MUSCLE_GROUPS);
-  assert.deepEqual(store.groupOrder(), store.MUSCLE_GROUPS);
-  assert.equal(store.defaultGroups(), true);
-  await client.requestSync();
-  await settled();
-  assert.equal(count("prefs"), 0);
+  assert.deepEqual(rows(env, "SELECT id, value FROM prefs"), [{ id: "groups", value: JSON.stringify({ order: [chest, back], names: { [chest]: "Chest", [back]: "Back" } }) }]);
 });
 
 test("muscle groups can be added and deleted, and deleting one removes its exercises everywhere", async () => {
@@ -252,19 +245,11 @@ test("muscle groups can be added and deleted, and deleting one removes its exerc
   const id = await store.addGroup("  Kettlebell ");
   assert.equal(store.groupName(id), "Kettlebell");
   assert.equal(await store.addGroup("kettlebell"), id);
-  assert.equal(await store.addGroup("chest"), "Chest");
-  assert.deepEqual(store.groupOrder(), [...store.MUSCLE_GROUPS, id]);
-  assert.equal(store.defaultGroups(), true);
+  const chest = await store.addGroup("Chest");
+  assert.deepEqual(store.groupOrder(), [id, chest]);
   const swing = await store.createExercise("Swing", id);
-  await store.createExercise("Press", "Chest");
-  assert.deepEqual(store.groupsInUse(), ["Chest", id]);
-  await store.deleteGroup("Neck");
-  assert.equal(store.groupOrder().includes("Neck"), false);
-  assert.equal(store.defaultGroups(), false);
-  assert.equal(await store.addGroup("Neck"), "Neck");
-  assert.deepEqual(store.groupOrder().slice(-2), [id, "Neck"]);
-  await store.resetGroups();
-  assert.deepEqual(store.groupOrder(), [...store.MUSCLE_GROUPS, id]);
+  await store.createExercise("Press", chest);
+  assert.deepEqual(store.groupsInUse(), [id, chest]);
   await client.requestSync();
   await settled();
   assert.equal(count("exercises"), 2);
@@ -272,15 +257,15 @@ test("muscle groups can be added and deleted, and deleting one removes its exerc
   await store.deleteGroup(id);
   assert.equal(store.exercise(swing.id), null);
   assert.equal(store.setsOf(swing.id).length, 0);
-  assert.deepEqual(store.groupOrder(), store.MUSCLE_GROUPS);
+  assert.deepEqual(store.groupOrder(), [chest]);
   await client.requestSync();
   await settled();
   assert.deepEqual(rows(env, "SELECT name FROM exercises"), [{ name: "Press" }]);
   assert.equal(count("exercise_sets"), 1);
-  assert.equal(count("prefs"), 0);
+  assert.deepEqual(rows(env, "SELECT value FROM prefs"), [{ value: JSON.stringify({ order: [chest], names: { [chest]: "Chest" } }) }]);
 });
 
-test("a backup carries custom muscle groups to a fresh device", async () => {
+test("a backup carries muscle groups to a fresh device", async () => {
   await reset();
   await store.initStore();
   const id = await store.addGroup("Grip");
@@ -288,9 +273,9 @@ test("a backup carries custom muscle groups to a fresh device", async () => {
   const file = JSON.parse(JSON.stringify(await store.exportData()));
   await reset();
   await store.initStore();
-  assert.deepEqual(store.groupOrder(), store.MUSCLE_GROUPS);
+  assert.deepEqual(store.groupOrder(), []);
   await store.applyImport(store.planImport(file));
-  assert.deepEqual(store.groupOrder(), [...store.MUSCLE_GROUPS, id]);
+  assert.deepEqual(store.groupOrder(), [id]);
   assert.equal(store.groupName(id), "Grip");
   assert.deepEqual(store.groupsInUse(), [id]);
 });

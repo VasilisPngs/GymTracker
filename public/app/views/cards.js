@@ -8,6 +8,7 @@ import {
   groupsInUse,
   setsOf,
   createExercise,
+  addGroup,
   updateExercise,
   deleteExercise,
   historyCount,
@@ -23,6 +24,7 @@ const barLead = document.getElementById("bar-lead");
 const barActions = document.getElementById("bar-actions");
 
 const GROUP_KEY = "gymtracker.group";
+const NEW_GROUP = "+";
 
 function range(values, format) {
   if (values.length === 0) return null;
@@ -40,13 +42,26 @@ function exerciseSummary(row) {
 }
 
 function muscleSelect(value, onChange) {
-  return el("label", { class: "field" }, [
-    el("span", { class: "tiny", text: t("muscleGroup") }),
-    el("select", { onchange: (event) => onChange(event.target.value) }, [
-      value ? null : el("option", { value: "", text: t("chooseGroup"), disabled: true, selected: true }),
-      ...groupOrder().map((group) => el("option", { value: group, text: groupName(group), selected: group === value }))
-    ])
-  ]);
+  const options = (selected) => [
+    selected ? null : el("option", { value: "", text: t("chooseGroup"), disabled: true, selected: true }),
+    ...groupOrder().map((group) => el("option", { value: group, text: groupName(group), selected: group === selected })),
+    el("option", { value: NEW_GROUP, text: t("newGroupOption") })
+  ];
+  let current = value;
+  const select = el("select", {
+    onchange: async () => {
+      if (select.value !== NEW_GROUP) {
+        current = select.value;
+        onChange(current);
+        return;
+      }
+      const name = await promptSheet(t("addGroup"), "", { placeholder: t("namePlaceholder"), required: true });
+      if (name) current = await addGroup(name);
+      select.replaceChildren(...options(current).filter(Boolean));
+      if (name) onChange(current);
+    }
+  }, options(value));
+  return el("label", { class: "field" }, [el("span", { class: "tiny", text: t("muscleGroup") }), select]);
 }
 
 export function openCreator(group, onCreated) {
