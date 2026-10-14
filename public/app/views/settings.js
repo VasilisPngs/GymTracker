@@ -1,5 +1,5 @@
 import { el, icon, toast, confirmAction, switchInput, sortable, swipeAction, promptSheet, editMode, setEditMode, editHide } from "../dom.js";
-import { exportData, planImport, applyImport, groupOrder, groupName, setGroupOrder, defaultGroups, resetGroups, addGroup, deleteGroup, exercisesIn, historyCount } from "../store.js";
+import { exportData, planImport, applyImport, groupOrder, groupName, setGroupOrder, addGroup, deleteGroup, exercisesIn, historyCount } from "../store.js";
 import { t, language, languages, setLanguage, tn, tc, historyLoss, formatter } from "../i18n.js";
 import { watchBars } from "../shell.js";
 import { goBack } from "../router.js";
@@ -210,8 +210,5 @@ export function renderGroups(container) {
     el("section", { class: "group" }, el("div", { class: "card flush" }, sortable(el("div", { class: "list editable" }, groupOrder().map(groupRow)), setGroupOrder))),
     editHide(el("section", { class: "group" }, el("div", { class: "card flush" }, el("button", { class: "list-action", type: "button", text: t("addGroup"), onclick: add }))))
   );
-  if (!defaultGroups()) {
-    container.append(editHide(el("section", { class: "group" }, el("div", { class: "card flush" }, el("button", { class: "list-action", type: "button", text: t("restoreGroups"), onclick: resetGroups })))));
-  }
   apply(editMode());
 }

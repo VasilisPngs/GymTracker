@@ -1,8 +1,6 @@
 import { TABLES, readAll, writeRows, prune } from "./db.js";
 import { scheduleSync, syncEvents } from "./sync.js";
-import { t, muscleGroupName, greekMuscleName, dayStart, daysBetween } from "./i18n.js";
-
-export const MUSCLE_GROUPS = ["Back", "LowerBack", "Chest", "Quads", "Hamstrings", "Calves", "Shoulders", "Traps", "Biceps", "Triceps", "Forearms", "Abs", "Adductors", "Abductors", "Glutes", "Neck", "Cardio"];
+import { t, dayStart, daysBetween } from "./i18n.js";
 
 export const storeEvents = new EventTarget();
 
@@ -76,7 +74,6 @@ export async function initStore() {
   syncEvents.addEventListener("synced", async () => {
     await hydrating;
     await settleStale();
-    await nameGroups();
   });
 }
 
@@ -93,51 +90,24 @@ function savedGroups() {
     const value = JSON.parse(row.value);
     const names = value && typeof value.names === "object" && value.names ? value.names : {};
     if (!Array.isArray(value.order)) return null;
-    const order = [...new Set(value.order)].filter((id) => MUSCLE_GROUPS.includes(id) || typeof names[id] === "string");
-    return { order, names: Object.fromEntries(order.filter((id) => names[id]).map((id) => [id, names[id]])) };
+    const order = [...new Set(value.order)].filter((id) => typeof names[id] === "string" && names[id]);
+    return { order, names: Object.fromEntries(order.map((id) => [id, names[id]])) };
   } catch {
     return null;
   }
 }
 
-const groups = () => savedGroups() || { order: [...MUSCLE_GROUPS], names: {} };
+const groups = () => savedGroups() || { order: [], names: {} };
 
 export const groupOrder = () => groups().order;
 
-export function groupName(id) {
-  const custom = groups().names[id];
-  if (custom) return custom;
-  return MUSCLE_GROUPS.includes(id) ? muscleGroupName(id) : t("otherGroup");
-}
+export const groupName = (id) => groups().names[id] || t("otherGroup");
 
 async function saveGroups(order, names, extra = []) {
-  const current = cache.prefs.get(GROUPS);
-  const plain = order.length === MUSCLE_GROUPS.length && order.every((id, position) => id === MUSCLE_GROUPS[position]);
-  const entry = plain
-    ? current && !current.deleted_at
-      ? [{ table: "prefs", row: { ...current, deleted_at: now() } }]
-      : []
-    : [{ table: "prefs", row: { id: GROUPS, value: JSON.stringify({ order, names: Object.fromEntries(order.filter((id) => names[id]).map((id) => [id, names[id]])) }), deleted_at: null } }];
-  await commit([...extra, ...entry]);
+  await commit([...extra, { table: "prefs", row: { id: GROUPS, value: JSON.stringify({ order, names: Object.fromEntries(order.map((id) => [id, names[id]])) }), deleted_at: null } }]);
 }
 
 export const setGroupOrder = (order) => saveGroups(order, groups().names);
-
-async function nameGroups() {
-  const saved = savedGroups();
-  if (!saved || saved.order.every((id) => saved.names[id])) return;
-  await saveGroups(saved.order, Object.fromEntries(saved.order.map((id) => [id, saved.names[id] || greekMuscleName(id)])));
-}
-
-export function defaultGroups() {
-  const builtIn = groupOrder().filter((id) => MUSCLE_GROUPS.includes(id));
-  return builtIn.length === MUSCLE_GROUPS.length && builtIn.every((id, position) => id === MUSCLE_GROUPS[position]);
-}
-
-export function resetGroups() {
-  const { order, names } = groups();
-  return saveGroups([...MUSCLE_GROUPS, ...order.filter((id) => !MUSCLE_GROUPS.includes(id))], names);
-}
 
 const sameName = (a, b) => a.trim().toLocaleLowerCase() === b.trim().toLocaleLowerCase();
 
@@ -145,9 +115,8 @@ export async function addGroup(name) {
   const { order, names } = groups();
   const existing = order.find((id) => sameName(groupName(id), name));
   if (existing) return existing;
-  const builtIn = MUSCLE_GROUPS.find((id) => !order.includes(id) && sameName(muscleGroupName(id), name));
-  const id = builtIn || uid();
-  await saveGroups([...order, id], builtIn ? names : { ...names, [id]: name.trim() });
+  const id = uid();
+  await saveGroups([...order, id], { ...names, [id]: name.trim() });
   return id;
 }
 
@@ -616,11 +585,11 @@ export function planImport(payload) {
   const { order, names } = groups();
   const backupNames = data.groups && data.groups.names && typeof data.groups.names === "object" ? data.groups.names : {};
   const added = [...new Set([...adding.exercises.values()].map((row) => row.muscle_group))].filter(
-    (id) => !order.includes(id) && (MUSCLE_GROUPS.includes(id) || (typeof backupNames[id] === "string" && backupNames[id].trim()))
+    (id) => !order.includes(id) && typeof backupNames[id] === "string" && backupNames[id].trim()
   );
   return {
     entries: Object.keys(BACKUP_COLUMNS).flatMap((table) => [...adding[table].values()].map((row) => ({ table, row }))),
-    groups: added.length ? { order: [...order, ...added], names: { ...names, ...Object.fromEntries(added.filter((id) => !MUSCLE_GROUPS.includes(id)).map((id) => [id, backupNames[id].trim()])) } } : null,
+    groups: added.length ? { order: [...order, ...added], names: { ...names, ...Object.fromEntries(added.map((id) => [id, backupNames[id].trim()])) } } : null,
     counts: { exercises: adding.exercises.size, sets: adding.exercise_sets.size, programs: adding.programs.size, workouts: adding.workouts.size }
   };
 }

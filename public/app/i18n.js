@@ -74,13 +74,13 @@ const STRINGS = {
   syncNow: ["Sync now", "Συγχρονισμός τώρα"],
   muscleGroups: ["Muscle groups", "Μυϊκές ομάδες"],
   addGroup: ["New group", "Νέα ομάδα"],
+  newGroupOption: ["New group…", "Νέα ομάδα…"],
   edit: ["Edit", "Αλλαγές"],
   editList: ["Edit list", "Επεξεργασία λίστας"],
   deleteGroup: ["Delete muscle group", "Διαγραφή μυϊκής ομάδας"],
   deleteGroupBodyOne: ["Its exercise and sets are deleted too.", "Διαγράφεται και η άσκησή της με τα σετ."],
   deleteGroupBodyOther: ["Its {count} exercises and their sets are deleted too.", "Διαγράφονται και οι {count} ασκήσεις της με τα σετ τους."],
   otherGroup: ["Other", "Άλλο"],
-  restoreGroups: ["Restore default groups", "Επαναφορά προεπιλεγμένων ομάδων"],
   notifications: ["Notifications", "Ειδοποιήσεις"],
   restAlerts: ["End of rest", "Τέλος διαλείμματος"],
   restAlertsNote: ["Notifies you when rest ends, even in the background or with the phone locked.", "Σε ειδοποιεί όταν τελειώνει το διάλειμμα, ακόμα και στο παρασκήνιο ή με κλειδωμένο το κινητό."],
@@ -145,28 +145,6 @@ const PLURALS = {
   rep: [["rep", "reps"], ["επανάληψη", "επαναλήψεις"]],
   program: [["program", "programs"], ["πρόγραμμα", "προγράμματα"]]
 };
-
-const MUSCLE_NAMES_EL = {
-  Chest: "Στήθος",
-  Back: "Πλάτη",
-  LowerBack: "Ραχιαίοι",
-  Shoulders: "Ώμοι",
-  Traps: "Τραπεζοειδείς",
-  Neck: "Αυχένας",
-  Biceps: "Δικέφαλοι",
-  Triceps: "Τρικέφαλοι",
-  Forearms: "Πήχεις",
-  Quads: "Τετρακέφαλα",
-  Hamstrings: "Δικέφαλα μηριαία",
-  Glutes: "Γλουτοί",
-  Adductors: "Προσαγωγοί",
-  Abductors: "Απαγωγοί",
-  Calves: "Γάμπες",
-  Abs: "Κοιλιακοί",
-  Cardio: "Αερόβια"
-};
-
-const MUSCLE_NAMES_EN = { LowerBack: "Lower back" };
 
 export const i18nEvents = new EventTarget();
 
@@ -240,7 +218,3 @@ export function relativeDay(timestamp) {
   const days = Math.max(0, daysBetween(timestamp, Date.now()));
   return formatter(Intl.RelativeTimeFormat, { numeric: "auto" }).format(-days, "day");
 }
-
-export const muscleGroupName = (value) => (current === "el" ? MUSCLE_NAMES_EL[value] : MUSCLE_NAMES_EN[value]) || value;
-
-export const greekMuscleName = (value) => MUSCLE_NAMES_EL[value];
