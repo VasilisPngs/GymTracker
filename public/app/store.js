@@ -1,6 +1,6 @@
 import { TABLES, readAll, writeRows, prune } from "./db.js";
 import { scheduleSync, syncEvents } from "./sync.js";
-import { t, muscleGroupName, dayStart, daysBetween } from "./i18n.js";
+import { t, muscleGroupName, greekMuscleName, dayStart, daysBetween } from "./i18n.js";
 
 export const MUSCLE_GROUPS = ["Back", "LowerBack", "Chest", "Quads", "Hamstrings", "Calves", "Shoulders", "Traps", "Biceps", "Triceps", "Forearms", "Abs", "Adductors", "Abductors", "Glutes", "Neck", "Cardio"];
 
@@ -76,6 +76,7 @@ export async function initStore() {
   syncEvents.addEventListener("synced", async () => {
     await hydrating;
     await settleStale();
+    await nameGroups();
   });
 }
 
@@ -121,6 +122,12 @@ async function saveGroups(order, names, extra = []) {
 }
 
 export const setGroupOrder = (order) => saveGroups(order, groups().names);
+
+async function nameGroups() {
+  const saved = savedGroups();
+  if (!saved || saved.order.every((id) => saved.names[id])) return;
+  await saveGroups(saved.order, Object.fromEntries(saved.order.map((id) => [id, saved.names[id] || greekMuscleName(id)])));
+}
 
 export function defaultGroups() {
   const builtIn = groupOrder().filter((id) => MUSCLE_GROUPS.includes(id));
