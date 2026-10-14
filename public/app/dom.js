@@ -549,7 +549,7 @@ export function promptSheet(title, value, options = {}) {
         const initial = (value || "").trim();
         const check = () => {
           const next = field.value.trim();
-          done.disabled = next === initial || (options.required && !next);
+          done.disabled = next === initial || (options.required && !next) || Boolean(options.invalid && options.invalid(next));
         };
         field.addEventListener("input", check);
         check();
