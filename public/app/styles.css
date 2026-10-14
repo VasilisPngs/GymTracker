@@ -28,7 +28,6 @@
   --control: 44px;
   --control-s: 36px;
   --row: 52px;
-  --edge-fade: 24px;
   --fw-medium: 510;
   --fw-semibold: 590;
   --view-gap: 16px;
@@ -37,7 +36,8 @@
   --glass-edge: light-dark(rgba(255, 255, 255, 0.85), rgba(255, 255, 255, 0.18));
   --glass-rim: light-dark(rgba(18, 24, 40, 0.14), rgba(0, 0, 0, 0.55));
   --tab-lens: light-dark(rgba(0, 0, 0, 0.075), rgba(0, 0, 0, 0.7));
-  --bar-material: color-mix(in srgb, var(--bg) 72%, transparent);
+  --bar-material: light-dark(rgb(253 251 255 / 0.8), rgb(15 15 15 / 0.8));
+  --bar-line: light-dark(rgb(0 0 0 / 0.06), rgb(255 255 255 / 0.05));
   --glass-material: color-mix(in srgb, var(--surface-2) 73%, transparent);
   --blur: saturate(180%) blur(32px);
   --ease: cubic-bezier(0.22, 0.61, 0.36, 1);
@@ -191,15 +191,21 @@ a {
 .topbar::before {
   content: "";
   position: absolute;
-  inset: 0 0 calc(-1 * var(--edge-fade));
+  inset: 0;
   z-index: -1;
   background: var(--bar-material);
-  backdrop-filter: var(--blur);
-  mask-image: linear-gradient(#000 calc(100% - var(--edge-fade)), transparent);
+  backdrop-filter: blur(2px);
+  box-shadow: 0 0.5px var(--bar-line);
+  opacity: 0;
+  transition: opacity var(--speed) var(--ease);
+}
+
+.scrolled .topbar::before {
+  opacity: 1;
 }
 
 .bar-stuck .topbar::before {
-  bottom: calc(-1 * (var(--bar-h, 0px) + var(--edge-fade)));
+  bottom: calc(-1 * var(--bar-h, 0px));
 }
 
 .bar-group {
@@ -259,7 +265,8 @@ a {
   opacity: 1;
 }
 
-.snap-bars .bar-title {
+.snap-bars .bar-title,
+.snap-bars .topbar::before {
   transition: none;
 }
 
