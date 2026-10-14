@@ -1,5 +1,5 @@
 import { el, icon, toast, confirmAction, switchInput, sortable, swipeAction, promptSheet, editMode, setEditMode, editHide } from "../dom.js";
-import { exportData, planImport, applyImport, groupOrder, groupName, setGroupOrder, addGroup, deleteGroup, exercisesIn, historyCount } from "../store.js";
+import { exportData, planImport, applyImport, groupOrder, groupName, setGroupOrder, addGroup, renameGroup, groupNameTaken, deleteGroup, exercisesIn, historyCount } from "../store.js";
 import { t, language, languages, setLanguage, tn, tc, historyLoss, formatter } from "../i18n.js";
 import { watchBars } from "../shell.js";
 import { goBack } from "../router.js";
@@ -177,8 +177,16 @@ function confirmDelete(id, anchor) {
   return confirmAction(anchor, t("deleteGroup"), body, t("delete"));
 }
 
+async function rename(id) {
+  const name = await promptSheet(t("rename"), groupName(id), { placeholder: t("namePlaceholder"), required: true, invalid: (next) => groupNameTaken(next, id) });
+  if (name) await renameGroup(id, name);
+}
+
 function groupRow(id) {
-  const content = el("div", { class: "list-item" }, [
+  const open = (event) => {
+    if (editMode() && !event.target.closest(".edit-remove, .drag-handle")) rename(id);
+  };
+  const content = el("div", { class: "list-item", onclick: open }, [
     el("button", { class: "edit-remove", type: "button", onclick: () => row.reveal() }),
     el("span", { class: "grow", text: groupName(id) }),
     el("span", { class: "drag-handle" }, icon("grip"))

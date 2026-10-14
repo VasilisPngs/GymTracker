@@ -111,6 +111,8 @@ export const setGroupOrder = (order) => saveGroups(order, groups().names);
 
 const sameName = (a, b) => a.trim().toLocaleLowerCase() === b.trim().toLocaleLowerCase();
 
+export const groupNameTaken = (name, except) => groupOrder().some((id) => id !== except && sameName(groupName(id), name));
+
 export async function addGroup(name) {
   const { order, names } = groups();
   const existing = order.find((id) => sameName(groupName(id), name));
@@ -118,6 +120,12 @@ export async function addGroup(name) {
   const id = uid();
   await saveGroups([...order, id], { ...names, [id]: name.trim() });
   return id;
+}
+
+export async function renameGroup(id, name) {
+  if (groupNameTaken(name, id)) return;
+  const { order, names } = groups();
+  await saveGroups(order, { ...names, [id]: name.trim() });
 }
 
 export async function deleteGroup(id) {

@@ -265,6 +265,22 @@ test("muscle groups can be added and deleted, and deleting one removes its exerc
   assert.deepEqual(rows(env, "SELECT value FROM prefs"), [{ value: JSON.stringify({ order: [chest], names: { [chest]: "Chest" } }) }]);
 });
 
+test("a muscle group can be renamed everywhere, but not to another group's name", async () => {
+  await reset();
+  await store.initStore();
+  const chest = await store.addGroup("Chest");
+  const back = await store.addGroup("Back");
+  await store.renameGroup(chest, " Pecs ");
+  assert.equal(store.groupName(chest), "Pecs");
+  assert.equal(store.groupNameTaken("back", chest), true);
+  assert.equal(store.groupNameTaken("pecs", chest), false);
+  await store.renameGroup(chest, "back");
+  assert.equal(store.groupName(chest), "Pecs");
+  await client.requestSync();
+  await settled();
+  assert.deepEqual(rows(env, "SELECT value FROM prefs"), [{ value: JSON.stringify({ order: [chest, back], names: { [chest]: "Pecs", [back]: "Back" } }) }]);
+});
+
 test("a backup carries muscle groups to a fresh device", async () => {
   await reset();
   await store.initStore();
