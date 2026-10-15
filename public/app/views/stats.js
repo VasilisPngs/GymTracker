@@ -116,10 +116,10 @@ export function renderProgress(container, params) {
   const detail = el("span", { class: "tiny" });
   const show = (session) => {
     const parts = weightFormat().formatToParts(session.value);
-    label.textContent = weighted(session.best) ? t("heaviestSet") : t("mostReps");
+    label.textContent = weighted(session.best) ? t("estimatedMax") : t("mostReps");
     value.textContent = weighted(session.best) ? parts.filter((part) => part.type !== "unit" && part.type !== "literal").map((part) => part.value).join("") : number(session.value);
     unit.textContent = weighted(session.best) ? parts.find((part) => part.type === "unit").value : pluralForm(session.value, "rep");
-    detail.textContent = weighted(session.best) ? `${tn(session.best.reps || 0, "rep")} · ${dayLabel(session.at)}` : dayLabel(session.at);
+    detail.textContent = weighted(session.best) ? `${setLabel(session.best)} · ${dayLabel(session.at)}` : dayLabel(session.at);
   };
   show(latest);
   const axis = formatter(Intl.DateTimeFormat, { day: "numeric", month: "short" });
