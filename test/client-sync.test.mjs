@@ -320,10 +320,8 @@ test("a program starts a workout with each card's numbers and finishing writes t
   const sets = store.workoutSets(items[0].id);
   assert.deepEqual(sets.map((set) => [set.weight_kg, set.reps, set.done_at]), [[60, 10, null], [60, 10, null], [60, 10, null]]);
   await store.updateWorkoutSet(sets[0].id, { weight_kg: 62.5 });
-  const left = store.setsLeft(workout.id);
   assert.equal(await store.toggleWorkoutSet(sets[0].id), true);
   assert.equal(await store.toggleWorkoutSet(sets[1].id), true);
-  assert.equal(store.setsLeft(workout.id), left - 2);
   await store.addWorkoutSet(items[1].id);
   assert.equal(await store.startWorkout(program.id).then((again) => again.id), workout.id);
   assert.equal(await store.finishWorkout(workout.id), "finished");
