@@ -314,8 +314,6 @@ export const workoutItems = (workoutId) => listed(index().workoutItems, workoutI
 
 export const workoutSets = (itemId) => listed(index().workoutSets, itemId);
 
-export const setsLeft = (workoutId) => workoutItems(workoutId).reduce((total, item) => total + workoutSets(item.id).filter((set) => !set.done_at).length, 0);
-
 function lastActivity(row) {
   let latest = row.started_at;
   for (const item of listed(index().workoutItems, row.id)) for (const set of workoutSets(item.id)) if (set.done_at > latest) latest = set.done_at;

@@ -16,7 +16,6 @@ import {
   startWorkout,
   workoutItems,
   workoutSets,
-  setsLeft,
   addToWorkout,
   removeFromWorkout,
   moveWorkoutItem,
@@ -159,7 +158,7 @@ function renderPrograms(container) {
   edit(editMode() && items.length > 0);
 }
 
-function loggedRow(item, owner, set, index) {
+function loggedRow(owner, set, index) {
   const grid = el("div", { class: set.done_at ? "set-grid done" : "set-grid" }, [
     setIndex(index, () => deleteWorkoutSet(set.id)),
     stepper(set.weight_kg, 2.5, 0, (value) => updateWorkoutSet(set.id, { weight_kg: value }), { decimal: true }),
@@ -174,7 +173,7 @@ function loggedRow(item, owner, set, index) {
           const done = await toggleWorkoutSet(set.id);
           check.classList.toggle("on", done);
           grid.classList.toggle("done", done);
-          if (done && setsLeft(item.workout_id)) startRest(owner.rest_seconds, owner.name);
+          if (done) startRest(owner.rest_seconds, owner.name);
         }
       },
       icon("check")
@@ -214,7 +213,7 @@ function itemBlock(item, index, total) {
   if (sets.length) {
     card.append(el("div", { class: "set-grid header" }, [el("span", { text: t("colSet") }), el("span", { text: t("colWeight") }), el("span", { text: t("colReps") }), el("span")]));
   }
-  sets.forEach((set, position) => card.append(loggedRow(item, owner, set, position)));
+  sets.forEach((set, position) => card.append(loggedRow(owner, set, position)));
   card.append(
     el("div", { class: "exercise-foot" }, [
       el("button", { class: "btn small grow", type: "button", onclick: () => addWorkoutSet(item.id) }, [icon("plus"), t("addSet")]),
