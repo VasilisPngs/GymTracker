@@ -122,7 +122,7 @@ const STRINGS = {
   baselineWas: ["Weekly average before: {workouts} · {sets}", "Εβδομαδιαίος μέσος όρος πριν: {workouts} · {sets}"],
   setsPerGroup: ["Sets per muscle group", "Σετ ανά μυϊκή ομάδα"],
   progressPerExercise: ["Progress per exercise", "Πρόοδος ανά άσκηση"],
-  progressNote: ["The line follows the heaviest set of each workout. At the same weight, more reps count as progress.", "Η γραμμή ακολουθεί το βαρύτερο σετ κάθε προπόνησης. Με τα ίδια κιλά, μετράνε οι περισσότερες επαναλήψεις."],
+  progressNote: ["The line follows the best set of each workout as an estimated one-rep max from its weight and reps, so more reps at the same weight show as progress too.", "Η γραμμή ακολουθεί το καλύτερο σετ κάθε προπόνησης ως εκτίμηση 1RM από τα κιλά και τις επαναλήψεις του. Έτσι φαίνονται ως πρόοδος και οι περισσότερες επαναλήψεις με τα ίδια κιλά."],
   noStats: ["No stats yet", "Δεν υπάρχουν στατιστικά ακόμα"],
   noStatsHint: ["Finish a workout and they show up here.", "Ολοκλήρωσε μια προπόνηση και θα εμφανιστούν εδώ."],
   showAll: ["Show All", "Εμφάνιση όλων"],
@@ -133,7 +133,7 @@ const STRINGS = {
   deleteWorkout: ["Delete workout", "Διαγραφή προπόνησης"],
   deleteWorkoutBody: ["It leaves Stats and History. The exercise cards stay as they are.", "Φεύγει από τα Στατιστικά και το Ιστορικό. Οι κάρτες των ασκήσεων μένουν όπως είναι."],
   recordNote: ["Corrections here change Stats only. The exercise cards stay as they are.", "Οι διορθώσεις εδώ αλλάζουν μόνο τα Στατιστικά. Οι κάρτες των ασκήσεων μένουν όπως είναι."],
-  heaviestSet: ["Heaviest set", "Βαρύτερο σετ"],
+  estimatedMax: ["Estimated 1RM", "Εκτίμηση 1RM"],
   mostReps: ["Most reps", "Περισσότερες επαναλήψεις"],
   repsNote: ["The line follows the set with the most reps in each workout.", "Η γραμμή ακολουθεί το σετ με τις περισσότερες επαναλήψεις σε κάθε προπόνηση."]
 };
