@@ -28,11 +28,23 @@ function setLabel(set) {
   return weighted(set) ? `${weightFormat().format(set.weight_kg)} × ${set.reps || 0}` : tn(set.reps || 0, "rep");
 }
 
+function lifts(sessions) {
+  const ranges = new Map();
+  for (const { best } of sessions) {
+    const [low, high] = ranges.get(best.weight_kg) || [Infinity, -Infinity];
+    ranges.set(best.weight_kg, [Math.min(low, best.reps || 0), Math.max(high, best.reps || 0)]);
+  }
+  return sessions.map(({ at, value, best }) => {
+    const [low, high] = ranges.get(best.weight_kg);
+    return { at, value, lift: weighted(best) && high > low ? ((best.reps || 0) - low) / (high - low) : 0 };
+  });
+}
+
 function progressRow({ exercise: owner, sessions }) {
   const last = sessions[sessions.length - 1];
   return el("a", { class: "list-item", href: `/stats/exercise/${owner.id}`, "data-link": "" }, [
     el("span", { class: "grow" }, [el("div", { text: owner.name }), el("div", { class: "tiny", text: `${setLabel(last.best)} · ${dayLabel(last.at)}` })]),
-    sessions.length > 1 ? sparkline(sessions.slice(-12).map((session) => session.value)) : null,
+    sessions.length > 1 ? sparkline(lifts(sessions.slice(-12))) : null,
     icon("chevron")
   ]);
 }
@@ -123,7 +135,7 @@ export function renderProgress(container, params) {
   };
   show(latest);
   const axis = formatter(Intl.DateTimeFormat, { day: "numeric", month: "short" });
-  const chart = progressChart(sessions, {
+  const chart = progressChart(lifts(sessions), {
     format: number,
     axis: (time) => axis.format(time),
     onSelect: (index) => show(index === null ? latest : sessions[index])

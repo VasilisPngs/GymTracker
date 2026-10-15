@@ -122,7 +122,7 @@ const STRINGS = {
   baselineWas: ["Weekly average before: {workouts} · {sets}", "Εβδομαδιαίος μέσος όρος πριν: {workouts} · {sets}"],
   setsPerGroup: ["Sets per muscle group", "Σετ ανά μυϊκή ομάδα"],
   progressPerExercise: ["Progress per exercise", "Πρόοδος ανά άσκηση"],
-  progressNote: ["The line follows the heaviest set of each workout. At the same weight, more reps count as progress.", "Η γραμμή ακολουθεί το βαρύτερο σετ κάθε προπόνησης. Με τα ίδια κιλά, μετράνε οι περισσότερες επαναλήψεις."],
+  progressNote: ["The line follows the heaviest set of each workout. At the same weight, more reps raise the dot slightly.", "Η γραμμή ακολουθεί το βαρύτερο σετ κάθε προπόνησης. Με τα ίδια κιλά, οι περισσότερες επαναλήψεις ανεβάζουν λίγο την τελεία."],
   noStats: ["No stats yet", "Δεν υπάρχουν στατιστικά ακόμα"],
   noStatsHint: ["Finish a workout and they show up here.", "Ολοκλήρωσε μια προπόνηση και θα εμφανιστούν εδώ."],
   showAll: ["Show All", "Εμφάνιση όλων"],

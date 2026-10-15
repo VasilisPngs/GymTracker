@@ -1,8 +1,16 @@
 import { el, svg } from "./dom.js";
 
-export function sparkline(values) {
+function lifted(points, limit) {
+  const levels = [...new Set(points.map((point) => point.value))].sort((a, b) => a - b);
+  const room = Math.min(limit, ...levels.slice(1).map((value, index) => value - levels[index])) * 0.4;
+  return points.map((point) => point.value + (point.lift || 0) * room);
+}
+
+export function sparkline(series) {
   const width = 100;
   const height = 40;
+  const raw = series.map((point) => point.value);
+  const values = lifted(series, Math.max(...raw) - Math.min(...raw) || Math.max(1, Math.max(...raw) * 0.1));
   const min = Math.min(...values);
   const max = Math.max(...values);
   const span = max - min || Math.max(1, max * 0.1);
@@ -41,8 +49,9 @@ function scale(values) {
 }
 
 export function progressChart(points, { format, axis, onSelect }) {
-  const values = points.map((point) => point.value);
-  const { low, high, ticks } = scale(values);
+  const raw = points.map((point) => point.value);
+  const { low, high, ticks } = scale(raw);
+  const values = lifted(points, Math.min(ticks[1] - ticks[0], high - Math.max(...raw)));
   const first = points[0].at;
   const span = points[points.length - 1].at - first;
   const xs = points.map((point) => (span ? (point.at - first) / span : 0.5));
