@@ -526,13 +526,9 @@ export function recentBreakdown(days = 7, weeks = 4) {
   };
 }
 
-const weighted = (set) => (set.weight_kg || 0) > 0;
+const heavier = (a, b) => (a.weight_kg || 0) - (b.weight_kg || 0) || (a.reps || 0) - (b.reps || 0);
 
-const oneRepMax = (set) => ((set.reps || 0) > 1 ? set.weight_kg * (1 + set.reps / 30) : set.weight_kg);
-
-const setValue = (set) => (weighted(set) ? Math.round(oneRepMax(set) * 10) / 10 : set.reps || 0);
-
-const heavier = (a, b) => weighted(a) - weighted(b) || setValue(a) - setValue(b) || (a.weight_kg || 0) - (b.weight_kg || 0);
+const setValue = (set) => ((set.weight_kg || 0) > 0 ? set.weight_kg : set.reps || 0);
 
 export function exerciseProgress() {
   const byExercise = new Map();
@@ -551,8 +547,8 @@ export function exerciseProgress() {
   }
   return [...byExercise]
     .map(([id, sessions]) => {
-      const kind = weighted(sessions[sessions.length - 1].best);
-      return { exercise: exercise(id), sessions: sessions.filter((session) => weighted(session.best) === kind) };
+      const weighted = (sessions[sessions.length - 1].best.weight_kg || 0) > 0;
+      return { exercise: exercise(id), sessions: sessions.filter((session) => ((session.best.weight_kg || 0) > 0) === weighted) };
     })
     .sort((a, b) => b.sessions[b.sessions.length - 1].at - a.sessions[a.sessions.length - 1].at);
 }

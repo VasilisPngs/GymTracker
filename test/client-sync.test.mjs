@@ -402,7 +402,6 @@ test("stats count only finished work per muscle group and follow an exercise's b
   const { press, row, program } = await training();
   const workout = await store.startWorkout(program.id);
   const [first, second] = store.workoutItems(workout.id);
-  await store.updateWorkoutSet(store.workoutSets(first.id)[0].id, { weight_kg: 65, reps: 5 });
   for (const set of store.workoutSets(first.id)) await store.toggleWorkoutSet(set.id);
   await store.updateWorkoutSet(store.workoutSets(second.id)[0].id, { weight_kg: 50, reps: 12 });
   await store.toggleWorkoutSet(store.workoutSets(second.id)[0].id);
@@ -415,10 +414,8 @@ test("stats count only finished work per muscle group and follow an exercise's b
   assert.deepEqual(progress.map((entry) => entry.exercise.id).sort(), [press.id, row.id].sort());
   const rowProgress = progress.find((entry) => entry.exercise.id === row.id);
   assert.equal(rowProgress.sessions.length, 1);
-  assert.equal(rowProgress.sessions[0].value, 70);
+  assert.equal(rowProgress.sessions[0].value, 50);
   assert.deepEqual([rowProgress.sessions[0].best.weight_kg, rowProgress.sessions[0].best.reps], [50, 12]);
-  const pressBest = progress.find((entry) => entry.exercise.id === press.id).sessions[0];
-  assert.deepEqual([pressBest.best.weight_kg, pressBest.best.reps, pressBest.value], [60, 10, 80]);
   await store.deleteExercise(row.id);
   assert.deepEqual(store.programItems(program.id).map((item) => item.exercise_id), [press.id]);
   assert.deepEqual(store.recentBreakdown().current, { workouts: 1, sets: 3, byGroup: { Chest: 3 } });
@@ -457,7 +454,7 @@ test("history lists finished workouts newest first, a correction changes stats b
   await store.updateWorkoutSet(record.entries[0].sets[0].id, { weight_kg: 100 });
   const sessions = store.exerciseProgress().find((entry) => entry.exercise.id === press.id).sessions;
   assert.deepEqual(sessions.map((session) => session.workout), [older.id, newer.id]);
-  assert.equal(sessions[0].value, 133.3);
+  assert.equal(sessions[0].value, 100);
   assert.deepEqual(store.setsOf(press.id).map((set) => [set.weight_kg, set.reps]), card);
   await store.discardWorkout(older.id);
   assert.equal(store.finishedWorkout(older.id), null);
@@ -541,19 +538,19 @@ test("deleting an exercise or a group removes the finished workouts it empties a
   assert.equal(count("workout_exercises"), 0);
 });
 
-test("progress follows the set with the best estimated 1RM, so more reps can beat more weight", async () => {
+test("progress follows the heaviest set and breaks a tie on weight with more reps", async () => {
   const { press, program } = await training();
   const later = await store.startWorkout(program.id);
   const pressItem = store.workoutItems(later.id).find((item) => item.exercise_id === press.id);
   const [light, heavy, heavier] = store.workoutSets(pressItem.id);
-  await store.updateWorkoutSet(light.id, { weight_kg: 80, reps: 10 });
+  await store.updateWorkoutSet(light.id, { weight_kg: 80, reps: 8 });
   await store.updateWorkoutSet(heavy.id, { weight_kg: 85, reps: 5 });
   await store.updateWorkoutSet(heavier.id, { weight_kg: 85, reps: 6 });
   for (const set of [light, heavy, heavier]) await store.toggleWorkoutSet(set.id);
   await store.finishWorkout(later.id);
   const pressSessions = store.exerciseProgress().find((entry) => entry.exercise.id === press.id).sessions;
   const top = pressSessions[pressSessions.length - 1];
-  assert.deepEqual([top.value, top.best.weight_kg, top.best.reps], [106.7, 80, 10]);
+  assert.deepEqual([top.value, top.best.weight_kg, top.best.reps], [85, 85, 6]);
 });
 
 test("progress follows the kind of the latest set, so kilograms and reps never share a line", async () => {
@@ -570,7 +567,7 @@ test("progress follows the kind of the latest set, so kilograms and reps never s
   await log(null, 15);
   await log(62.5, 8);
   const weighted = store.exerciseProgress().find((entry) => entry.exercise.id === press.id).sessions;
-  assert.deepEqual(weighted.map((session) => session.value), [80, 79.2]);
+  assert.deepEqual(weighted.map((session) => session.value), [60, 62.5]);
   await log(0, 18);
   const bodyweight = store.exerciseProgress().find((entry) => entry.exercise.id === press.id).sessions;
   assert.deepEqual(bodyweight.map((session) => session.value), [15, 18]);
