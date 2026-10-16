@@ -43,7 +43,7 @@ function lifts(sessions) {
 function progressRow({ exercise: owner, sessions }) {
   const last = sessions[sessions.length - 1];
   return el("a", { class: "list-item", href: `/stats/exercise/${owner.id}`, "data-link": "" }, [
-    el("span", { class: "grow" }, [el("div", { text: owner.name }), el("div", { class: "tiny", text: `${setLabel(last.best)} · ${dayLabel(last.at)}` })]),
+    el("span", { class: "grow" }, [el("div", { text: `${owner.name} (${groupName(owner.muscle_group)})` }), el("div", { class: "tiny", text: `${setLabel(last.best)} · ${dayLabel(last.at)}` })]),
     sessions.length > 1 ? sparkline(lifts(sessions.slice(-12))) : null,
     icon("chevron")
   ]);
