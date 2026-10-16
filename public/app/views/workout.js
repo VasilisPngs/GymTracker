@@ -221,7 +221,7 @@ function itemBlock(item, index, total) {
       el("button", { class: "btn small", type: "button", onclick: (event) => itemMenu(item, owner, index, total, event.currentTarget) }, icon("more"))
     ])
   );
-  return el("section", { class: "group" }, [el("h2", { text: owner.name }), card]);
+  return el("section", { class: "group" }, [el("h2", { text: `${owner.name} (${groupName(owner.muscle_group)})` }), card]);
 }
 
 async function finish(row, anchor) {

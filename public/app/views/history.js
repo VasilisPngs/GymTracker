@@ -1,6 +1,6 @@
 import { el, icon, stepper, popMenu, confirmAction, emptyState, notFound, setIndex } from "../dom.js";
 import { t, tn, locale, formatter, relativeDay, daysBetween } from "../i18n.js";
-import { workoutHistory, finishedWorkout, updateWorkoutSet, discardWorkout } from "../store.js";
+import { workoutHistory, finishedWorkout, updateWorkoutSet, discardWorkout, groupName } from "../store.js";
 import { goBack, previousPath } from "../router.js";
 
 const barLead = document.getElementById("bar-lead");
@@ -103,7 +103,7 @@ export function renderRecord(container, params) {
   container.append(el("div", { class: "large-title" }, [el("h1", { text: workoutName(row) }), el("div", { class: "tiny", text: [when, duration(row), tn(setCount(session), "set")].join(" · ") })]));
   const sections = session.entries.map(({ exercise: owner, sets }) =>
     el("section", { class: "group" }, [
-      el("h2", { text: owner.name }),
+      el("h2", { text: `${owner.name} (${groupName(owner.muscle_group)})` }),
       el("div", { class: "card flush" }, [
         el("div", { class: "set-grid plan header" }, [el("span", { text: t("colSet") }), el("span", { text: t("colWeight") }), el("span", { text: t("colReps") })]),
         ...sets.map(recordSet)
