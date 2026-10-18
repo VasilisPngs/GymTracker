@@ -1,4 +1,4 @@
-import { el, formatDuration } from "./dom.js";
+import { el, icon, formatDuration } from "./dom.js";
 import { t } from "./i18n.js";
 import { scheduleRest, cancelRest } from "./push.js";
 import { readLocal, writeLocal } from "./db.js";
@@ -51,10 +51,11 @@ export const resting = () => deadline !== null;
 function build(bar) {
   value = el("span", { class: "timer-value num" });
   bar.replaceChildren(
+    icon("timer"),
     value,
-    el("button", { class: "btn small ghost", type: "button", text: "−30", onclick: () => adjust(-30) }),
-    el("button", { class: "btn small ghost", type: "button", text: "+30", onclick: () => adjust(30) }),
-    el("button", { class: "btn small primary", type: "button", text: t("timerSkip"), onclick: stopRest })
+    el("button", { class: "btn text", type: "button", text: "−30", onclick: () => adjust(-30) }),
+    el("button", { class: "btn text", type: "button", text: "+30", onclick: () => adjust(30) }),
+    el("button", { class: "btn", type: "button", text: t("timerSkip"), onclick: stopRest })
   );
 }
 

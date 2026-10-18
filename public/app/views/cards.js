@@ -1,4 +1,4 @@
-import { el, icon, stepper, openSheet, popMenu, confirmAction, promptSheet, sheetBar, checkButton, chipStrip, setIndex, swipeAction, formatDuration, emptyState, notFound } from "../dom.js";
+import { el, icon, iconButton, stepper, openDialog, popMenu, confirmDialog, promptDialog, chooseDialog, selectField, chipStrip, filterChip, setIndex, swipeAction, formatDuration, emptyState, notFound } from "../dom.js";
 import { t, tn, formatter, historyLoss, weightFormat } from "../i18n.js";
 import {
   groupOrder,
@@ -41,92 +41,77 @@ function exerciseSummary(row) {
   return [weight, reps ? `${sets.length} × ${reps}` : tn(sets.length, "set")].filter(Boolean).join(" · ");
 }
 
-function muscleSelect(value, onChange) {
-  const options = (selected) => [
-    selected ? null : el("option", { value: "", text: t("chooseGroup"), disabled: true, selected: true }),
-    ...groupOrder().map((group) => el("option", { value: group, text: groupName(group), selected: group === selected })),
-    el("option", { value: NEW_GROUP, text: t("newGroupOption") })
-  ];
-  let current = value;
-  const select = el("select", {
-    onchange: async () => {
-      if (select.value !== NEW_GROUP) {
-        current = select.value;
-        onChange(current);
-        return;
-      }
-      const name = await promptSheet(t("addGroup"), "", { placeholder: t("namePlaceholder"), required: true });
-      if (name) current = await addGroup(name);
-      select.replaceChildren(...options(current).filter(Boolean));
-      if (name) onChange(current);
-    }
-  }, options(value));
-  return el("label", { class: "field" }, [el("span", { class: "tiny", text: t("muscleGroup") }), select]);
+const groupOptions = () => [...groupOrder().map((group) => ({ value: group, label: groupName(group) })), { value: NEW_GROUP, label: t("newGroupOption") }];
+
+async function chooseGroup(current) {
+  const picked = await chooseDialog(t("muscleGroup"), groupOptions(), current);
+  if (picked !== NEW_GROUP) return picked;
+  const name = await promptDialog(t("addGroup"), "", { label: t("namePlaceholder"), action: t("add"), required: true });
+  return name ? addGroup(name) : null;
 }
 
 export function openCreator(group, onCreated) {
   let name = "";
   let muscle = group;
-  openSheet(
-    (close) => {
-      const create = checkButton({ disabled: true });
-      const validate = () => {
-        create.disabled = !name.trim() || !muscle;
-      };
-      return el(
-        "form",
-        {
-          onsubmit: async (event) => {
-            event.preventDefault();
-            if (create.disabled) return;
-            close();
-            const row = await createExercise(name.trim(), muscle);
-            if (onCreated) onCreated(row.id);
-            else navigate(`/exercise/${row.id}`);
-          }
-        },
-        [
-          sheetBar(t("newExercise"), close, create),
+  openDialog((close) => {
+    const create = el("button", { class: "btn text", type: "submit", text: t("add"), disabled: true });
+    const validate = () => {
+      create.disabled = !name.trim() || !muscle;
+    };
+    const field = selectField(t("muscleGroup"), muscle ? groupName(muscle) : "", async () => {
+      const picked = await chooseGroup(muscle);
+      if (!picked) return;
+      muscle = picked;
+      field.show(groupName(muscle));
+      validate();
+    });
+    return el(
+      "form",
+      {
+        onsubmit: async (event) => {
+          event.preventDefault();
+          if (create.disabled) return;
+          close();
+          const row = await createExercise(name.trim(), muscle);
+          if (onCreated) onCreated(row.id);
+          else navigate(`/exercise/${row.id}`);
+        }
+      },
+      [
+        el("h2", { text: t("newExercise") }),
+        el("label", { class: "field" }, [
           el("input", {
             type: "text",
             autocomplete: "off",
             enterKeyHint: "done",
-            placeholder: t("namePlaceholder"),
+            placeholder: " ",
             oninput: (event) => {
               name = event.target.value;
               validate();
             }
           }),
-          muscleSelect(muscle, (value) => {
-            muscle = value;
-            validate();
-          })
-        ]
-      );
-    },
-    null,
-    true
-  );
+          el("span", { text: t("namePlaceholder") })
+        ]),
+        field,
+        el("div", { class: "dialog-actions" }, [el("button", { class: "btn text", type: "button", text: t("cancel"), onclick: close }), create])
+      ]
+    );
+  });
 }
 
 function groupChips(groups, active) {
   const chip = (group, label) =>
-    el("button", {
-      class: group === active ? "chip on" : "chip",
-      type: "button",
-      text: label,
-      onclick: () => {
-        writeLocal(GROUP_KEY, group);
-        navigate("/exercises");
-      }
+    filterChip(label, group === active, () => {
+      writeLocal(GROUP_KEY, group);
+      navigate("/exercises");
     });
   return chipStrip([chip(null, t("all")), ...groups.map((group) => chip(group, groupName(group)))]);
 }
 
 function exerciseRow(row) {
   const detail = exerciseSummary(row);
-  return el("a", { class: "list-item", href: `/exercise/${row.id}`, "data-link": "" }, [
-    el("span", { class: "grow" }, [el("div", { text: row.name }), detail ? el("div", { class: "tiny", text: detail }) : null]),
+  return el("a", { class: "list-item action", href: `/exercise/${row.id}`, "data-link": "" }, [
+    el("span", { class: "grow" }, [el("div", { text: row.name }), detail ? el("div", { class: "supporting", text: detail }) : null]),
     icon("chevron")
   ]);
 }
@@ -135,40 +120,38 @@ export function renderExercises(container) {
   const groups = groupsInUse();
   const stored = readLocal(GROUP_KEY);
   const active = groups.includes(stored) ? stored : null;
-  container.append(el("h1", { text: t("exercisesTitle") }));
-  barActions.append(el("button", { class: "bar-btn", type: "button", onclick: () => openCreator(active) }, icon("plus")));
+  container.dataset.title = t("exercisesTitle");
+  barActions.append(iconButton("add", () => openCreator(active)));
   if (groups.length > 1) container.append(el("div", { class: "list-bar" }, groupChips(groups, active)));
   if (groups.length === 0) {
-    const empty = emptyState("dumbbell", t("noExercises"), t("noExercisesHint"), el("button", { class: "btn primary", type: "button", text: t("newExercise"), onclick: () => openCreator(null) }));
+    const empty = emptyState("dumbbell", t("noExercises"), t("noExercisesHint"), el("button", { class: "btn", type: "button", text: t("newExercise"), onclick: () => openCreator(null) }));
     empty.classList.add("page");
     container.append(empty);
     return;
   }
   for (const group of active ? [active] : groups) {
     container.append(
-      el("section", { class: "group" }, [
-        el("h2", { class: "prominent", text: groupName(group) }),
-        el("div", { class: "card flush" }, el("div", { class: "list" }, exercisesIn(group).map(exerciseRow)))
-      ])
+      el("section", { class: "group" }, [el("h2", { text: groupName(group) }), el("div", { class: "list" }, exercisesIn(group).map(exerciseRow))])
     );
   }
 }
 
-async function editText(row, column, title, placeholder) {
-  const value = await promptSheet(title, row[column] || "", { placeholder, multiline: column === "notes" });
+async function editText(row, column, title, hint) {
+  const value = await promptDialog(title, row[column] || "", { label: title, hint, multiline: column === "notes" });
   if (value !== null) updateExercise(row.id, { [column]: value || null });
 }
 
 function editRest(row) {
-  openSheet((close) => [
-    sheetBar(t("rest"), null, checkButton({ type: "button", onclick: close })),
+  openDialog((close) => [
+    el("h2", { text: t("rest") }),
     stepper(row.rest_seconds, 15, 0, (value) => updateExercise(row.id, { rest_seconds: value || null }), { duration: true }),
-    el("p", { class: "tiny", text: t("restHint") })
+    el("p", { text: t("restHint") }),
+    el("div", { class: "dialog-actions" }, el("button", { class: "btn text", type: "button", text: t("done"), onclick: close }))
   ]);
 }
 
 export function restButton(row) {
-  return el("button", { class: "btn small", type: "button", onclick: () => editRest(row) }, [
+  return el("button", { class: "btn tonal", type: "button", onclick: () => editRest(row) }, [
     icon("timer"),
     el("span", { class: "num", text: row.rest_seconds ? formatDuration(row.rest_seconds) : t("restOff") })
   ]);
@@ -185,7 +168,7 @@ function openMenu(row, anchor) {
         icon: "pencil",
         label: t("rename"),
         onSelect: async () => {
-          const name = await promptSheet(t("rename"), row.name, { placeholder: t("namePlaceholder"), required: true });
+          const name = await promptDialog(t("rename"), row.name, { label: t("namePlaceholder"), required: true });
           if (name) updateExercise(row.id, { name });
         }
       },
@@ -193,8 +176,10 @@ function openMenu(row, anchor) {
         icon: "tag",
         label: t("muscleGroup"),
         detail: groupName(row.muscle_group),
-        options: groupOrder().map((group) => ({ value: group, text: groupName(group), selected: group === row.muscle_group })),
-        onSelect: (value) => updateExercise(row.id, { muscle_group: value })
+        onSelect: async () => {
+          const picked = await chooseGroup(row.muscle_group);
+          if (picked && picked !== row.muscle_group) updateExercise(row.id, { muscle_group: picked });
+        }
       }
     ],
     [
@@ -205,10 +190,9 @@ function openMenu(row, anchor) {
       {
         icon: "trash",
         label: t("deleteExercise"),
-        danger: true,
         onSelect: async () => {
           const body = [t("deleteExerciseBody"), historyLoss(historyCount([row.id]))].filter(Boolean).join(" ");
-          if (!(await confirmAction(anchor, t("deleteExercise"), body, t("delete")))) return;
+          if (!(await confirmDialog(t("deleteExercise"), body, t("delete")))) return;
           await deleteExercise(row.id);
           goBack(cardParent());
         }
@@ -227,63 +211,34 @@ function setRow(set, index) {
 }
 
 export function renderExercise(container, params) {
-  barLead.append(el("button", { class: "bar-btn", type: "button", onclick: () => goBack(cardParent()) }, icon("back")));
+  barLead.append(iconButton("back", () => goBack(cardParent())));
   const row = exercise(params.id);
   if (!row) {
     container.append(notFound(t("exerciseNotFound")));
     return;
   }
   const sets = setsOf(row.id);
-  barActions.append(el("button", { class: "bar-btn", type: "button", onclick: (event) => openMenu(row, event.currentTarget) }, icon("more")));
+  barActions.append(iconButton("more", (event) => openMenu(row, event.currentTarget)));
+  container.dataset.title = row.name;
+  container.dataset.subtitle = groupName(row.muscle_group);
 
-  container.append(
-    el("div", { class: "large-title" }, [
-      el("h1", { text: row.name }),
-      el("div", { class: "tiny", text: groupName(row.muscle_group) })
-    ])
-  );
-
-  const card = el("div", { class: "card flush" });
-  if (sets.length > 0) {
-    card.append(
-      el("div", { class: "set-grid plan header" }, [el("span", { text: t("colSet") }), el("span", { text: t("colWeight") }), el("span", { text: t("colReps") })])
-    );
-  }
+  const card = el("div", { class: "exercise-card" });
+  if (sets.length > 0) card.append(el("div", { class: "set-grid plan header" }, [el("span", { text: t("colSet") }), el("span", { text: t("colWeight") }), el("span", { text: t("colReps") })]));
   sets.forEach((set, index) => card.append(setRow(set, index)));
   card.append(
     el("div", { class: "exercise-foot" }, [
-      el("button", { class: "btn small grow", type: "button", onclick: () => addSet(row.id) }, [icon("plus"), t("addSet")]),
+      el("button", { class: "btn tonal grow", type: "button", onclick: () => addSet(row.id) }, [icon("add"), t("addSet")]),
       sets.length > 0 ? restButton(row) : null
     ])
   );
+  const text = (column, label, empty, hint) =>
+    el("button", { class: row[column] ? "list-item action text" : "list-item action text empty-value", type: "button", onclick: () => editText(row, column, label, hint) }, [
+      el("span", { class: "grow", text: row[column] || empty }),
+      icon(row[column] ? "pencil" : "add")
+    ]);
   container.append(
-    el("section", { class: "group" }, [
-      el("h2", { text: t("setsHeading") }),
-      card
-    ])
-  );
-
-  container.append(
-    el("section", { class: "group" }, [
-      el("h2", { text: t("machineSettings") }),
-      el("button", {
-        class: row.settings ? "card note-card" : "card note-card empty-value",
-        type: "button",
-        text: row.settings || t("addSettings"),
-        onclick: () => editText(row, "settings", t("machineSettings"), t("settingsPlaceholder"))
-      })
-    ])
-  );
-
-  container.append(
-    el("section", { class: "group" }, [
-      el("h2", { text: t("notes") }),
-      el("button", {
-        class: row.notes ? "card note-card" : "card note-card empty-value",
-        type: "button",
-        text: row.notes || t("addNotes"),
-        onclick: () => editText(row, "notes", t("notes"))
-      })
-    ])
+    el("section", { class: "group" }, [el("h2", { text: t("setsHeading") }), card]),
+    el("section", { class: "group" }, [el("h2", { text: t("machineSettings") }), text("settings", t("machineSettings"), t("addSettings"), t("settingsPlaceholder"))]),
+    el("section", { class: "group" }, [el("h2", { text: t("notes") }), text("notes", t("notes"), t("addNotes"))])
   );
 }

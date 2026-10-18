@@ -1,5 +1,5 @@
 import { el } from "./dom.js";
-import { startShell, scrollViewTop, watchBars, placeLens } from "./shell.js";
+import { startShell, scrollViewTop, watchBars } from "./shell.js";
 import { initStore, storeEvents } from "./store.js";
 import { startSync, syncEvents, getSyncState } from "./sync.js";
 import { currentRoute, navigation, startRouter } from "./router.js";
@@ -16,7 +16,7 @@ import { loadPush } from "./push.js";
 const view = document.getElementById("view");
 const barLead = document.getElementById("bar-lead");
 const barActions = document.getElementById("bar-actions");
-const tabs = [...document.querySelectorAll(".tab")];
+const tabs = [...document.querySelectorAll(".nav-item")];
 
 const VIEWS = {
   workout: renderWorkout,
@@ -59,10 +59,9 @@ function render() {
   const { restore, animate } = navigation();
   for (const tab of tabs) {
     tab.classList.toggle("current", tab.getAttribute("href") === route.tab);
-    const label = tab.querySelector("span");
+    const label = tab.querySelector(".nav-label");
     if (label) label.textContent = t(TAB_LABELS[tab.dataset.route]);
   }
-  placeLens(animate);
   const changed = key !== lastRouteKey;
   const from = DEPTH[lastRouteKey.split(":")[0]] || 0;
   const to = DEPTH[route.name] || 0;
@@ -73,6 +72,7 @@ function render() {
     barLead.replaceChildren();
     barActions.replaceChildren();
     delete view.dataset.title;
+    delete view.dataset.subtitle;
     delete view.dataset.editing;
     VIEWS[route.name](view, route.params);
     if (changed) {
@@ -97,7 +97,7 @@ function paintBanner() {
   if (state.status === "auth" && !banner) {
     banner = el("div", { class: "banner" }, [
       el("span", { text: t("sessionExpired") }),
-      el("button", { class: "btn small", type: "button", text: t("statusSignIn"), onclick: signIn })
+      el("button", { class: "btn text", type: "button", text: t("statusSignIn"), onclick: signIn })
     ]);
     document.body.append(banner);
   }
@@ -174,7 +174,7 @@ boot().catch((error) => {
   view.replaceChildren(
     el("div", { class: "empty" }, [
       el("p", { text: String(error && error.message) === "database_blocked" ? t("storageBlocked") : t("storageFailed") }),
-      el("button", { class: "btn primary", type: "button", text: t("reload"), onclick: () => location.reload() })
+      el("button", { class: "btn", type: "button", text: t("reload"), onclick: () => location.reload() })
     ])
   );
 });

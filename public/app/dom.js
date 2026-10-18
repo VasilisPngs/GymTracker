@@ -30,32 +30,37 @@ export function svg(tag, props = {}, children = []) {
   return node;
 }
 
-const ICON_PATHS = {
-  check: "M6 13.1L10.2 18L18 6",
-  close: "M6.5 6.5l11 11M17.5 6.5l-11 11",
-  plus: "M12 5v14M5 12h14",
-  minus: "M5 12h14",
-  timer: "M19.5 13.5a7.5 7.5 0 1 1-15 0 7.5 7.5 0 0 1 15 0zM12 10v3.5l2.3 1.7M9.8 3h4.4",
-  chevron: "M9.5 6l6 6-6 6",
-  back: "M14.5 6l-6 6 6 6",
-  pencil: "M4 20l1-4.5L15.5 5a2.12 2.12 0 0 1 3 3L8 18.5zM13.5 7l3 3",
-  tag: "M3.5 4.5v6.3c0 .3.1.5.3.7l8.7 8.7c.4.4 1 .4 1.4 0l6.3-6.3c.4-.4.4-1 0-1.4L11.5 3.8c-.2-.2-.4-.3-.7-.3H4.5c-.6 0-1 .4-1 1zM8 8h.01",
-  arrowUp: "M12 19V5M6 11l6-6 6 6",
-  arrowDown: "M12 5v14M6 13l6 6 6-6",
-  arrowLeft: "M19 12H5M11 6l-6 6 6 6",
-  arrowRight: "M5 12h14M13 6l6 6-6 6",
-  chart: "M4.5 19.5h15M7 16.5v-5M12 16.5V6.5M17 16.5v-8",
-  trash: "M4.5 6.5h15M9.5 6.5v-2c0-.6.4-1 1-1h3c.6 0 1 .4 1 1v2M6.5 6.5l.9 12.6c.1.8.7 1.4 1.5 1.4h6.2c.8 0 1.4-.6 1.5-1.4l.9-12.6M10 10.5v6M14 10.5v6",
-  dumbbell: "M6.5 7v10M17.5 7v10M3.5 9.5v5M20.5 9.5v5M6.5 12h11",
-  grip: "M1.83 7.25h20.34M1.83 12h20.34M1.83 16.75h20.34"
+const ICONS = {
+  check: "m382-354 339-339q12-12 28-12t28 12q12 12 12 28.5T777-636L410-268q-12 12-28 12t-28-12L182-440q-12-12-11.5-28.5T183-497q12-12 28.5-12t28.5 12l142 143Z",
+  close: "M480-424 284-228q-11 11-28 11t-28-11q-11-11-11-28t11-28l196-196-196-196q-11-11-11-28t11-28q11-11 28-11t28 11l196 196 196-196q11-11 28-11t28 11q11 11 11 28t-11 28L536-480l196 196q11 11 11 28t-11 28q-11 11-28 11t-28-11L480-424Z",
+  add: "M440-440H240q-17 0-28.5-11.5T200-480q0-17 11.5-28.5T240-520h200v-200q0-17 11.5-28.5T480-760q17 0 28.5 11.5T520-720v200h200q17 0 28.5 11.5T760-480q0 17-11.5 28.5T720-440H520v200q0 17-11.5 28.5T480-200q-17 0-28.5-11.5T440-240v-200Z",
+  minus: "M240-440q-17 0-28.5-11.5T200-480q0-17 11.5-28.5T240-520h480q17 0 28.5 11.5T760-480q0 17-11.5 28.5T720-440H240Z",
+  timer: "M400-840q-17 0-28.5-11.5T360-880q0-17 11.5-28.5T400-920h160q17 0 28.5 11.5T600-880q0 17-11.5 28.5T560-840H400Zm108.5 428.5Q520-423 520-440v-160q0-17-11.5-28.5T480-640q-17 0-28.5 11.5T440-600v160q0 17 11.5 28.5T480-400q17 0 28.5-11.5Zm-168 303Q275-137 226-186t-77.5-114.5Q120-366 120-440t28.5-139.5Q177-645 226-694t114.5-77.5Q406-800 480-800q62 0 119 20t107 58l28-28q11-11 28-11t28 11q11 11 11 28t-11 28l-28 28q38 50 58 107t20 119q0 74-28.5 139.5T734-186q-49 49-114.5 77.5T480-80q-74 0-139.5-28.5ZM678-242q82-82 82-198t-82-198q-82-82-198-82t-198 82q-82 82-82 198t82 198q82 82 198 82t198-82ZM480-440Z",
+  chevron: "M504-480 348-636q-11-11-11-28t11-28q11-11 28-11t28 11l184 184q6 6 8.5 13t2.5 15q0 8-2.5 15t-8.5 13L404-268q-11 11-28 11t-28-11q-11-11-11-28t11-28l156-156Z",
+  back: "m313-440 196 196q12 12 11.5 28T508-188q-12 11-28 11.5T452-188L188-452q-6-6-8.5-13t-2.5-15q0-8 2.5-15t8.5-13l264-264q11-11 27.5-11t28.5 11q12 12 12 28.5T508-715L313-520h447q17 0 28.5 11.5T800-480q0 17-11.5 28.5T760-440H313Z",
+  pencil: "M200-200h57l391-391-57-57-391 391v57Zm-40 80q-17 0-28.5-11.5T120-160v-97q0-16 6-30.5t17-25.5l505-504q12-11 26.5-17t30.5-6q16 0 31 6t26 18l55 56q12 11 17.5 26t5.5 30q0 16-5.5 30.5T817-647L313-143q-11 11-25.5 17t-30.5 6h-97Zm600-584-56-56 56 56Zm-141 85-28-29 57 57-29-28Z",
+  tag: "M160-160q-33 0-56.5-23.5T80-240v-480q0-33 23.5-56.5T160-800h440q19 0 36 8.5t28 23.5l180 240q16 21 16 48t-16 48L664-192q-11 15-28 23.5t-36 8.5H160Zm0-80h440l180-240-180-240H160v480Zm310-240Z",
+  arrowUp: "M440-647 244-451q-12 12-28 11.5T188-452q-11-12-11.5-28t11.5-28l264-264q6-6 13-8.5t15-2.5q8 0 15 2.5t13 8.5l264 264q11 11 11 27.5T772-452q-12 12-28.5 12T715-452L520-647v447q0 17-11.5 28.5T480-160q-17 0-28.5-11.5T440-200v-447Z",
+  arrowDown: "M440-313v-447q0-17 11.5-28.5T480-800q17 0 28.5 11.5T520-760v447l196-196q12-12 28-11.5t28 12.5q11 12 11.5 28T772-452L508-188q-6 6-13 8.5t-15 2.5q-8 0-15-2.5t-13-8.5L188-452q-11-11-11-27.5t11-28.5q12-12 28.5-12t28.5 12l195 195Z",
+  arrowLeft: "m313-440 196 196q12 12 11.5 28T508-188q-12 11-28 11.5T452-188L188-452q-6-6-8.5-13t-2.5-15q0-8 2.5-15t8.5-13l264-264q11-11 27.5-11t28.5 11q12 12 12 28.5T508-715L313-520h447q17 0 28.5 11.5T800-480q0 17-11.5 28.5T760-440H313Z",
+  arrowRight: "M647-440H200q-17 0-28.5-11.5T160-480q0-17 11.5-28.5T200-520h447L451-716q-12-12-11.5-28t12.5-28q12-11 28-11.5t28 11.5l264 264q6 6 8.5 13t2.5 15q0 8-2.5 15t-8.5 13L508-188q-11 11-27.5 11T452-188q-12-12-12-28.5t12-28.5l195-195Z",
+  trash: "M280-120q-33 0-56.5-23.5T200-200v-520q-17 0-28.5-11.5T160-760q0-17 11.5-28.5T200-800h160q0-17 11.5-28.5T400-840h160q17 0 28.5 11.5T600-800h160q17 0 28.5 11.5T800-760q0 17-11.5 28.5T760-720v520q0 33-23.5 56.5T680-120H280Zm400-600H280v520h400v-520ZM428.5-291.5Q440-303 440-320v-280q0-17-11.5-28.5T400-640q-17 0-28.5 11.5T360-600v280q0 17 11.5 28.5T400-280q17 0 28.5-11.5Zm160 0Q600-303 600-320v-280q0-17-11.5-28.5T560-640q-17 0-28.5 11.5T520-600v280q0 17 11.5 28.5T560-280q17 0 28.5-11.5ZM280-720v520-520Z",
+  dumbbell: "m826-585-56-56 30-31-128-128-31 30-57-57 30-31q23-23 57-22.5t57 23.5l129 129q23 23 23 56.5T857-615l-31 30ZM346-104q-23 23-56.5 23T233-104L104-233q-23-23-23-56.5t23-56.5l30-30 57 57-31 30 129 129 30-31 57 57-30 30Zm397-336 57-57-303-303-57 57 303 303ZM463-160l57-58-302-302-58 57 303 303Zm-6-234 110-109-64-64-109 110 63 63Zm63 290q-23 23-57 23t-57-23L104-406q-23-23-23-57t23-57l57-57q23-23 56.5-23t56.5 23l63 63 110-110-63-62q-23-23-23-57t23-57l57-57q23-23 56.5-23t56.5 23l303 303q23 23 23 56.5T857-441l-57 57q-23 23-57 23t-57-23l-62-63-110 110 63 63q23 23 23 56.5T577-161l-57 57Z",
+  chart: "M160-200h160v-320H160v320Zm240 0h160v-560H400v560Zm240 0h160v-240H640v240Zm-560 0v-320q0-33 23.5-56.5T160-600h160v-160q0-33 23.5-56.5T400-840h160q33 0 56.5 23.5T640-760v240h160q33 0 56.5 23.5T880-440v240q0 33-23.5 56.5T800-120H160q-33 0-56.5-23.5T80-200Z",
+  grip: "M200-360q-17 0-28.5-11.5T160-400q0-17 11.5-28.5T200-440h560q17 0 28.5 11.5T800-400q0 17-11.5 28.5T760-360H200Zm0-160q-17 0-28.5-11.5T160-560q0-17 11.5-28.5T200-600h560q17 0 28.5 11.5T800-560q0 17-11.5 28.5T760-520H200Z",
+  more: "M480-160q-33 0-56.5-23.5T400-240q0-33 23.5-56.5T480-320q33 0 56.5 23.5T560-240q0 33-23.5 56.5T480-160Zm0-240q-33 0-56.5-23.5T400-480q0-33 23.5-56.5T480-560q33 0 56.5 23.5T560-480q0 33-23.5 56.5T480-400Zm0-240q-33 0-56.5-23.5T400-720q0-33 23.5-56.5T480-800q33 0 56.5 23.5T560-720q0 33-23.5 56.5T480-640Z",
+  upload: "M240-160q-33 0-56.5-23.5T160-240v-80q0-17 11.5-28.5T200-360q17 0 28.5 11.5T240-320v80h480v-80q0-17 11.5-28.5T760-360q17 0 28.5 11.5T800-320v80q0 33-23.5 56.5T720-160H240Zm200-486-75 75q-12 12-28.5 11.5T308-572q-11-12-11.5-28t11.5-28l144-144q6-6 13-8.5t15-2.5q8 0 15 2.5t13 8.5l144 144q12 12 11.5 28T652-572q-12 12-28.5 12.5T595-571l-75-75v286q0 17-11.5 28.5T480-320q-17 0-28.5-11.5T440-360v-286Z",
+  download: "M465-339.5q-7-2.5-13-8.5L308-492q-12-12-11.5-28t11.5-28q12-12 28.5-12.5T365-549l75 75v-286q0-17 11.5-28.5T480-800q17 0 28.5 11.5T520-760v286l75-75q12-12 28.5-11.5T652-548q11 12 11.5 28T652-492L508-348q-6 6-13 8.5t-15 2.5q-8 0-15-2.5ZM240-160q-33 0-56.5-23.5T160-240v-80q0-17 11.5-28.5T200-360q17 0 28.5 11.5T240-320v80h480v-80q0-17 11.5-28.5T760-360q17 0 28.5 11.5T800-320v80q0 33-23.5 56.5T720-160H240Z",
+  dropdown: "M459-381 314-526q-3-3-4.5-6.5T308-540q0-8 5.5-14t14.5-6h304q9 0 14.5 6t5.5 14q0 2-6 14L501-381q-5 5-10 7t-11 2q-6 0-11-2t-10-7Z"
 };
 
 export function icon(name) {
-  if (name === "more") {
-    return svg("svg", { class: "icon solid", viewBox: "0 0 24 24", "data-icon": name }, [4.8, 12, 19.2].map((cx) => svg("circle", { cx, cy: 12, r: 1.9 })));
-  }
-  return svg("svg", { class: "icon", viewBox: "0 0 24 24", "data-icon": name }, svg("path", { d: ICON_PATHS[name] }));
+  return svg("svg", { class: "icon", viewBox: "0 -960 960 960", "data-icon": name }, svg("path", { d: ICONS[name] }));
 }
+
+export const iconButton = (name, onClick, props = {}) => el("button", { class: "icon-btn", type: "button", onclick: onClick, ...props }, icon(name));
+
+const rootLength = (name) => parseFloat(getComputedStyle(document.documentElement).getPropertyValue(name)) || 0;
 
 export function sortable(list, onSort) {
   list.addEventListener("pointerdown", (event) => {
@@ -65,7 +70,7 @@ export function sortable(list, onSort) {
     const rows = [...list.children];
     const row = rows.find((child) => child.contains(handle));
     const from = rows.indexOf(row);
-    const step = row.offsetHeight;
+    const step = row.offsetHeight + parseFloat(getComputedStyle(list).rowGap || 0);
     const startY = event.clientY;
     const startScroll = scrollY;
     let pointerY = startY;
@@ -80,12 +85,11 @@ export function sortable(list, onSort) {
         if (other === row) return;
         const shift = position > from && position <= to ? -step : position < from && position >= to ? step : 0;
         other.style.transform = shift ? `translateY(${shift}px)` : "";
-        other.classList.toggle("lead", from === 0 && to > 0 && position === 1);
       });
     };
     const edge = () => {
       const top = rootLength("--topbar") + step;
-      const bottom = innerHeight - rootLength("--tabbar") - step;
+      const bottom = innerHeight - rootLength("--navbar") - step;
       const speed = pointerY < top ? pointerY - top : pointerY > bottom ? pointerY - bottom : 0;
       if (speed) {
         scrollBy(0, speed / 4);
@@ -104,10 +108,7 @@ export function sortable(list, onSort) {
       handle.removeEventListener("pointercancel", end);
       const dy = offset();
       list.classList.add("settling");
-      for (const other of rows) {
-        other.classList.remove("lead");
-        if (other !== row) other.style.removeProperty("transform");
-      }
+      for (const other of rows) if (other !== row) other.style.removeProperty("transform");
       if (to !== from) list.insertBefore(row, to > from ? rows[to].nextSibling : rows[to]);
       row.style.transform = `translateY(${dy - (to - from) * step}px)`;
       row.getBoundingClientRect();
@@ -118,7 +119,7 @@ export function sortable(list, onSort) {
         list.classList.remove("sorting");
         if (to !== from) onSort([...list.children].map((node) => node.dataset.key));
         list.dispatchEvent(new Event("swipeend", { bubbles: true }));
-      }, 260);
+      }, 360);
     };
     handle.setPointerCapture(event.pointerId);
     list.classList.add("sorting");
@@ -141,16 +142,8 @@ export function notFound(title) {
   return state;
 }
 
-const NATIVE_SWITCH = "switch" in HTMLInputElement.prototype;
-
 export function switchInput(checked, onChange) {
-  return el("input", {
-    type: "checkbox",
-    switch: true,
-    class: NATIVE_SWITCH ? "switch-input native" : "switch-input",
-    checked,
-    onchange: (event) => onChange(event.target.checked)
-  });
+  return el("input", { type: "checkbox", class: "switch", checked, onchange: (event) => onChange(event.target.checked) });
 }
 
 const SWIPE_REVEAL = 96;
@@ -164,17 +157,7 @@ document.addEventListener(
   true
 );
 
-export const editHide = (node) => el("div", { class: "edit-hide" }, el("div", {}, node));
-
-export const editMode = () => Boolean(history.state && history.state.editing);
-
-export function setEditMode(view, on) {
-  if (!on && openSwipe) openSwipe.close();
-  history.replaceState({ ...history.state, editing: on }, "");
-  view.toggleAttribute("data-editing", on);
-}
-
-export function swipeAction(content, label, onAction, confirm) {
+export function swipeAction(content, label, onAction) {
   const action = el("button", { class: "swipe-action", type: "button", text: label });
   const wrap = el("div", { class: "swipe" }, [action, content]);
   let offset = 0;
@@ -195,23 +178,20 @@ export function swipeAction(content, label, onAction, confirm) {
   };
   const close = () => {
     move(0, true);
-    wrap.classList.remove("revealed");
     if (openSwipe && openSwipe.wrap === wrap) openSwipe = null;
   };
-  wrap.reveal = () => {
+  const reveal = () => {
     if (openSwipe && openSwipe.wrap !== wrap) openSwipe.close();
     move(-SWIPE_REVEAL, true);
-    wrap.classList.add("revealed");
     openSwipe = { wrap, close };
   };
   const commit = async () => {
-    if (confirm && !(await confirm(wrap))) return close();
     openSwipe = null;
     move(-wrap.offsetWidth, true);
     const collapse = wrap.animate([{ height: `${wrap.offsetHeight}px`, opacity: 1 }, { height: "0px", opacity: 0 }], {
-      duration: 260,
-      delay: 140,
-      easing: "cubic-bezier(0.22, 0.61, 0.36, 1)",
+      duration: 300,
+      delay: 120,
+      easing: "cubic-bezier(0.2, 0, 0, 1)",
       fill: "forwards"
     });
     await collapse.finished;
@@ -226,7 +206,7 @@ export function swipeAction(content, label, onAction, confirm) {
   });
   action.addEventListener("click", commit);
   wrap.addEventListener("pointerdown", (event) => {
-    if (event.pointerType === "mouse" || event.target === action || event.target.closest(".drag-handle")) return;
+    if (event.pointerType === "mouse" || event.target === action) return;
     start = { x: event.clientX, y: event.clientY, from: offset, id: event.pointerId };
     dragging = false;
   });
@@ -253,7 +233,7 @@ export function swipeAction(content, label, onAction, confirm) {
       swallow = false;
     }, 0);
     if (offset < -Math.max(SWIPE_REVEAL * 2, wrap.offsetWidth * 0.55)) return commit();
-    if (offset < -SWIPE_REVEAL / 2) return wrap.reveal();
+    if (offset < -SWIPE_REVEAL / 2) return reveal();
     close();
   };
   wrap.addEventListener("pointerup", release);
@@ -276,7 +256,7 @@ export function swipeAction(content, label, onAction, confirm) {
 export function setIndex(index, onDelete) {
   const text = String(index + 1);
   if (!onDelete || matchMedia("(pointer: coarse)").matches) return el("span", { class: "set-index", text });
-  return el("button", { class: "set-index", type: "button", text, onclick: (event) => popMenu(event.currentTarget, [[{ icon: "trash", label: t("deleteSet"), danger: true, onSelect: onDelete }]]) });
+  return el("button", { class: "set-index", type: "button", text, onclick: (event) => popMenu(event.currentTarget, [[{ icon: "trash", label: t("deleteSet"), onSelect: onDelete }]]) });
 }
 
 function edgeFade(strip) {
@@ -288,6 +268,8 @@ function edgeFade(strip) {
   new ResizeObserver(edges).observe(strip);
   return strip;
 }
+
+export const filterChip = (label, selected, onClick) => el("button", { class: selected ? "chip on" : "chip", type: "button", onclick: onClick }, [selected ? icon("check") : null, label]);
 
 export function chipStrip(chips) {
   const strip = el("div", { class: "chips" }, chips);
@@ -308,9 +290,9 @@ export function formatDuration(seconds) {
   return hours > 0 ? `${hours}:${String(minutes).padStart(2, "0")}:${rest}` : `${minutes}:${rest}`;
 }
 
-export function toast(message) {
-  const host = document.getElementById("toast-host");
-  const node = el("div", { class: "toast", text: message });
+export function snackbar(message) {
+  const host = document.getElementById("snackbar-host");
+  const node = el("div", { class: "snackbar", text: message });
   if (host.matches(":popover-open")) host.hidePopover();
   host.append(node);
   host.showPopover();
@@ -322,26 +304,67 @@ export function toast(message) {
     node.classList.add("leaving");
     node.addEventListener("transitionend", drop, { once: true });
     setTimeout(drop, 600);
-  }, 2200);
+  }, 4000);
 }
 
 let lockedAt = null;
+let locks = 0;
 
-function lockPage(app) {
+function lockPage() {
+  locks += 1;
   if (lockedAt !== null) return;
+  const app = document.getElementById("app");
   const box = app.getBoundingClientRect();
   lockedAt = scrollY;
   document.documentElement.classList.add("locked");
   Object.assign(app.style, { position: "fixed", top: `${box.top}px`, left: `${box.left}px`, width: `${box.width}px` });
 }
 
-function unlockPage(app) {
-  if (lockedAt === null) return;
+function unlockPage() {
+  locks = Math.max(0, locks - 1);
+  if (locks || lockedAt === null) return;
+  const app = document.getElementById("app");
   const top = lockedAt;
   lockedAt = null;
   for (const property of ["position", "top", "left", "width"]) app.style.removeProperty(property);
   document.documentElement.classList.remove("locked");
   scrollTo({ top, behavior: "instant" });
+}
+
+function modal(dialog, surface, onClose, ready) {
+  const host = document.getElementById("dialog-host");
+  let closed = false;
+  const close = () => {
+    if (closed) return;
+    closed = true;
+    dialog.classList.add("closing");
+    const finish = () => {
+      if (!dialog.isConnected) return;
+      dialog.close();
+      dialog.remove();
+    };
+    surface.addEventListener("transitionend", (event) => {
+      if (event.target === surface) finish();
+    });
+    setTimeout(finish, 500);
+    unlockPage();
+    if (onClose) onClose();
+  };
+  dialog.addEventListener("cancel", (event) => {
+    event.preventDefault();
+    close();
+  });
+  dialog.addEventListener("close", close);
+  dialog.addEventListener("click", (event) => {
+    if (event.target === dialog) close();
+  });
+  ready(close);
+  host.append(dialog);
+  lockPage();
+  dialog.showModal();
+  const field = dialog.querySelector("input:not([type=radio]), textarea");
+  (field && matchMedia("(pointer: fine)").matches ? field : dialog).focus();
+  return close;
 }
 
 function dragToClose(sheet, close) {
@@ -353,7 +376,7 @@ function dragToClose(sheet, close) {
   sheet.addEventListener(
     "touchstart",
     (event) => {
-      drag = event.touches.length === 1 && !event.target.closest("textarea") ? { y: event.touches[0].clientY, dy: 0, v: 0, at: event.timeStamp, active: false } : null;
+      drag = event.touches.length === 1 ? { y: event.touches[0].clientY, dy: 0, v: 0, at: event.timeStamp, active: false } : null;
     },
     { passive: true }
   );
@@ -393,72 +416,133 @@ function dragToClose(sheet, close) {
   });
 }
 
-export function openSheet(build, onClose, focusAlways = false) {
-  const host = document.getElementById("sheet-host");
-  const app = document.getElementById("app");
-  const sheet = el("div", { class: "sheet" }, el("div", { class: "sheet-grabber" }));
+export function openSheet(build, onClose) {
+  const sheet = el("div", { class: "sheet" }, el("div", { class: "sheet-handle" }));
   const dialog = el("dialog", { class: "sheet-backdrop", tabIndex: -1 }, sheet);
-  let closed = false;
-  const close = () => {
-    if (closed) return;
-    closed = true;
-    dialog.classList.add("closing");
-    const finish = () => {
-      if (!dialog.isConnected) return;
-      dialog.close();
-      dialog.remove();
-    };
-    sheet.addEventListener("transitionend", (event) => {
-      if (event.target === sheet) finish();
-    });
-    setTimeout(finish, 700);
-    if (!host.querySelector(".sheet-backdrop:not(.closing)")) unlockPage(app);
-    if (onClose) onClose();
+  return modal(dialog, sheet, onClose, (close) => {
+    dragToClose(sheet, close);
+    append(sheet, build(close));
+  });
+}
+
+export function openDialog(build, onClose) {
+  const dialog = el("dialog", { class: "dialog", tabIndex: -1 });
+  return modal(dialog, dialog, onClose, (close) => append(dialog, build(close)));
+}
+
+const dialogActions = (buttons) => el("div", { class: "dialog-actions" }, buttons);
+
+const textButton = (label, props = {}) => el("button", { class: "btn text", type: "button", text: label, ...props });
+
+export function promptDialog(title, value, { label, hint, action = t("save"), required, invalid, multiline } = {}) {
+  return new Promise((resolve) => {
+    let answer = null;
+    openDialog(
+      (close) => {
+        const done = textButton(action, { type: "submit" });
+        const input = multiline
+          ? el("textarea", { value: value || "", placeholder: hint || " ", rows: 4 })
+          : el("input", { type: "text", autocomplete: "off", value: value || "", placeholder: hint || " ", enterKeyHint: "done" });
+        const initial = (value || "").trim();
+        const check = () => {
+          const next = input.value.trim();
+          done.disabled = next === initial || (required && !next) || Boolean(invalid && invalid(next));
+        };
+        input.addEventListener("input", check);
+        check();
+        return el(
+          "form",
+          {
+            onsubmit: (event) => {
+              event.preventDefault();
+              if (done.disabled) return;
+              answer = input.value.trim();
+              close();
+            }
+          },
+          [el("h2", { text: title }), el("label", { class: "field" }, [input, el("span", { text: label })]), dialogActions([textButton(t("cancel"), { onclick: close }), done])]
+        );
+      },
+      () => resolve(answer)
+    );
+  });
+}
+
+export function confirmDialog(title, message, action) {
+  return new Promise((resolve) => {
+    let answer = false;
+    openDialog(
+      (close) => [
+        el("h2", { text: title }),
+        el("p", { text: message }),
+        dialogActions([
+          textButton(t("cancel"), { onclick: close }),
+          textButton(action, {
+            onclick: () => {
+              answer = true;
+              close();
+            }
+          })
+        ])
+      ],
+      () => resolve(answer)
+    );
+  });
+}
+
+export function chooseDialog(title, options, current) {
+  return new Promise((resolve) => {
+    let answer = null;
+    openDialog(
+      (close) => [
+        el("h2", { text: title }),
+        el(
+          "div",
+          { class: "choices" },
+          options.map((option) =>
+            el("label", { class: "choice" }, [
+              el("input", {
+                type: "radio",
+                class: "radio",
+                name: "choice",
+                checked: option.value === current,
+                onchange: () => {
+                  answer = option.value;
+                  setTimeout(close, 150);
+                }
+              }),
+              el("span", { text: option.label })
+            ])
+          )
+        )
+      ],
+      () => resolve(answer)
+    );
+  });
+}
+
+export function selectField(label, text, onClick) {
+  const value = el("span", { class: "select-value", text });
+  const field = el("div", { class: text ? "field select filled" : "field select" }, [
+    el("button", { class: "select-button", type: "button", onclick: onClick }, [value, icon("dropdown")]),
+    el("span", { text: label })
+  ]);
+  field.show = (next) => {
+    value.textContent = next;
+    field.classList.toggle("filled", Boolean(next));
   };
-  dialog.addEventListener("cancel", (event) => {
-    event.preventDefault();
-    close();
-  });
-  dialog.addEventListener("close", close);
-  dialog.addEventListener("click", (event) => {
-    if (event.target === dialog) close();
-  });
-  dragToClose(sheet, close);
-  append(sheet, build(close));
-  const field = sheet.querySelector("input, select, textarea");
-  host.append(dialog);
-  lockPage(app);
-  dialog.showModal();
-  (field && (focusAlways || !matchMedia("(pointer: coarse)").matches) ? field : dialog).focus();
-  return close;
+  return field;
 }
 
 function menuItem(item, close) {
-  const content = [
+  return el("button", { class: "menu-item", type: "button", disabled: item.disabled, onclick: () => close(item.onSelect) }, [
     item.icon ? icon(item.icon) : null,
     el("span", { class: "menu-label" }, [el("span", { text: item.label }), item.detail ? el("span", { class: "menu-detail", text: item.detail }) : null])
-  ];
-  if (item.options) {
-    const chevron = icon("chevron");
-    chevron.classList.add("menu-chevron");
-    return el("label", { class: "menu-item more" }, [
-      ...content,
-      chevron,
-      el(
-        "select",
-        { class: "menu-select", onchange: (event) => close(() => item.onSelect(event.target.value)) },
-        item.options.map((option) => el("option", option))
-      )
-    ]);
-  }
-  const classes = ["menu-item", item.icon ? null : "plain", item.danger ? "danger" : null].filter(Boolean).join(" ");
-  return el("button", { class: classes, type: "button", disabled: item.disabled, onclick: () => close(item.onSelect) }, content);
+  ]);
 }
 
-const rootLength = (name) => parseFloat(getComputedStyle(document.documentElement).getPropertyValue(name)) || 0;
-
-export function popMenu(anchor, sections, { title, message, onClose, cover = true } = {}) {
-  const host = document.getElementById("sheet-host");
+export function popMenu(anchor, sections) {
+  const host = document.getElementById("dialog-host");
   const box = anchor.getBoundingClientRect();
   const dialog = el("dialog", { class: "menu-backdrop", tabIndex: -1 });
   let closed = false;
@@ -466,7 +550,6 @@ export function popMenu(anchor, sections, { title, message, onClose, cover = tru
     if (closed) return;
     closed = true;
     dialog.classList.add("closing");
-    anchor.classList.remove("menu-anchor");
     let done = false;
     const finish = () => {
       if (done) return;
@@ -474,17 +557,13 @@ export function popMenu(anchor, sections, { title, message, onClose, cover = tru
       dialog.close();
       dialog.remove();
       if (after) after();
-      if (onClose) onClose();
     };
     menu.addEventListener("transitionend", (event) => {
       if (event.target === menu) finish();
     });
-    setTimeout(finish, 400);
+    setTimeout(finish, 300);
   };
-  const menu = el("div", { class: "menu" }, [
-    title ? el("div", { class: "menu-head" }, [el("strong", { text: title }), message ? el("span", { text: message }) : null]) : null,
-    ...sections.map((items) => el("div", { class: "menu-section" }, items.map((item) => menuItem(item, close))))
-  ]);
+  const menu = el("div", { class: "menu" }, sections.map((items) => el("div", { class: "menu-section" }, items.map((item) => menuItem(item, close)))));
   const width = document.documentElement.clientWidth;
   if (box.left + box.width / 2 < width / 2) {
     menu.style.left = `${box.left}px`;
@@ -501,71 +580,16 @@ export function popMenu(anchor, sections, { title, message, onClose, cover = tru
     if (event.target === dialog) close();
   });
   host.append(dialog);
-  if (cover) anchor.classList.add("menu-anchor");
   dialog.showModal();
   dialog.focus();
-  const top = cover ? box.top : box.bottom + 8;
-  const bottom = cover ? box.bottom : box.top - 8;
-  const below = innerHeight - rootLength("--tabbar") - 8 - top;
-  const above = bottom - rootLength("--topbar") - 8;
+  const below = innerHeight - rootLength("--navbar") - 8 - box.bottom;
+  const above = box.top - rootLength("--topbar") - 8;
   if (menu.offsetHeight > below && above > below) {
-    menu.style.bottom = `${innerHeight - bottom}px`;
+    menu.style.bottom = `${innerHeight - box.top + 4}px`;
     menu.classList.add("from-bottom");
   } else {
-    menu.style.top = `${top}px`;
+    menu.style.top = `${box.bottom + 4}px`;
   }
-}
-
-export function confirmAction(anchor, title, message, label, destructive = true) {
-  return new Promise((resolve) => {
-    popMenu(anchor, [[{ icon: destructive ? "trash" : null, label, danger: destructive, onSelect: () => resolve(true) }]], {
-      title,
-      message,
-      cover: false,
-      onClose: () => resolve(false)
-    });
-  });
-}
-
-export function sheetBar(title, close, done) {
-  return el("div", { class: "sheet-bar" }, [
-    close ? el("button", { class: "bar-btn", type: "button", onclick: close }, icon("close")) : el("span"),
-    el("h2", { text: title }),
-    done || el("span")
-  ]);
-}
-
-export const checkButton = (props) => el("button", { class: "bar-btn primary", type: "submit", ...props }, icon("check"));
-
-export function promptSheet(title, value, options = {}) {
-  return new Promise((resolve) => {
-    let answer = null;
-    openSheet(
-      (close) => {
-        const done = checkButton();
-        const field = options.multiline
-          ? el("textarea", { value: value || "", placeholder: options.placeholder })
-          : el("input", { type: "text", autocomplete: "off", value: value || "", placeholder: options.placeholder, enterKeyHint: "done" });
-        const initial = (value || "").trim();
-        const check = () => {
-          const next = field.value.trim();
-          done.disabled = next === initial || (options.required && !next) || Boolean(options.invalid && options.invalid(next));
-        };
-        field.addEventListener("input", check);
-        check();
-        return el("form", {
-          onsubmit: (event) => {
-            event.preventDefault();
-            if (done.disabled) return;
-            answer = field.value.trim();
-            close();
-          }
-        }, [sheetBar(title, close, done), field]);
-      },
-      () => resolve(answer),
-      true
-    );
-  });
 }
 
 const readDuration = (raw) => {
@@ -602,9 +626,5 @@ export function stepper(value, step, min, onCommit, options = {}) {
     input.value = show(next);
     onCommit(next);
   };
-  return el("div", { class: "stepper" }, [
-    el("button", { type: "button", onclick: () => bump(-step) }, icon("minus")),
-    input,
-    el("button", { type: "button", onclick: () => bump(step) }, icon("plus"))
-  ]);
+  return el("div", { class: "stepper" }, [el("button", { type: "button", onclick: () => bump(-step) }, icon("minus")), input, el("button", { type: "button", onclick: () => bump(step) }, icon("add"))]);
 }
