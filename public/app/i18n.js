@@ -30,7 +30,6 @@ const STRINGS = {
   exercisesTitle: ["Exercises", "Ασκήσεις"],
   newExercise: ["New exercise", "Νέα άσκηση"],
   muscleGroup: ["Muscle group", "Μυϊκή ομάδα"],
-  chooseGroup: ["Choose", "Επιλογή"],
   noExercises: ["No exercises yet", "Καμία άσκηση ακόμα"],
   noExercisesHint: ["Add your first exercise to start.", "Πρόσθεσε την πρώτη σου άσκηση για να ξεκινήσεις."],
   exerciseNotFound: ["Exercise not found", "Η άσκηση δεν βρέθηκε"],
