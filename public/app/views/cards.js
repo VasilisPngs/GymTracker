@@ -207,7 +207,7 @@ function setRow(set, index) {
     stepper(set.weight_kg, 2.5, 0, (value) => updateSet(set.id, { weight_kg: value }), { decimal: true }),
     stepper(set.reps, 1, 0, (value) => updateSet(set.id, { reps: value }))
   ]);
-  return swipeAction(grid, t("delete"), () => deleteSet(set.id));
+  return swipeAction(grid, "trash", () => deleteSet(set.id));
 }
 
 export function renderExercise(container, params) {

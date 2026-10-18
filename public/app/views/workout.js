@@ -157,7 +157,7 @@ function loggedRow(owner, set, index) {
       icon("check")
     )
   ]);
-  return swipeAction(grid, t("delete"), () => deleteWorkoutSet(set.id));
+  return swipeAction(grid, "trash", () => deleteWorkoutSet(set.id));
 }
 
 function itemMenu(item, owner, index, total, anchor) {

@@ -146,24 +146,16 @@ export function switchInput(checked, onChange) {
   return el("input", { type: "checkbox", class: "switch", checked, onchange: (event) => onChange(event.target.checked) });
 }
 
-const SWIPE_REVEAL = 96;
-let openSwipe = null;
+const DISMISS_DISTANCE = 56;
+const DISMISS_VELOCITY = 125;
 
-document.addEventListener(
-  "pointerdown",
-  (event) => {
-    if (openSwipe && !openSwipe.wrap.contains(event.target)) openSwipe.close();
-  },
-  true
-);
-
-export function swipeAction(content, label, onAction) {
-  const action = el("button", { class: "swipe-action", type: "button", text: label });
-  const wrap = el("div", { class: "swipe" }, [action, content]);
+export function swipeAction(content, symbol, onAction) {
+  const wrap = el("div", { class: "swipe" }, [el("div", { class: "swipe-background" }, icon(symbol)), content]);
   let offset = 0;
   let start = null;
   let dragging = false;
   let swallow = false;
+  let samples = [];
   const rest = () => {
     wrap.classList.remove("swiping");
     wrap.dispatchEvent(new Event("swipeend", { bubbles: true }));
@@ -173,20 +165,11 @@ export function swipeAction(content, label, onAction) {
     offset = x;
     content.style.transition = animate ? "" : "none";
     content.style.transform = x ? `translateX(${x}px)` : "";
+    wrap.classList.toggle("armed", x <= -DISMISS_DISTANCE);
     if (x !== 0 || !animate) wrap.classList.add("swiping");
     else if (from === 0) rest();
   };
-  const close = () => {
-    move(0, true);
-    if (openSwipe && openSwipe.wrap === wrap) openSwipe = null;
-  };
-  const reveal = () => {
-    if (openSwipe && openSwipe.wrap !== wrap) openSwipe.close();
-    move(-SWIPE_REVEAL, true);
-    openSwipe = { wrap, close };
-  };
-  const commit = async () => {
-    openSwipe = null;
+  const dismiss = async () => {
     move(-wrap.offsetWidth, true);
     const collapse = wrap.animate([{ height: `${wrap.offsetHeight}px`, opacity: 1 }, { height: "0px", opacity: 0 }], {
       duration: 300,
@@ -204,10 +187,9 @@ export function swipeAction(content, label, onAction) {
   content.addEventListener("transitionend", (event) => {
     if (event.target === content && offset === 0) rest();
   });
-  action.addEventListener("click", commit);
   wrap.addEventListener("pointerdown", (event) => {
-    if (event.pointerType === "mouse" || event.target === action) return;
-    start = { x: event.clientX, y: event.clientY, from: offset, id: event.pointerId };
+    if (event.pointerType === "mouse" || offset !== 0) return;
+    start = { x: event.clientX, y: event.clientY, id: event.pointerId };
     dragging = false;
   });
   wrap.addEventListener("pointermove", (event) => {
@@ -218,10 +200,12 @@ export function swipeAction(content, label, onAction) {
       if (Math.abs(dy) > 10 && Math.abs(dy) > Math.abs(dx)) start = null;
       if (!start || Math.abs(dx) < 10) return;
       dragging = true;
+      samples = [];
       wrap.setPointerCapture(event.pointerId);
-      if (openSwipe && openSwipe.wrap !== wrap) openSwipe.close();
     }
-    move(Math.min(0, start.from + dx), false);
+    samples.push({ x: event.clientX, t: event.timeStamp });
+    while (samples.length > 2 && event.timeStamp - samples[0].t > 100) samples.shift();
+    move(Math.min(0, dx), false);
   });
   const release = (event) => {
     if (!start || event.pointerId !== start.id) return;
@@ -232,21 +216,21 @@ export function swipeAction(content, label, onAction) {
     setTimeout(() => {
       swallow = false;
     }, 0);
-    if (offset < -Math.max(SWIPE_REVEAL * 2, wrap.offsetWidth * 0.55)) return commit();
-    if (offset < -SWIPE_REVEAL / 2) return reveal();
-    close();
+    const first = samples[0];
+    const last = samples[samples.length - 1];
+    const speed = last && last.t > first.t ? ((last.x - first.x) / (last.t - first.t)) * 1000 : 0;
+    samples = [];
+    if (event.type === "pointerup" && (speed <= -DISMISS_VELOCITY || (speed < DISMISS_VELOCITY && offset <= -DISMISS_DISTANCE))) return dismiss();
+    move(0, true);
   };
   wrap.addEventListener("pointerup", release);
   wrap.addEventListener("pointercancel", release);
   wrap.addEventListener(
     "click",
     (event) => {
-      if (event.target === action) return;
-      if (swallow || offset !== 0) {
-        event.preventDefault();
-        event.stopPropagation();
-        if (!swallow) close();
-      }
+      if (!swallow && offset === 0) return;
+      event.preventDefault();
+      event.stopPropagation();
     },
     true
   );
