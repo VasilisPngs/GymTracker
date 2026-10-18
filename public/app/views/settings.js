@@ -1,7 +1,6 @@
-import { el, icon, toast, confirmAction, switchInput, sortable, swipeAction, promptSheet, editMode, setEditMode, editHide } from "../dom.js";
+import { el, icon, iconButton, snackbar, confirmDialog, chooseDialog, promptDialog, switchInput, sortable } from "../dom.js";
 import { exportData, planImport, applyImport, groupOrder, groupName, setGroupOrder, addGroup, renameGroup, groupNameTaken, deleteGroup, exercisesIn, historyCount } from "../store.js";
 import { t, language, languages, setLanguage, tn, tc, historyLoss, formatter } from "../i18n.js";
-import { watchBars } from "../shell.js";
 import { goBack } from "../router.js";
 import { syncEvents, getSyncState, requestSync } from "../sync.js";
 import { themeMode, themeModes, setTheme } from "../theme.js";
@@ -10,8 +9,25 @@ import { pushSupported, pushEnabled, enablePush, disablePush } from "../push.js"
 const barLead = document.getElementById("bar-lead");
 const barActions = document.getElementById("bar-actions");
 
-function row(label, control) {
-  return el("label", { class: "list-item" }, [el("span", { class: "grow", text: label }), control]);
+const section = (title, content, note) => el("section", { class: "group" }, [title ? el("h2", { text: title }) : null, content, note]);
+
+function choice(label, options, current, onPick) {
+  const value = el("div", { class: "supporting", text: options.find((option) => option.value === current)?.label || "" });
+  return el(
+    "button",
+    {
+      class: "list-item action",
+      type: "button",
+      onclick: async () => {
+        const next = await chooseDialog(label, options, current);
+        if (!next || next === current) return;
+        current = next;
+        value.textContent = options.find((option) => option.value === next).label;
+        onPick(next);
+      }
+    },
+    el("span", { class: "grow" }, [el("div", { text: label }), value])
+  );
 }
 
 function save(file) {
@@ -35,26 +51,25 @@ async function exportBackup() {
     }
   }
   save(file);
-  toast(t("backupExported"));
+  snackbar(t("backupExported"));
 }
 
-async function restore(file, anchor) {
+async function restore(file) {
   let payload = null;
   try {
     payload = JSON.parse(await file.text());
   } catch {}
   const plan = payload ? planImport(payload) : null;
-  if (!plan) return toast(t("backupInvalid"));
-  if (plan.entries.length === 0) return toast(t("backupNothingNew"));
+  if (!plan) return snackbar(t("backupInvalid"));
+  if (plan.entries.length === 0) return snackbar(t("backupNothingNew"));
   const { counts } = plan;
   const items = [["exercises", "exercise"], ["sets", "set"], ["programs", "program"], ["workouts", "workout"]].filter(([key]) => counts[key]).map(([key, noun]) => tn(counts[key], noun));
-  if (!(await confirmAction(anchor, t("importBackup"), t("backupImportBody", { items: items.join(", ") }), t("importAction"), false))) return;
+  if (!(await confirmDialog(t("importBackup"), t("backupImportBody", { items: items.join(", ") }), t("importAction")))) return;
   await applyImport(plan);
-  toast(t("backupImported"));
+  snackbar(t("backupImported"));
 }
 
-function pickBackup(event) {
-  const anchor = event.currentTarget;
+function pickBackup() {
   const input = el("input", {
     type: "file",
     accept: "application/json,.json",
@@ -63,7 +78,7 @@ function pickBackup(event) {
     onchange: () => {
       const file = input.files[0];
       input.remove();
-      if (file) restore(file, anchor);
+      if (file) restore(file);
     }
   });
   document.body.append(input);
@@ -71,14 +86,14 @@ function pickBackup(event) {
 }
 
 function syncNote() {
-  const note = el("p", { class: "tiny group-note" });
+  const note = el("p", { class: "note" });
   const paint = () => {
     if (note.dataset.painted && !note.isConnected) return syncEvents.removeEventListener("state", paint);
     note.dataset.painted = "1";
     const { pending } = getSyncState();
     note.hidden = pending === 0;
     if (pending === 0) return note.replaceChildren();
-    note.replaceChildren(`${tc(pending, "unsynced")} `, el("button", { class: "note-action", type: "button", text: t("syncNow"), onclick: () => requestSync() }));
+    note.replaceChildren(`${tc(pending, "unsynced")} `, el("button", { class: "btn text", type: "button", text: t("syncNow"), onclick: () => requestSync() }));
   };
   syncEvents.addEventListener("state", paint);
   paint();
@@ -86,55 +101,18 @@ function syncNote() {
 }
 
 export function renderSettings(container) {
-  container.append(el("h1", { text: t("settingsTitle") }));
-
+  container.dataset.title = t("settingsTitle");
+  const themes = themeModes().map((mode) => ({ value: mode, label: t(`theme${mode[0].toUpperCase()}${mode.slice(1)}`) }));
+  const tongues = languages().map((code) => ({ value: code, label: formatter(Intl.DisplayNames, { type: "language" }, code).of(code) }));
   container.append(
-    el("section", { class: "group" }, [
-      el("h2", { text: t("preferences") }),
-      el("div", { class: "card flush" }, [
-        el("div", { class: "list" }, [
-          row(
-            t("theme"),
-            el(
-              "select",
-              {
-                class: "row-select",
-                onchange: (event) => {
-                  const next = event.target.value;
-                  event.target.blur();
-                  setTheme(next);
-                }
-              },
-              themeModes().map((mode) =>
-                el("option", {
-                  value: mode,
-                  text: t(`theme${mode[0].toUpperCase()}${mode.slice(1)}`),
-                  selected: mode === themeMode()
-                })
-              )
-            )
-          ),
-          row(
-            t("language"),
-            el(
-              "select",
-              {
-                class: "row-select",
-                onchange: (event) => {
-                  const next = event.target.value;
-                  event.target.blur();
-                  setLanguage(next);
-                }
-              },
-              languages().map((code) =>
-                el("option", { value: code, text: formatter(Intl.DisplayNames, { type: "language" }, code).of(code), selected: code === language() })
-              )
-            )
-          ),
-          el("a", { class: "list-item", href: "/settings/groups", "data-link": "" }, [el("span", { class: "grow", text: t("muscleGroups") }), icon("chevron")])
-        ])
+    section(
+      t("preferences"),
+      el("div", { class: "list" }, [
+        choice(t("theme"), themes, themeMode(), setTheme),
+        choice(t("language"), tongues, language(), setLanguage),
+        el("a", { class: "list-item action", href: "/settings/groups", "data-link": "" }, [el("span", { class: "grow", text: t("muscleGroups") }), icon("chevron")])
       ])
-    ])
+    )
   );
 
   if (pushSupported) {
@@ -143,80 +121,61 @@ export function renderSettings(container) {
         if (next) await enablePush();
         else await disablePush();
       } catch {
-        toast(Notification.permission === "denied" ? t("notificationsBlocked") : t("notificationsFailed"));
+        snackbar(Notification.permission === "denied" ? t("notificationsBlocked") : t("notificationsFailed"));
       }
       alerts.checked = pushEnabled();
     });
     container.append(
-      el("section", { class: "group" }, [
-        el("h2", { text: t("notifications") }),
-        el("div", { class: "card flush" }, [el("div", { class: "list" }, [row(t("restAlerts"), alerts)])]),
-        el("p", { class: "tiny group-note", text: t("restAlertsNote") })
-      ])
+      section(
+        t("notifications"),
+        el("div", { class: "list" }, el("label", { class: "list-item" }, [el("span", { class: "grow" }, [el("div", { text: t("restAlerts") }), el("div", { class: "supporting", text: t("restAlertsNote") })]), alerts]))
+      )
     );
   }
 
   container.append(
-    el("section", { class: "group" }, [
-      el("h2", { text: t("backup") }),
-      el("div", { class: "card flush" }, [
-        el("div", { class: "list" }, [
-          el("button", { class: "list-action", type: "button", text: t("exportBackup"), onclick: exportBackup }),
-          el("button", { class: "list-action", type: "button", text: t("importBackup"), onclick: pickBackup })
-        ])
+    section(
+      t("backup"),
+      el("div", { class: "list" }, [
+        el("button", { class: "list-item action", type: "button", onclick: exportBackup }, [icon("download"), el("span", { class: "grow", text: t("exportBackup") })]),
+        el("button", { class: "list-item action", type: "button", onclick: pickBackup }, [icon("upload"), el("span", { class: "grow", text: t("importBackup") })])
       ]),
       syncNote()
-    ])
+    )
   );
 }
 
-function confirmDelete(id, anchor) {
+async function confirmDelete(id) {
   const rows = exercisesIn(id);
   if (rows.length === 0) return true;
   const body = [tc(rows.length, "deleteGroupBody"), historyLoss(historyCount(rows.map((row) => row.id)))].filter(Boolean).join(" ");
-  return confirmAction(anchor, t("deleteGroup"), body, t("delete"));
+  return confirmDialog(t("deleteGroup"), body, t("delete"));
 }
 
 async function rename(id) {
-  const name = await promptSheet(t("rename"), groupName(id), { placeholder: t("namePlaceholder"), required: true, invalid: (next) => groupNameTaken(next, id) });
+  const name = await promptDialog(t("rename"), groupName(id), { label: t("namePlaceholder"), required: true, invalid: (next) => groupNameTaken(next, id) });
   if (name) await renameGroup(id, name);
 }
 
-function groupRow(id) {
-  const open = (event) => {
-    if (editMode() && !event.target.closest(".edit-remove, .drag-handle")) rename(id);
-  };
-  const content = el("div", { class: "list-item", onclick: open }, [
-    el("button", { class: "edit-remove", type: "button", onclick: () => row.reveal() }),
-    el("span", { class: "grow", text: groupName(id) }),
-    el("span", { class: "drag-handle" }, icon("grip"))
+function groupRow(id, count) {
+  return el("div", { class: "list-item manage", "data-key": id }, [
+    count > 1 ? el("span", { class: "drag-handle" }, icon("grip")) : null,
+    el("button", { class: "grow", type: "button", text: groupName(id), onclick: () => rename(id) }),
+    iconButton("trash", async () => {
+      if (await confirmDelete(id)) deleteGroup(id);
+    })
   ]);
-  const row = swipeAction(content, t("delete"), () => deleteGroup(id), (anchor) => confirmDelete(id, anchor));
-  row.dataset.key = id;
-  return row;
 }
 
 export function renderGroups(container) {
-  const back = el("button", { class: "bar-btn", type: "button", onclick: () => goBack("/settings") }, icon("back"));
-  const apply = (on) => {
-    setEditMode(container, on);
-    back.classList.toggle("concealed", on);
-    barActions.replaceChildren(
-      on
-        ? el("button", { class: "bar-btn primary", type: "button", onclick: () => apply(false) }, icon("check"))
-        : el("button", { class: "bar-btn label", type: "button", text: t("edit"), onclick: () => apply(true) })
-    );
-    watchBars();
-  };
-  barLead.append(back);
-  container.dataset.title = t("muscleGroups");
-  const add = async () => {
-    const name = await promptSheet(t("addGroup"), "", { placeholder: t("namePlaceholder"), required: true });
-    if (name) await addGroup(name);
-  };
-  container.append(
-    el("section", { class: "group" }, el("div", { class: "card flush" }, sortable(el("div", { class: "list editable" }, groupOrder().map(groupRow)), setGroupOrder))),
-    editHide(el("section", { class: "group" }, el("div", { class: "card flush" }, el("button", { class: "list-action", type: "button", text: t("addGroup"), onclick: add }))))
+  barLead.append(iconButton("back", () => goBack("/settings")));
+  barActions.append(
+    iconButton("add", async () => {
+      const name = await promptDialog(t("addGroup"), "", { label: t("namePlaceholder"), action: t("add"), required: true });
+      if (name) await addGroup(name);
+    })
   );
-  apply(editMode());
+  container.dataset.title = t("muscleGroups");
+  const groups = groupOrder();
+  if (groups.length) container.append(section(null, sortable(el("div", { class: "list" }, groups.map((id) => groupRow(id, groups.length))), setGroupOrder)));
 }

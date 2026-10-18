@@ -1,4 +1,4 @@
-import { el, icon, stepper, popMenu, confirmAction, emptyState, notFound, setIndex } from "../dom.js";
+import { el, icon, iconButton, stepper, popMenu, confirmDialog, emptyState, notFound, setIndex } from "../dom.js";
 import { t, tn, locale, formatter, relativeDay, daysBetween } from "../i18n.js";
 import { workoutHistory, finishedWorkout, updateWorkoutSet, discardWorkout, groupName } from "../store.js";
 import { goBack, previousPath } from "../router.js";
@@ -27,19 +27,19 @@ export function dayLabel(time) {
 
 export function historyRow(session) {
   const row = session.workout;
-  return el("a", { class: "list-item", href: `/stats/workout/${row.id}`, "data-link": "" }, [
+  return el("a", { class: "list-item action", href: `/stats/workout/${row.id}`, "data-link": "" }, [
     el("span", { class: "grow" }, [
       el("div", { text: workoutName(row) }),
-      el("div", { class: "tiny", text: [tn(session.entries.length, "exercise"), tn(setCount(session), "set"), duration(row)].join(" · ") })
+      el("div", { class: "supporting", text: [tn(session.entries.length, "exercise"), tn(setCount(session), "set"), duration(row)].join(" · ") })
     ]),
-    el("span", { class: "row-value", text: dayLabel(row.started_at) }),
+    el("span", { class: "trailing", text: dayLabel(row.started_at) }),
     icon("chevron")
   ]);
 }
 
 export function renderHistory(container) {
-  barLead.append(el("button", { class: "bar-btn", type: "button", onclick: () => goBack("/stats") }, icon("back")));
-  container.append(el("h1", { text: t("historyTitle") }));
+  barLead.append(iconButton("back", () => goBack("/stats")));
+  container.dataset.title = t("historyTitle");
   const sessions = workoutHistory();
   if (sessions.length === 0) {
     const state = emptyState("dumbbell", t("historyEmpty"), t("historyEmptyHint"));
@@ -54,7 +54,7 @@ export function renderHistory(container) {
     months.set(label, [...(months.get(label) || []), session]);
   }
   for (const [label, list] of months) {
-    container.append(el("section", { class: "group" }, [el("h2", { text: label }), el("div", { class: "card flush" }, el("div", { class: "list" }, list.map(historyRow)))]));
+    container.append(el("section", { class: "group" }, [el("h2", { text: label }), el("div", { class: "list" }, list.map(historyRow))]));
   }
 }
 
@@ -69,9 +69,8 @@ function recordMenu(row, anchor, parent) {
       {
         icon: "trash",
         label: t("deleteWorkout"),
-        danger: true,
         onSelect: async () => {
-          if (!(await confirmAction(anchor, t("deleteWorkout"), t("deleteWorkoutBody"), t("delete")))) return;
+          if (!(await confirmDialog(t("deleteWorkout"), t("deleteWorkoutBody"), t("delete")))) return;
           await discardWorkout(row.id);
           goBack(parent);
         }
@@ -90,26 +89,28 @@ function recordSet(set, index) {
 
 export function renderRecord(container, params) {
   const parent = parentPath();
-  barLead.append(el("button", { class: "bar-btn", type: "button", onclick: () => goBack(parent) }, icon("back")));
+  barLead.append(iconButton("back", () => goBack(parent)));
   const session = finishedWorkout(params.id);
   if (!session) {
     container.append(notFound(t("workoutNotFound")));
     return;
   }
   const row = session.workout;
-  barActions.append(el("button", { class: "bar-btn", type: "button", onclick: (event) => recordMenu(row, event.currentTarget, parent) }, icon("more")));
+  barActions.append(iconButton("more", (event) => recordMenu(row, event.currentTarget, parent)));
   const thisYear = new Date(row.started_at).getFullYear() === new Date().getFullYear();
   const when = formatter(Intl.DateTimeFormat, { weekday: "long", day: "numeric", month: "long", year: thisYear ? undefined : "numeric", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(row.started_at);
-  container.append(el("div", { class: "large-title" }, [el("h1", { text: workoutName(row) }), el("div", { class: "tiny", text: [when, duration(row), tn(setCount(session), "set")].join(" · ") })]));
+  container.dataset.title = workoutName(row);
+  container.dataset.subtitle = [duration(row), tn(setCount(session), "set")].join(" · ");
+  container.append(el("p", { class: "note", text: when }));
   const sections = session.entries.map(({ exercise: owner, sets }) =>
     el("section", { class: "group" }, [
       el("h2", { text: `${owner.name} (${groupName(owner.muscle_group)})` }),
-      el("div", { class: "card flush" }, [
+      el("div", { class: "exercise-card" }, [
         el("div", { class: "set-grid plan header" }, [el("span", { text: t("colSet") }), el("span", { text: t("colWeight") }), el("span", { text: t("colReps") })]),
         ...sets.map(recordSet)
       ])
     ])
   );
-  sections[sections.length - 1].append(el("p", { class: "tiny group-note", text: t("recordNote") }));
+  sections[sections.length - 1].append(el("p", { class: "note", text: t("recordNote") }));
   container.append(...sections);
 }
