@@ -243,7 +243,7 @@ function renderActive(container, row) {
   if (items.length) {
     const tick = () => {
       const elapsed = Date.now() - row.started_at;
-      container.dataset.subtitle = formatDuration(Math.floor(elapsed / 1000));
+      container.dataset.clock = formatDuration(Math.floor(elapsed / 1000));
       watchBars();
       clock = setTimeout(() => {
         if (container.dataset.title === (row.title || t("workoutTitle")) && activeWorkout()?.id === row.id) tick();

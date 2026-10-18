@@ -265,6 +265,18 @@ input:focus-visible {
   display: none;
 }
 
+.bar-subtitle.clock {
+  position: absolute;
+  left: 50%;
+  bottom: 10px;
+  font-variant-numeric: tabular-nums;
+  transform: translateX(-50%);
+}
+
+.bar-heading:has(> .clock) {
+  padding-bottom: 16px;
+}
+
 .bar-actions .btn {
   margin-inline: 8px 12px;
 }
@@ -472,7 +484,7 @@ input:focus-visible {
   padding-block: 12px;
 }
 
-.list-item:not(.article):has(.supporting) {
+.list-item:has(.supporting) {
   min-height: 72px;
   padding-block: 12px;
 }
