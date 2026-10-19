@@ -468,6 +468,12 @@ input:focus-visible {
   color: var(--md-on-surface-variant);
 }
 
+.list-item > .icon,
+.drag-handle .icon {
+  width: 20px;
+  height: 20px;
+}
+
 .list-item:has(> .switch) {
   padding-block: 12px;
 }
@@ -1683,8 +1689,8 @@ body:has(.view :is(input[type="text"], textarea):focus) :is(.navbar, .timer-bar)
 .menu-section {
   display: flex;
   flex-direction: column;
-  padding: 4px 0;
-  border-radius: 4px;
+  padding: 2px 4px;
+  border-radius: 8px;
   background: var(--md-surface-container-low);
   overflow: hidden;
 }
@@ -1706,13 +1712,24 @@ body:has(.view :is(input[type="text"], textarea):focus) :is(.navbar, .timer-bar)
   gap: 12px;
   width: 100%;
   min-height: 44px;
-  padding: 0 16px;
+  padding: 0 12px;
   border: 0;
+  border-radius: 4px;
   background: none;
   color: var(--md-on-surface);
   font: inherit;
   text-align: start;
   cursor: pointer;
+}
+
+.menu-item:first-child:not(:only-child) {
+  border-top-left-radius: 12px;
+  border-top-right-radius: 12px;
+}
+
+.menu-item:last-child:not(:only-child) {
+  border-bottom-left-radius: 12px;
+  border-bottom-right-radius: 12px;
 }
 
 .menu-item .icon {
@@ -1804,7 +1821,7 @@ body:has(.view :is(input[type="text"], textarea):focus) :is(.navbar, .timer-bar)
   flex: none;
   display: grid;
   place-items: center;
-  height: 36px;
+  height: 48px;
   margin-bottom: -16px;
   background: var(--md-surface-container-low);
 }
@@ -1815,7 +1832,6 @@ body:has(.view :is(input[type="text"], textarea):focus) :is(.navbar, .timer-bar)
   height: 4px;
   border-radius: 2px;
   background: var(--md-on-surface-variant);
-  opacity: 0.4;
 }
 
 .sheet > h2 {
