@@ -106,7 +106,7 @@ export function startShell() {
   addEventListener("scroll", watchBars, { passive: true });
   addEventListener("touchstart", trackDrag, { passive: true });
   addEventListener("touchmove", dismissOnDrag, { passive: true });
-  syncViewport();
+  requestAnimationFrame(() => setTimeout(syncViewport));
   visualViewport.addEventListener("resize", syncViewport);
   visualViewport.addEventListener("scroll", syncViewport);
   addEventListener("focusin", rememberTop);
