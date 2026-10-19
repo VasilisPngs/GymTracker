@@ -41,10 +41,8 @@ function paintBars() {
   if (listBar) listBar.classList.toggle("stuck", scrollY > 0 && listBar.getBoundingClientRect().top <= parseFloat(getComputedStyle(listBar).top) + 0.5);
   const title = view.dataset.title || "";
   if (barTitle.textContent !== title) barTitle.textContent = title;
-  const clock = view.dataset.clock || "";
-  const subtitle = clock || view.dataset.subtitle || "";
+  const subtitle = view.dataset.subtitle || "";
   if (barSubtitle.textContent !== subtitle) barSubtitle.textContent = subtitle;
-  barSubtitle.classList.toggle("clock", Boolean(clock));
 }
 
 export function watchBars() {

@@ -73,7 +73,6 @@ function render() {
     barActions.replaceChildren();
     delete view.dataset.title;
     delete view.dataset.subtitle;
-    delete view.dataset.clock;
     delete view.dataset.editing;
     VIEWS[route.name](view, route.params);
     if (changed) {
