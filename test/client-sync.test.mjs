@@ -201,6 +201,27 @@ test("an expired session or no network keeps the queue and says so", async () =>
   assert.equal(count("exercises"), 1);
 });
 
+test("the server's weekly backup holds the same file as the app's own export", async () => {
+  await reset();
+  const mine = exerciseRow({ name: "Mine" });
+  await db.writeRows([
+    { table: "exercises", row: mine },
+    { table: "exercise_sets", row: setRow(mine.id) },
+    { table: "prefs", row: { id: "groups", value: JSON.stringify({ order: ["Chest"], names: { Chest: "Chest" } }), deleted_at: null } }
+  ]);
+  await client.requestSync();
+  await settled();
+  await store.initStore();
+  const file = await store.exportData();
+  const job = context();
+  await worker.scheduled({ scheduledTime: Date.parse(file.exportedAt), cron: "43 2 * * *" }, env, job);
+  await job.settle();
+  const [{ data }] = rows(env, "SELECT data FROM backups");
+  const backup = JSON.parse(await new Response(new Blob([data]).stream().pipeThrough(new DecompressionStream("gzip"))).text());
+  assert.equal(file.data.exercises.length, 1);
+  assert.deepEqual(backup, JSON.parse(JSON.stringify(file)));
+});
+
 test("a backup holds exactly what the import reads and restores a fresh device", async () => {
   await reset();
   const mine = exerciseRow({ name: "Mine" });
