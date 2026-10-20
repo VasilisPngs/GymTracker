@@ -255,6 +255,32 @@ function prune(env, now) {
   return env.DB.prepare("DELETE FROM errors WHERE at < ?1").bind(now - RETENTION_MS).run();
 }
 
+const BACKUP_EVERY_MS = 7 * 86400000 - 3600000;
+const BACKUPS_KEPT = 8;
+const BACKUP_TABLES = TABLES.filter((table) => table !== "prefs");
+
+async function backup(env, now) {
+  const last = await env.DB.prepare("SELECT MAX(at) AS at FROM backups").first("at");
+  if (last !== null && now - last < BACKUP_EVERY_MS) return;
+  const results = await env.DB.batch([
+    ...BACKUP_TABLES.map((table) => env.DB.prepare(`SELECT ${Object.keys(SCHEMA[table]).join(", ")} FROM ${table}`)),
+    env.DB.prepare("SELECT value FROM prefs WHERE id = 'groups'")
+  ]);
+  const data = Object.fromEntries(BACKUP_TABLES.map((table, index) => [table, results[index].results || []]));
+  try {
+    data.groups = JSON.parse(results[BACKUP_TABLES.length].results[0].value);
+  } catch {}
+  data.groups ||= { order: [], names: {} };
+  const gzip = new Blob([JSON.stringify({ exportedAt: new Date(now).toISOString(), data })]).stream().pipeThrough(new CompressionStream("gzip"));
+  await env.DB.batch([
+    env.DB.prepare("INSERT INTO backups (at, data) VALUES (?1, ?2)").bind(now, new Uint8Array(await new Response(gzip).arrayBuffer())),
+    env.DB.prepare("DELETE FROM backups WHERE at < (SELECT at FROM backups ORDER BY at DESC LIMIT 1 OFFSET ?1)").bind(BACKUPS_KEPT - 1)
+  ]);
+}
+
+const reportCron = (env) => (error) =>
+  recordError(env, { kind: "cron", message: String(error && error.message ? error.message : error), stack: error && error.stack, route: "/cron" });
+
 async function handleReport(request, env) {
   const now = Date.now();
   if (now - reportWindow > REPORT_WINDOW_MS) {
@@ -354,10 +380,7 @@ export default {
   },
 
   async scheduled(controller, env, ctx) {
-    ctx.waitUntil(
-      prune(env, controller.scheduledTime).catch((error) =>
-        recordError(env, { kind: "cron", message: String(error && error.message ? error.message : error), stack: error && error.stack, route: "/cron" })
-      )
-    );
+    ctx.waitUntil(prune(env, controller.scheduledTime).catch(reportCron(env)));
+    ctx.waitUntil(backup(env, controller.scheduledTime).catch(reportCron(env)));
   }
 };

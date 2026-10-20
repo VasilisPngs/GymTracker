@@ -1,0 +1,4 @@
+CREATE TABLE backups (
+  at INTEGER PRIMARY KEY,
+  data BLOB NOT NULL
+);
