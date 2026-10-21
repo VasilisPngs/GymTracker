@@ -288,10 +288,6 @@ input:focus-visible {
   inset: 4px;
 }
 
-.icon-btn.selected {
-  color: var(--md-primary);
-}
-
 .navbar {
   position: fixed;
   left: 0;
@@ -606,11 +602,6 @@ input:focus-visible {
   overflow-x: auto;
   overflow-y: hidden;
   scrollbar-width: none;
-}
-
-.chips.wrap {
-  flex-wrap: wrap;
-  overflow: visible;
 }
 
 .chips.more-end {
