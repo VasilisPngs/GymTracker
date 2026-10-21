@@ -278,7 +278,7 @@ export function snackbar(message) {
   const host = document.getElementById("snackbar-host");
   const node = el("div", { class: "snackbar", text: message });
   if (host.matches(":popover-open")) host.hidePopover();
-  host.append(node);
+  host.replaceChildren(node);
   host.showPopover();
   const drop = () => {
     node.remove();
@@ -340,7 +340,9 @@ function modal(dialog, surface, onClose, ready) {
   });
   dialog.addEventListener("close", close);
   dialog.addEventListener("click", (event) => {
-    if (event.target === dialog) close();
+    if (event.target !== dialog) return;
+    const box = surface.getBoundingClientRect();
+    if (event.clientX < box.left || event.clientX > box.right || event.clientY < box.top || event.clientY > box.bottom) close();
   });
   ready(close);
   host.append(dialog);
@@ -401,10 +403,12 @@ function dragToClose(sheet, close) {
 }
 
 export function openSheet(build, onClose) {
-  const sheet = el("div", { class: "sheet" }, el("div", { class: "sheet-handle" }));
+  const handle = el("button", { class: "sheet-handle", type: "button" });
+  const sheet = el("div", { class: "sheet" }, handle);
   const dialog = el("dialog", { class: "sheet-backdrop", tabIndex: -1 }, sheet);
   return modal(dialog, sheet, onClose, (close) => {
     dragToClose(sheet, close);
+    handle.addEventListener("click", close);
     append(sheet, build(close));
   });
 }
