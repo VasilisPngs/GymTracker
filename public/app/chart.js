@@ -26,7 +26,7 @@ export function sparkline(series) {
     const [x3, y3] = at(index + 2);
     line += ` C${(x1 + (x2 - x0) / 6).toFixed(2)} ${clamp(y1 + (y2 - y0) / 6).toFixed(2)} ${(x2 - (x3 - x1) / 6).toFixed(2)} ${clamp(y2 - (y3 - y1) / 6).toFixed(2)} ${x2.toFixed(2)} ${y2.toFixed(2)}`;
   }
-  return svg("svg", { class: "spark", viewBox: `0 0 ${width} ${height}`, preserveAspectRatio: "none" }, [
+  return svg("svg", { class: "spark", viewBox: `0 0 ${width} ${height}`, preserveAspectRatio: "none", "aria-hidden": "true" }, [
     svg("path", { class: "area", d: `${line} L${width} ${height} L0 ${height} Z` }),
     svg("path", { d: line, "vector-effect": "non-scaling-stroke" })
   ]);
@@ -72,7 +72,7 @@ export function progressChart(points, { format, axis, onSelect }) {
     ...dots
   ]);
   const labels = points.length > 1 ? [axis(first), axis(points[points.length - 1].at)] : [axis(first)];
-  const chart = el("div", { class: points.length > 24 ? "chart dense" : "chart" }, [plot, el("div", { class: points.length > 1 ? "chart-axis" : "chart-axis single" }, labels.map((text) => el("span", { text })))]);
+  const chart = el("div", { class: points.length > 24 ? "chart dense" : "chart", ariaHidden: "true" }, [plot, el("div", { class: points.length > 1 ? "chart-axis" : "chart-axis single" }, labels.map((text) => el("span", { text })))]);
   let selected = -1;
   const select = (index) => {
     if (index === selected) return;

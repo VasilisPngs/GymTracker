@@ -543,8 +543,16 @@ label.list-item {
 }
 
 .drag-handle {
+  flex: none;
   display: grid;
   place-items: center;
+  width: 44px;
+  height: 44px;
+  margin-inline: -12px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
   color: var(--md-on-surface-variant);
   touch-action: none;
   cursor: grab;
@@ -2008,4 +2016,46 @@ body:has(.view :is(input[type="text"], textarea):focus) :is(.navbar, .timer-bar)
 
 .list-item.add > .icon:first-child {
   color: inherit;
+}
+
+.tooltip {
+  position: fixed;
+  inset: auto;
+  min-width: 40px;
+  max-width: 200px;
+  min-height: 24px;
+  margin: 0;
+  padding: 4px 8px;
+  border: 0;
+  border-radius: 4px;
+  background: var(--md-inverse-surface);
+  color: var(--md-inverse-on-surface);
+  font: 400 0.75rem/1rem var(--md-font);
+  letter-spacing: 0.025rem;
+  text-align: center;
+  pointer-events: none;
+  animation: fade-in var(--md-fast-effects);
+}
+
+.announcer {
+  position: fixed;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dialog,
+  .dialog::backdrop,
+  .sheet,
+  .sheet-backdrop::backdrop,
+  .menu,
+  .snackbar,
+  .timer-bar,
+  .tooltip {
+    animation: none;
+    transition: none;
+  }
 }

@@ -15,7 +15,7 @@ function delta(value, before) {
   if (before === null) return null;
   const change = tenths(tenths(value) - tenths(before));
   if (change === 0) return el("span", { class: "delta", text: "–" });
-  return el("span", { class: "delta num" }, [icon(change > 0 ? "arrowUp" : "arrowDown"), number(Math.abs(change))]);
+  return el("span", { class: "delta num" }, [change > 0 ? icon("arrowUp", t("increase")) : icon("arrowDown", t("decrease")), number(Math.abs(change))]);
 }
 
 function stat(label, value, before) {
@@ -109,7 +109,7 @@ export function renderStats(container) {
 }
 
 export function renderProgress(container, params) {
-  barLead.append(iconButton("back", () => goBack("/stats")));
+  barLead.append(iconButton("back", t("back"), () => goBack("/stats")));
   const progress = exerciseProgress().find((entry) => entry.exercise.id === params.id);
   if (!progress) {
     container.append(notFound(t("exerciseNotFound")));

@@ -1,4 +1,4 @@
-import { el, icon, formatDuration } from "./dom.js";
+import { el, icon, formatDuration, announce } from "./dom.js";
 import { t } from "./i18n.js";
 import { scheduleRest, cancelRest } from "./push.js";
 import { readLocal, writeLocal } from "./db.js";
@@ -50,11 +50,12 @@ export const resting = () => deadline !== null;
 
 function build(bar) {
   value = el("span", { class: "timer-value num" });
+  bar.ariaLabel = t("rest");
   bar.replaceChildren(
     icon("timer"),
     value,
-    el("button", { class: "btn text", type: "button", text: "−30", onclick: () => adjust(-30) }),
-    el("button", { class: "btn text", type: "button", text: "+30", onclick: () => adjust(30) }),
+    el("button", { class: "btn text", type: "button", text: "−30", ariaLabel: t("restLess"), onclick: () => adjust(-30) }),
+    el("button", { class: "btn text", type: "button", text: "+30", ariaLabel: t("restMore"), onclick: () => adjust(30) }),
     el("button", { class: "btn", type: "button", text: t("timerSkip"), onclick: stopRest })
   );
 }
@@ -70,7 +71,10 @@ function paint() {
   }
   const left = deadline - Date.now();
   if (left <= 0) {
-    if (left > -1000) beep();
+    if (left > -1000) {
+      beep();
+      announce(t("restOver"));
+    }
     stopRest();
     return;
   }
