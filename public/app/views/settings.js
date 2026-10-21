@@ -159,18 +159,18 @@ async function rename(id) {
 
 function groupRow(id, count) {
   return el("div", { class: "list-item manage", "data-key": id }, [
-    count > 1 ? el("span", { class: "drag-handle" }, icon("grip")) : null,
+    count > 1 ? el("button", { class: "drag-handle", type: "button", ariaLabel: t("moveNamed", { name: groupName(id) }), ariaHasPopup: "menu", ariaExpanded: "false" }, icon("grip")) : null,
     el("button", { class: "grow", type: "button", text: groupName(id), onclick: () => rename(id) }),
-    iconButton("trash", async () => {
+    iconButton("trash", t("deleteNamed", { name: groupName(id) }), async () => {
       if (await confirmDelete(id)) deleteGroup(id);
     })
   ]);
 }
 
 export function renderGroups(container) {
-  barLead.append(iconButton("back", () => goBack("/settings")));
+  barLead.append(iconButton("back", t("back"), () => goBack("/settings")));
   barActions.append(
-    iconButton("add", async () => {
+    iconButton("add", t("addGroup"), async () => {
       const name = await promptDialog(t("addGroup"), "", { label: t("namePlaceholder"), action: t("add"), required: true });
       if (name) await addGroup(name);
     })

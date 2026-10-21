@@ -1,4 +1,4 @@
-import { el, icon, iconButton, stepper, openDialog, popMenu, confirmDialog, promptDialog, chooseDialog, selectField, chipStrip, filterChip, setIndex, swipeAction, formatDuration, emptyState, notFound } from "../dom.js";
+import { el, icon, iconButton, moreButton, stepper, openDialog, popMenu, confirmDialog, promptDialog, chooseDialog, selectField, chipStrip, filterChip, setIndex, swipeAction, formatDuration, emptyState, notFound } from "../dom.js";
 import { t, tn, formatter, historyLoss, weightFormat } from "../i18n.js";
 import {
   groupOrder,
@@ -121,7 +121,7 @@ export function renderExercises(container) {
   const stored = readLocal(GROUP_KEY);
   const active = groups.includes(stored) ? stored : null;
   container.dataset.title = t("exercisesTitle");
-  barActions.append(iconButton("add", () => openCreator(active)));
+  barActions.append(iconButton("add", t("newExercise"), () => openCreator(active)));
   if (groups.length > 1) container.append(el("div", { class: "list-bar" }, groupChips(groups, active)));
   if (groups.length === 0) {
     const empty = emptyState("dumbbell", t("noExercises"), t("noExercisesHint"), el("button", { class: "btn", type: "button", text: t("newExercise"), onclick: () => openCreator(null) }));
@@ -144,17 +144,15 @@ async function editText(row, column, title, hint) {
 function editRest(row) {
   openDialog((close) => [
     el("h2", { text: t("rest") }),
-    stepper(row.rest_seconds, 15, 0, (value) => updateExercise(row.id, { rest_seconds: value || null }), { duration: true }),
+    stepper(row.rest_seconds, 15, 0, (value) => updateExercise(row.id, { rest_seconds: value || null }), { duration: true, label: t("rest") }),
     el("p", { text: t("restHint") }),
     el("div", { class: "dialog-actions" }, el("button", { class: "btn text", type: "button", text: t("done"), onclick: close }))
   ]);
 }
 
 export function restButton(row) {
-  return el("button", { class: "btn tonal", type: "button", onclick: () => editRest(row) }, [
-    icon("timer"),
-    el("span", { class: "num", text: row.rest_seconds ? formatDuration(row.rest_seconds) : t("restOff") })
-  ]);
+  const time = row.rest_seconds ? formatDuration(row.rest_seconds) : t("restOff");
+  return el("button", { class: "btn tonal", type: "button", ariaLabel: `${t("rest")}: ${time}`, ariaHasPopup: "dialog", onclick: () => editRest(row) }, [icon("timer"), el("span", { class: "num", text: time })]);
 }
 
 const cardParent = () => (currentRoute().tab === "/" ? "/" : "/exercises");
@@ -204,21 +202,21 @@ function openMenu(row, anchor) {
 function setRow(set, index) {
   const grid = el("div", { class: "set-grid plan" }, [
     setIndex(index, () => deleteSet(set.id)),
-    stepper(set.weight_kg, 2.5, 0, (value) => updateSet(set.id, { weight_kg: value }), { decimal: true }),
-    stepper(set.reps, 1, 0, (value) => updateSet(set.id, { reps: value }))
+    stepper(set.weight_kg, 2.5, 0, (value) => updateSet(set.id, { weight_kg: value }), { decimal: true, label: `${t("colWeight")}, ${t("setNumber", { n: index + 1 })}` }),
+    stepper(set.reps, 1, 0, (value) => updateSet(set.id, { reps: value }), { label: `${t("colReps")}, ${t("setNumber", { n: index + 1 })}` })
   ]);
   return swipeAction(grid, "trash", () => deleteSet(set.id));
 }
 
 export function renderExercise(container, params) {
-  barLead.append(iconButton("back", () => goBack(cardParent())));
+  barLead.append(iconButton("back", t("back"), () => goBack(cardParent())));
   const row = exercise(params.id);
   if (!row) {
     container.append(notFound(t("exerciseNotFound")));
     return;
   }
   const sets = setsOf(row.id);
-  barActions.append(iconButton("more", (event) => openMenu(row, event.currentTarget)));
+  barActions.append(moreButton(t("moreOptions"), (event) => openMenu(row, event.currentTarget)));
   container.dataset.title = row.name;
   container.dataset.subtitle = groupName(row.muscle_group);
 

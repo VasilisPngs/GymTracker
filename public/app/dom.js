@@ -54,19 +54,128 @@ const ICONS = {
   dropdown: "M459-381 314-526q-3-3-4.5-6.5T308-540q0-8 5.5-14t14.5-6h304q9 0 14.5 6t5.5 14q0 2-6 14L501-381q-5 5-10 7t-11 2q-6 0-11-2t-10-7Z"
 };
 
-export function icon(name) {
-  return svg("svg", { class: "icon", viewBox: "0 -960 960 960", "data-icon": name }, svg("path", { d: ICONS[name] }));
+export function icon(name, label) {
+  const meaning = label ? { role: "img", "aria-label": label } : { "aria-hidden": "true" };
+  return svg("svg", { class: "icon", viewBox: "0 -960 960 960", "data-icon": name, ...meaning }, svg("path", { d: ICONS[name] }));
 }
 
-export const iconButton = (name, onClick, props = {}) => el("button", { class: "icon-btn", type: "button", onclick: onClick, ...props }, icon(name));
+export const iconButton = (name, label, onClick, props = {}) => el("button", { class: "icon-btn", type: "button", ariaLabel: label, onclick: onClick, ...props }, icon(name));
+
+export const moreButton = (label, onOpen) => iconButton("more", label, onOpen, { ariaHasPopup: "menu", ariaExpanded: "false" });
+
+export const glide = () => (matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth");
+
+let ids = 0;
+const uid = () => `id-${++ids}`;
+
+const announcer = el("div", { class: "announcer", ariaLive: "polite" });
+
+export function announce(message) {
+  ([...document.querySelectorAll("dialog:modal")].pop() || document.body).append(announcer);
+  announcer.textContent = "";
+  setTimeout(() => (announcer.textContent = message), 100);
+}
+
+let tip = null;
+let tipTimer = 0;
+
+function hideTip() {
+  clearTimeout(tipTimer);
+  if (tip) tip.remove();
+  tip = null;
+}
+
+function showTip(target) {
+  hideTip();
+  if (!target.isConnected) return;
+  tip = el("div", { class: "tooltip", popover: "manual", ariaHidden: "true", text: target.ariaLabel });
+  document.body.append(tip);
+  tip.showPopover();
+  const box = target.getBoundingClientRect();
+  const above = box.top - tip.offsetHeight - 4;
+  tip.style.left = `${Math.min(Math.max(8, box.left + box.width / 2 - tip.offsetWidth / 2), innerWidth - tip.offsetWidth - 8)}px`;
+  tip.style.top = `${above >= 8 ? above : box.bottom + 4}px`;
+}
+
+export function startTooltips() {
+  document.addEventListener("pointerover", (event) => {
+    const target = event.pointerType === "mouse" ? event.target.closest(".icon-btn[aria-label]") : null;
+    if (!target || target.contains(event.relatedTarget)) return;
+    clearTimeout(tipTimer);
+    tipTimer = setTimeout(() => showTip(target), 500);
+  });
+  document.addEventListener("pointerout", (event) => {
+    const target = event.target.closest(".icon-btn");
+    if (target && !target.contains(event.relatedTarget)) hideTip();
+  });
+  document.addEventListener("focusin", (event) => {
+    if (event.target.matches(".icon-btn[aria-label]:focus-visible")) showTip(event.target);
+  });
+  document.addEventListener("focusout", hideTip);
+  document.addEventListener("pointerdown", hideTip, true);
+  document.addEventListener("keydown", (event) => {
+    if (event.key === "Escape") hideTip();
+  });
+  addEventListener("scroll", hideTip, { capture: true, passive: true });
+}
+
+const ARROWS = { ArrowDown: 1, ArrowRight: 1, ArrowUp: -1, ArrowLeft: -1 };
+
+export function startArrowKeys() {
+  document.addEventListener("keydown", (event) => {
+    const step = ARROWS[event.key];
+    if (!step || event.altKey || event.ctrlKey || event.metaKey || event.target.matches("input[type=text], textarea")) return;
+    const group = event.target.closest(".list, .chips");
+    if (!group) return;
+    const items = [...group.querySelectorAll("button:not(:disabled), a[href], input:not(:disabled)")].filter((node) => node.closest(".list, .chips") === group);
+    const index = items.indexOf(event.target);
+    if (index < 0) return;
+    event.preventDefault();
+    items[(index + step + items.length) % items.length].focus();
+  });
+}
+
+function refocus(key, frames = 30) {
+  requestAnimationFrame(() => {
+    const active = document.activeElement;
+    const handle = document.querySelector(`[data-key="${CSS.escape(key)}"] .drag-handle`);
+    if (handle && handle !== active && (!active || active === document.body || !active.isConnected)) handle.focus();
+    if (frames > 0) refocus(key, frames - 1);
+  });
+}
 
 const rootLength = (name) => parseFloat(getComputedStyle(document.documentElement).getPropertyValue(name)) || 0;
 
 export function sortable(list, onSort) {
+  let dragged = null;
+  list.addEventListener("click", (event) => {
+    const handle = event.target.closest(".drag-handle");
+    if (!handle) return;
+    if (dragged === handle) {
+      dragged = null;
+      return;
+    }
+    const rows = [...list.children];
+    const row = rows.find((child) => child.contains(handle));
+    const from = rows.indexOf(row);
+    const move = (to) => {
+      const keys = rows.map((node) => node.dataset.key);
+      keys.splice(to, 0, keys.splice(from, 1)[0]);
+      onSort(keys);
+      refocus(row.dataset.key);
+    };
+    popMenu(handle, [
+      [
+        { icon: "arrowUp", label: t("moveUp"), disabled: from === 0, onSelect: () => move(from - 1) },
+        { icon: "arrowDown", label: t("moveDown"), disabled: from === rows.length - 1, onSelect: () => move(from + 1) }
+      ]
+    ]);
+  });
   list.addEventListener("pointerdown", (event) => {
     const handle = event.target.closest(".drag-handle");
     if (!handle || event.button > 0) return;
     event.preventDefault();
+    dragged = null;
     const rows = [...list.children];
     const row = rows.find((child) => child.contains(handle));
     const from = rows.indexOf(row);
@@ -102,6 +211,7 @@ export function sortable(list, onSort) {
       layout();
     };
     const end = () => {
+      dragged = Math.abs(pointerY - startY) > 4 ? handle : null;
       cancelAnimationFrame(frame);
       handle.removeEventListener("pointermove", move);
       handle.removeEventListener("pointerup", end);
@@ -143,7 +253,7 @@ export function notFound(title) {
 }
 
 export function switchInput(checked, onChange) {
-  return el("input", { type: "checkbox", class: "switch", checked, onchange: (event) => onChange(event.target.checked) });
+  return el("input", { type: "checkbox", class: "switch", role: "switch", checked, onchange: (event) => onChange(event.target.checked) });
 }
 
 const DISMISS_DISTANCE = 56;
@@ -239,8 +349,8 @@ export function swipeAction(content, symbol, onAction) {
 
 export function setIndex(index, onDelete) {
   const text = String(index + 1);
-  if (!onDelete || matchMedia("(pointer: coarse)").matches) return el("span", { class: "set-index", text });
-  return el("button", { class: "set-index", type: "button", text, onclick: (event) => popMenu(event.currentTarget, [[{ icon: "trash", label: t("deleteSet"), onSelect: onDelete }]]) });
+  if (!onDelete) return el("span", { class: "set-index", text });
+  return el("button", { class: "set-index", type: "button", text, ariaLabel: t("setNumber", { n: text }), ariaHasPopup: "menu", ariaExpanded: "false", onclick: (event) => popMenu(event.currentTarget, [[{ icon: "trash", label: t("deleteSet"), onSelect: onDelete }]]) });
 }
 
 function edgeFade(strip) {
@@ -253,7 +363,7 @@ function edgeFade(strip) {
   return strip;
 }
 
-export const filterChip = (label, selected, onClick) => el("button", { class: selected ? "chip on" : "chip", type: "button", onclick: onClick }, [selected ? icon("check") : null, label]);
+export const filterChip = (label, selected, onClick) => el("button", { class: selected ? "chip on" : "chip", type: "button", ariaPressed: String(selected), onclick: onClick }, [selected ? icon("check") : null, label]);
 
 export function chipStrip(chips) {
   const strip = el("div", { class: "chips" }, chips);
@@ -280,6 +390,7 @@ export function snackbar(message) {
   if (host.matches(":popover-open")) host.hidePopover();
   host.replaceChildren(node);
   host.showPopover();
+  announce(message);
   const drop = () => {
     node.remove();
     if (!host.children.length && host.matches(":popover-open")) host.hidePopover();
@@ -345,11 +456,17 @@ function modal(dialog, surface, onClose, ready) {
     if (event.clientX < box.left || event.clientX > box.right || event.clientY < box.top || event.clientY > box.bottom) close();
   });
   ready(close);
+  const heading = surface.querySelector("h2");
+  if (heading) {
+    heading.id ||= uid();
+    dialog.setAttribute("aria-labelledby", heading.id);
+  }
   host.append(dialog);
   lockPage();
   dialog.showModal();
   const field = dialog.querySelector("input:not([type=radio]), textarea");
-  (field && matchMedia("(pointer: fine)").matches ? field : dialog).focus();
+  const first = dialog.querySelector("input[type=radio]:checked, button:not(:disabled), [href]");
+  (field ? (matchMedia("(pointer: fine)").matches ? field : dialog) : first || dialog).focus();
   return close;
 }
 
@@ -403,7 +520,7 @@ function dragToClose(sheet, close) {
 }
 
 export function openSheet(build, onClose) {
-  const handle = el("button", { class: "sheet-handle", type: "button" });
+  const handle = el("button", { class: "sheet-handle", type: "button", ariaLabel: t("close") });
   const sheet = el("div", { class: "sheet" }, handle);
   const dialog = el("dialog", { class: "sheet-backdrop", tabIndex: -1 }, sheet);
   return modal(dialog, sheet, onClose, (close) => {
@@ -413,8 +530,8 @@ export function openSheet(build, onClose) {
   });
 }
 
-export function openDialog(build, onClose) {
-  const dialog = el("dialog", { class: "dialog", tabIndex: -1 });
+export function openDialog(build, onClose, role = null) {
+  const dialog = el("dialog", { class: "dialog", tabIndex: -1, role });
   return modal(dialog, dialog, onClose, (close) => append(dialog, build(close)));
 }
 
@@ -473,7 +590,8 @@ export function confirmDialog(title, message, action) {
           })
         ])
       ],
-      () => resolve(answer)
+      () => resolve(answer),
+      "alertdialog"
     );
   });
 }
@@ -481,12 +599,13 @@ export function confirmDialog(title, message, action) {
 export function chooseDialog(title, options, current) {
   return new Promise((resolve) => {
     let answer = null;
+    const heading = el("h2", { id: uid(), text: title });
     openDialog(
       (close) => [
-        el("h2", { text: title }),
+        heading,
         el(
           "div",
-          { class: "choices" },
+          { class: "choices", role: "radiogroup", "aria-labelledby": heading.id },
           options.map((option) =>
             el("label", { class: "choice" }, [
               el("input", {
@@ -510,10 +629,11 @@ export function chooseDialog(title, options, current) {
 }
 
 export function selectField(label, text, onClick) {
-  const value = el("span", { class: "select-value", text });
+  const value = el("span", { class: "select-value", id: uid(), text });
+  const caption = el("span", { id: uid(), text: label });
   const field = el("div", { class: text ? "field select filled" : "field select" }, [
-    el("button", { class: "select-button", type: "button", onclick: onClick }, [value, icon("dropdown")]),
-    el("span", { text: label })
+    el("button", { class: "select-button", type: "button", ariaHasPopup: "dialog", "aria-labelledby": `${caption.id} ${value.id}`, onclick: onClick }, [value, icon("dropdown")]),
+    caption
   ]);
   field.show = (next) => {
     value.textContent = next;
@@ -523,7 +643,7 @@ export function selectField(label, text, onClick) {
 }
 
 function menuItem(item, close) {
-  return el("button", { class: "menu-item", type: "button", disabled: item.disabled, onclick: () => close(item.onSelect) }, [
+  return el("button", { class: "menu-item", type: "button", role: "menuitem", disabled: item.disabled, onclick: () => close(item.onSelect) }, [
     item.icon ? icon(item.icon) : null,
     el("span", { class: "menu-label" }, [el("span", { text: item.label }), item.detail ? el("span", { class: "menu-detail", text: item.detail }) : null])
   ]);
@@ -532,11 +652,12 @@ function menuItem(item, close) {
 export function popMenu(anchor, sections) {
   const host = document.getElementById("dialog-host");
   const box = anchor.getBoundingClientRect();
-  const dialog = el("dialog", { class: "menu-backdrop", tabIndex: -1 });
+  const dialog = el("dialog", { class: "menu-backdrop", tabIndex: -1, ariaLabel: anchor.ariaLabel || anchor.textContent });
   let closed = false;
   const close = (after) => {
     if (closed) return;
     closed = true;
+    anchor.ariaExpanded = "false";
     dialog.classList.add("closing");
     let done = false;
     const finish = () => {
@@ -551,7 +672,7 @@ export function popMenu(anchor, sections) {
     });
     setTimeout(finish, 300);
   };
-  const menu = el("div", { class: "menu" }, sections.map((items) => el("div", { class: "menu-section" }, items.map((item) => menuItem(item, close)))));
+  const menu = el("div", { class: "menu", role: "menu" }, sections.map((items) => el("div", { class: "menu-section", role: "none" }, items.map((item) => menuItem(item, close)))));
   const width = document.documentElement.clientWidth;
   if (box.left + box.width / 2 < width / 2) {
     menu.style.left = `${box.left}px`;
@@ -567,9 +688,22 @@ export function popMenu(anchor, sections) {
   dialog.addEventListener("pointerdown", (event) => {
     if (event.target === dialog) close();
   });
+  menu.addEventListener("keydown", (event) => {
+    if (event.key === "Tab") {
+      event.preventDefault();
+      return close();
+    }
+    const items = [...menu.querySelectorAll(".menu-item:not(:disabled)")];
+    const index = items.indexOf(document.activeElement);
+    const next = { ArrowDown: index + 1, ArrowRight: index + 1, ArrowUp: index - 1, ArrowLeft: index - 1, Home: 0, End: items.length - 1 }[event.key];
+    if (next === undefined || !items.length) return;
+    event.preventDefault();
+    items[index < 0 ? 0 : (next + items.length) % items.length].focus();
+  });
   host.append(dialog);
+  anchor.ariaExpanded = "true";
   dialog.showModal();
-  dialog.focus();
+  (menu.querySelector(".menu-item:not(:disabled)") || dialog).focus();
   const below = innerHeight - rootLength("--navbar") - 8 - box.bottom;
   const above = box.top - rootLength("--topbar") - 8;
   if (menu.offsetHeight > below && above > below) {
@@ -606,6 +740,7 @@ export function stepper(value, step, min, onCommit, options = {}) {
       input.value = show(current);
       onCommit(current);
     },
+    ariaLabel: options.label,
     onfocus: (event) => event.target.select()
   });
   const bump = (delta) => {
@@ -614,5 +749,5 @@ export function stepper(value, step, min, onCommit, options = {}) {
     input.value = show(next);
     onCommit(next);
   };
-  return el("div", { class: "stepper" }, [el("button", { type: "button", onclick: () => bump(-step) }, icon("minus")), input, el("button", { type: "button", onclick: () => bump(step) }, icon("add"))]);
+  return el("div", { class: "stepper", role: "group", ariaLabel: options.label }, [el("button", { type: "button", ariaLabel: t("decrease"), onclick: () => bump(-step) }, icon("minus")), input, el("button", { type: "button", ariaLabel: t("increase"), onclick: () => bump(step) }, icon("add"))]);
 }

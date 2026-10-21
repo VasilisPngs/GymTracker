@@ -1,3 +1,5 @@
+import { glide } from "./dom.js";
+
 function installed() {
   return navigator.standalone === true;
 }
@@ -89,7 +91,7 @@ function restoreTop(event) {
     if (token !== restoreToken) return;
     if (location.pathname === path && scrollY > top + 1) {
       restoreToken += 1;
-      scrollTo({ top, behavior: "smooth" });
+      scrollTo({ top, behavior: glide() });
     }
   };
   visualViewport.addEventListener("resize", () => requestAnimationFrame(settle), { once: true });

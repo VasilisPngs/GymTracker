@@ -1,4 +1,4 @@
-import { el, icon, iconButton, stepper, popMenu, confirmDialog, promptDialog, chipStrip, filterChip, setIndex, swipeAction, sortable, formatDuration, emptyState, snackbar } from "../dom.js";
+import { el, icon, iconButton, moreButton, stepper, popMenu, confirmDialog, promptDialog, chipStrip, filterChip, setIndex, swipeAction, sortable, formatDuration, emptyState, snackbar } from "../dom.js";
 import { t } from "../i18n.js";
 import {
   groupName,
@@ -103,9 +103,9 @@ function programMenu(row, anchor) {
 function programRow(item, count) {
   const owner = exercise(item.exercise_id);
   return el("div", { class: "list-item manage", "data-key": item.id }, [
-    count > 1 ? el("span", { class: "drag-handle" }, icon("grip")) : null,
+    count > 1 ? el("button", { class: "drag-handle", type: "button", ariaLabel: t("moveNamed", { name: owner.name }), ariaHasPopup: "menu", ariaExpanded: "false" }, icon("grip")) : null,
     el("span", { class: "grow" }, [el("div", { text: owner.name }), el("div", { class: "supporting", text: groupName(owner.muscle_group) })]),
-    iconButton("close", () => removeFromProgram(item.id))
+    iconButton("close", t("removeNamed", { name: owner.name }), () => removeFromProgram(item.id))
   ]);
 }
 
@@ -113,8 +113,8 @@ function renderPrograms(container) {
   const list = programs();
   const active = selectedProgram();
   container.dataset.title = t("workoutTitle");
-  if (active) barActions.append(iconButton("more", (event) => programMenu(active, event.currentTarget)));
-  barActions.append(iconButton("add", newProgram));
+  if (active) barActions.append(moreButton(t("moreOptions"), (event) => programMenu(active, event.currentTarget)));
+  barActions.append(iconButton("add", t("newProgram"), newProgram));
   const empty = el("button", { class: "btn tonal wide", type: "button", text: t("startEmpty"), onclick: () => begin(null) });
   if (!active) {
     const state = emptyState("dumbbell", t("noPrograms"), t("noProgramsHint"), el("button", { class: "btn", type: "button", text: t("newProgram"), onclick: newProgram }));
@@ -139,17 +139,20 @@ function renderPrograms(container) {
 function loggedRow(owner, set, index) {
   const grid = el("div", { class: set.done_at ? "set-grid done" : "set-grid" }, [
     setIndex(index, () => deleteWorkoutSet(set.id)),
-    stepper(set.weight_kg, 2.5, 0, (value) => updateWorkoutSet(set.id, { weight_kg: value }), { decimal: true }),
-    stepper(set.reps, 1, 0, (value) => updateWorkoutSet(set.id, { reps: value })),
+    stepper(set.weight_kg, 2.5, 0, (value) => updateWorkoutSet(set.id, { weight_kg: value }), { decimal: true, label: `${t("colWeight")}, ${t("setNumber", { n: index + 1 })}` }),
+    stepper(set.reps, 1, 0, (value) => updateWorkoutSet(set.id, { reps: value }), { label: `${t("colReps")}, ${t("setNumber", { n: index + 1 })}` }),
     el(
       "button",
       {
         class: set.done_at ? "check on" : "check",
         type: "button",
+        ariaLabel: t("setDone", { n: index + 1 }),
+        ariaPressed: String(Boolean(set.done_at)),
         onclick: async (event) => {
           const check = event.currentTarget;
           const done = await toggleWorkoutSet(set.id);
           check.classList.toggle("on", done);
+          check.ariaPressed = String(done);
           grid.classList.toggle("done", done);
           if (done) startRest(owner.rest_seconds, owner.name);
         }
@@ -195,7 +198,7 @@ function itemBlock(item, index, total) {
     el("div", { class: "exercise-foot" }, [
       el("button", { class: "btn tonal grow", type: "button", onclick: () => addWorkoutSet(item.id) }, [icon("add"), t("addSet")]),
       restButton(owner),
-      iconButton("more", (event) => itemMenu(item, owner, index, total, event.currentTarget))
+      moreButton(t("moreFor", { name: owner.name }), (event) => itemMenu(item, owner, index, total, event.currentTarget))
     ])
   );
   return el("section", { class: "group" }, [el("h2", { text: `${owner.name} (${groupName(owner.muscle_group)})` }), card]);
@@ -235,7 +238,7 @@ function workoutMenu(row, anchor) {
 function renderActive(container, row) {
   const items = workoutItems(row.id);
   barActions.append(
-    iconButton("more", (event) => workoutMenu(row, event.currentTarget)),
+    moreButton(t("moreOptions"), (event) => workoutMenu(row, event.currentTarget)),
     el("button", { class: "btn", type: "button", text: t("finishShort"), onclick: () => finish(row) })
   );
   container.dataset.title = row.title || t("workoutTitle");

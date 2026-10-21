@@ -1,4 +1,4 @@
-import { el, icon, iconButton, stepper, popMenu, confirmDialog, emptyState, notFound, setIndex } from "../dom.js";
+import { el, icon, iconButton, moreButton, stepper, popMenu, confirmDialog, emptyState, notFound, setIndex } from "../dom.js";
 import { t, tn, locale, formatter, relativeDay, daysBetween } from "../i18n.js";
 import { workoutHistory, finishedWorkout, updateWorkoutSet, discardWorkout, groupName } from "../store.js";
 import { goBack, previousPath } from "../router.js";
@@ -38,7 +38,7 @@ export function historyRow(session) {
 }
 
 export function renderHistory(container) {
-  barLead.append(iconButton("back", () => goBack("/stats")));
+  barLead.append(iconButton("back", t("back"), () => goBack("/stats")));
   container.dataset.title = t("historyTitle");
   const sessions = workoutHistory();
   if (sessions.length === 0) {
@@ -82,21 +82,21 @@ function recordMenu(row, anchor, parent) {
 function recordSet(set, index) {
   return el("div", { class: "set-grid plan" }, [
     setIndex(index),
-    stepper(set.weight_kg, 2.5, 0, (value) => updateWorkoutSet(set.id, { weight_kg: value }), { decimal: true }),
-    stepper(set.reps, 1, 0, (value) => updateWorkoutSet(set.id, { reps: value }))
+    stepper(set.weight_kg, 2.5, 0, (value) => updateWorkoutSet(set.id, { weight_kg: value }), { decimal: true, label: `${t("colWeight")}, ${t("setNumber", { n: index + 1 })}` }),
+    stepper(set.reps, 1, 0, (value) => updateWorkoutSet(set.id, { reps: value }), { label: `${t("colReps")}, ${t("setNumber", { n: index + 1 })}` })
   ]);
 }
 
 export function renderRecord(container, params) {
   const parent = parentPath();
-  barLead.append(iconButton("back", () => goBack(parent)));
+  barLead.append(iconButton("back", t("back"), () => goBack(parent)));
   const session = finishedWorkout(params.id);
   if (!session) {
     container.append(notFound(t("workoutNotFound")));
     return;
   }
   const row = session.workout;
-  barActions.append(iconButton("more", (event) => recordMenu(row, event.currentTarget, parent)));
+  barActions.append(moreButton(t("moreOptions"), (event) => recordMenu(row, event.currentTarget, parent)));
   const thisYear = new Date(row.started_at).getFullYear() === new Date().getFullYear();
   const when = formatter(Intl.DateTimeFormat, { weekday: "long", day: "numeric", month: "long", year: thisYear ? undefined : "numeric", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(row.started_at);
   container.dataset.title = workoutName(row);
