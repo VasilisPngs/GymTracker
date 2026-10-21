@@ -34,6 +34,8 @@
   --md-secondary: light-dark(#575f72, #bfc6dc);
   --md-secondary-container: light-dark(#dbe2f9, #343b4d);
   --md-on-secondary-container: light-dark(#4a5264, #b7bfd5);
+  --md-tertiary-container: light-dark(#e4ceff, #e4ceff);
+  --md-on-tertiary-container: light-dark(#54436b, #54436b);
   --md-error-container: light-dark(#fa746f, #871f21);
   --md-on-error-container: light-dark(#6e0a12, #ff9993);
   --md-surface: light-dark(#faf9fe, #0d0e12);
@@ -160,7 +162,7 @@ a {
   fill: currentColor;
 }
 
-:where(.icon-btn, .btn, .chip, .nav-indicator, .list-item.action, .manage, .menu-item, .set-index, .check, .stepper button, .select-button)::after {
+:where(.icon-btn, .btn, .chip, .nav-indicator, .list-item.action, label.list-item, .manage, .menu-item, .set-index, .check, .stepper button)::after {
   content: "";
   position: absolute;
   inset: 0;
@@ -172,14 +174,14 @@ a {
 }
 
 @media (hover: hover) {
-  :is(.icon-btn, .btn, .chip, .list-item.action, .menu-item, button.set-index, .check, .stepper button, .select-button):not(:disabled):hover::after,
+  :is(.icon-btn, .btn, .chip, .list-item.action, label.list-item, .menu-item, button.set-index, .check, .stepper button):not(:disabled):hover::after,
   .nav-item:hover .nav-indicator::after,
   .manage:has(> .grow:hover)::after {
     opacity: 0.08;
   }
 }
 
-:is(.icon-btn, .btn, .chip, .list-item.action, .menu-item, button.set-index, .check, .stepper button, .select-button):not(:disabled):active::after,
+:is(.icon-btn, .btn, .chip, .list-item.action, label.list-item, .menu-item, button.set-index, .check, .stepper button):not(:disabled):active::after,
 .nav-item:active .nav-indicator::after,
 .manage:has(> .grow:active)::after {
   opacity: 0.1;
@@ -452,11 +454,12 @@ input:focus-visible {
   width: 100%;
 }
 
-.list-item.action {
+.list-item.action,
+label.list-item {
   cursor: pointer;
 }
 
-:is(.list-item.action, .manage, .menu-item)::after {
+:is(.list-item.action, label.list-item, .manage, .menu-item)::after {
   background: var(--md-on-surface);
 }
 
@@ -487,12 +490,14 @@ input:focus-visible {
 
 @media (hover: hover) {
   .list > .list-item.action:not(:disabled):hover,
+  .list > label.list-item:hover,
   .list > .manage:has(> .grow:hover) {
     border-radius: 12px;
   }
 }
 
 .list > .list-item.action:not(:disabled):active,
+.list > label.list-item:active,
 .list > .manage:has(> .grow:active),
 .list > .dragging {
   border-radius: 16px;
@@ -546,18 +551,27 @@ input:focus-visible {
 }
 
 .sorting > * {
-  transition: transform var(--md-default-spatial);
+  transition: transform var(--md-default-spatial), background-color var(--md-default-effects), color var(--md-default-effects);
 }
 
-.sorting.settling > *,
-.sorting > .dragging {
+.sorting.settling > * {
   transition: none;
+}
+
+.sorting > .dragging {
+  transition: background-color var(--md-default-effects), color var(--md-default-effects);
 }
 
 .list > .dragging {
   z-index: 1;
+  background: var(--md-tertiary-container);
+  color: var(--md-on-tertiary-container);
   box-shadow: var(--md-shadow-4);
   cursor: grabbing;
+}
+
+.list > .dragging :is(.drag-handle, .supporting, .icon-btn) {
+  color: inherit;
 }
 
 .swipe {
@@ -897,6 +911,12 @@ html.locked {
   box-shadow: inset 0 0 0 1px var(--md-primary);
 }
 
+@media (hover: hover) {
+  .field :is(input, textarea, .select-button):hover:not(:focus) {
+    border-color: var(--md-on-surface);
+  }
+}
+
 .field input::placeholder {
   color: var(--md-on-surface-variant);
   opacity: 0;
@@ -993,7 +1013,6 @@ html.locked {
   overflow: visible;
   display: flex;
   flex-direction: column;
-  gap: 8px;
   pointer-events: none;
 }
 
@@ -1057,7 +1076,7 @@ html.locked {
   color: inherit;
 }
 
-:root[data-nav] .topbar {
+:root:is([data-nav="push"], [data-nav="pop"]) .topbar {
   view-transition-name: topbar;
 }
 
@@ -1067,6 +1086,10 @@ html.locked {
 
 :root[data-nav] .banner {
   view-transition-name: banner;
+}
+
+:root[data-nav] .timer-bar {
+  view-transition-name: timer;
 }
 
 :root[data-nav]::view-transition-old(root) {
@@ -1083,6 +1106,22 @@ html.locked {
 
 :root[data-nav="pop"]::view-transition-new(root) {
   animation-name: shared-axis-back-in, fade-in;
+}
+
+:root[data-nav="tab"]::view-transition-old(root) {
+  animation: fade-out var(--md-fast-effects) both;
+}
+
+:root[data-nav="tab"]::view-transition-new(root) {
+  animation: fade-in var(--md-default-effects) 149ms both;
+}
+
+:root[data-nav="tab"]::view-transition-old(navbar) {
+  display: none;
+}
+
+:root[data-nav="tab"]::view-transition-new(navbar) {
+  animation: none;
 }
 
 @keyframes shared-axis-out {
@@ -1171,7 +1210,7 @@ html.locked {
   padding: 0 24px;
   border-radius: 28px;
   font: 500 1rem/1.5rem var(--md-font);
-  letter-spacing: 0.009rem;
+  letter-spacing: 0.0125rem;
 }
 
 .btn.wide:not(:disabled):active {
@@ -1182,6 +1221,17 @@ html.locked {
   display: flex;
   flex-direction: column;
   gap: 8px;
+}
+
+@media (min-width: 600px) {
+  .btn.wide {
+    width: auto;
+    align-self: flex-end;
+  }
+
+  .actions {
+    flex-direction: row-reverse;
+  }
 }
 
 .exercise-card {
@@ -1310,7 +1360,7 @@ button.set-index {
   background: none;
   color: var(--md-on-surface);
   font: 500 1rem/1.5rem var(--md-font);
-  letter-spacing: 0.009rem;
+  letter-spacing: 0.0125rem;
   font-variant-numeric: tabular-nums;
   text-align: center;
   outline: none;
@@ -1355,6 +1405,16 @@ button.set-index {
 
 .exercise-foot .grow {
   flex: 1;
+}
+
+@media (min-width: 600px) {
+  .exercise-foot .grow {
+    flex: none;
+  }
+
+  .exercise-foot .icon-btn {
+    margin-inline-start: auto;
+  }
 }
 
 .exercise-card > .empty {
@@ -1423,6 +1483,7 @@ button.set-index {
   min-width: 56px;
   margin-inline-end: 4px;
   font: 400 1.375rem/1.75rem var(--md-font);
+  letter-spacing: 0;
   font-variant-numeric: tabular-nums;
 }
 
@@ -1483,6 +1544,7 @@ body:has(.view :is(input[type="text"], textarea):focus) :is(.navbar, .timer-bar)
 
 .stat-value b {
   font: 400 2.25rem/2.75rem var(--md-font);
+  letter-spacing: 0;
   font-variant-numeric: tabular-nums;
 }
 
@@ -1541,6 +1603,7 @@ body:has(.view :is(input[type="text"], textarea):focus) :is(.navbar, .timer-bar)
 
 .chart-value b {
   font: 400 2.25rem/2.75rem var(--md-font);
+  letter-spacing: 0;
   font-variant-numeric: tabular-nums;
 }
 
@@ -1736,7 +1799,8 @@ body:has(.view :is(input[type="text"], textarea):focus) :is(.navbar, .timer-bar)
   border-radius: 4px;
   background: none;
   color: var(--md-on-surface);
-  font: inherit;
+  font: 500 0.875rem/1.25rem var(--md-font);
+  letter-spacing: 0.006rem;
   text-align: start;
   cursor: pointer;
 }
@@ -1774,8 +1838,8 @@ body:has(.view :is(input[type="text"], textarea):focus) :is(.navbar, .timer-bar)
 
 .menu-detail {
   color: var(--md-on-surface-variant);
-  font: 400 0.875rem/1.25rem var(--md-font);
-  letter-spacing: 0.0125rem;
+  font: 400 0.75rem/1rem var(--md-font);
+  letter-spacing: 0.025rem;
 }
 
 .sheet-backdrop {
@@ -1842,7 +1906,10 @@ body:has(.view :is(input[type="text"], textarea):focus) :is(.navbar, .timer-bar)
   place-items: center;
   height: 48px;
   margin-bottom: -16px;
+  padding: 0;
+  border: 0;
   background: var(--md-surface-container-low);
+  cursor: pointer;
 }
 
 .sheet-handle::before {

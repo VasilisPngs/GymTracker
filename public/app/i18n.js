@@ -126,7 +126,7 @@ const STRINGS = {
   progressNote: ["The line follows the heaviest set of each workout. At the same weight, more reps raise the dot slightly.", "Η γραμμή ακολουθεί το βαρύτερο σετ κάθε προπόνησης. Με τα ίδια κιλά, οι περισσότερες επαναλήψεις ανεβάζουν λίγο την τελεία."],
   noStats: ["No stats yet", "Δεν υπάρχουν στατιστικά ακόμα"],
   noStatsHint: ["Finish a workout and they show up here.", "Ολοκλήρωσε μια προπόνηση και θα εμφανιστούν εδώ."],
-  showAll: ["Show All", "Εμφάνιση όλων"],
+  showAll: ["Show all", "Εμφάνιση όλων"],
   historyTitle: ["History", "Ιστορικό"],
   historyEmpty: ["No workouts yet", "Καμία προπόνηση ακόμα"],
   historyEmptyHint: ["Finished workouts show up here.", "Οι ολοκληρωμένες προπονήσεις εμφανίζονται εδώ."],
