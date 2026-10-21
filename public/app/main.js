@@ -1,4 +1,4 @@
-import { el, startTooltips, startArrowKeys } from "./dom.js";
+import { el, startTooltips, startArrowKeys, keepFocus } from "./dom.js";
 import { startShell, scrollViewTop, watchBars } from "./shell.js";
 import { initStore, storeEvents } from "./store.js";
 import { startSync, syncEvents, getSyncState } from "./sync.js";
@@ -13,6 +13,7 @@ import { applyTheme } from "./theme.js";
 import { resting } from "./timer.js";
 import { loadPush } from "./push.js";
 
+const app = document.getElementById("app");
 const view = document.getElementById("view");
 const barLead = document.getElementById("bar-lead");
 const barActions = document.getElementById("bar-actions");
@@ -71,7 +72,7 @@ function render() {
   const lateral = from !== to ? (to > from ? "push" : "pop") : null;
   const direction = animate && changed && lastTab ? (route.tab === lastTab ? lateral : "tab") : null;
   if (changed) positions.set(lastRouteKey, scrollY);
-  const update = () => {
+  const draw = () => {
     view.replaceChildren();
     barLead.replaceChildren();
     barActions.replaceChildren();
@@ -79,6 +80,10 @@ function render() {
     delete view.dataset.subtitle;
     delete view.dataset.editing;
     VIEWS[route.name](view, route.params);
+  };
+  const update = () => {
+    if (changed) draw();
+    else keepFocus(app, draw);
     if (changed) {
       lastRouteKey = key;
       lastTab = route.tab;
