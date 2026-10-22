@@ -54,7 +54,7 @@ test("the nightly job keeps 30 days of errors and reports its own failures", asy
   const again = context();
   await worker.scheduled({ scheduledTime: now, cron: "43 2 * * *" }, failing, again);
   await again.settle();
-  assert.equal(recorded.length, 2);
+  assert.equal(recorded.length, 3);
   for (const params of recorded) {
     assert.equal(params[1], "cron");
     assert.equal(params[2], "D1 down");
