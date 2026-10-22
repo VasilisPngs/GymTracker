@@ -194,8 +194,7 @@ async function sync(request, env, ctx) {
   if (upserts.length + deletes.length > 0) {
     await env.DB.batch([
       env.DB.prepare("UPDATE sync_rev SET value = value + 1, deletions = deletions + ?1 WHERE id = 1").bind(deletes.length > 0 ? 1 : 0),
-      ...[...upserts, ...deletes].map((s) => env.DB.prepare(s.sql).bind(...s.params)),
-      ...ORPHANS.map((sql) => env.DB.prepare(sql))
+      ...[...upserts, ...deletes].map((s) => env.DB.prepare(s.sql).bind(...s.params))
     ]);
   }
 
@@ -254,6 +253,8 @@ function recordError(env, entry) {
 function prune(env, now) {
   return env.DB.prepare("DELETE FROM errors WHERE at < ?1").bind(now - RETENTION_MS).run();
 }
+
+const sweep = (env) => env.DB.batch(ORPHANS.map((sql) => env.DB.prepare(sql)));
 
 const BACKUP_EVERY_MS = 7 * 86400000 - 3600000;
 const BACKUPS_KEPT = 8;
@@ -381,6 +382,11 @@ export default {
 
   async scheduled(controller, env, ctx) {
     ctx.waitUntil(prune(env, controller.scheduledTime).catch(reportCron(env)));
-    ctx.waitUntil(backup(env, controller.scheduledTime).catch(reportCron(env)));
+    ctx.waitUntil(
+      (async () => {
+        await sweep(env).catch(reportCron(env));
+        await backup(env, controller.scheduledTime).catch(reportCron(env));
+      })()
+    );
   }
 };

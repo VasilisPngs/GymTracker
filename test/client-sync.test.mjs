@@ -149,11 +149,12 @@ test("deleting locally removes the exercise and its sets everywhere after the pu
 test("a deletion made on another device removes the local copy on the next sync", async () => {
   await reset();
   const exercise = exerciseRow();
-  await db.writeRows([{ table: "exercises", row: exercise }, { table: "exercise_sets", row: setRow(exercise.id) }]);
+  const set = setRow(exercise.id);
+  await db.writeRows([{ table: "exercises", row: exercise }, { table: "exercise_sets", row: set }]);
   await client.requestSync();
   await settled();
   const deletions = await db.getMeta("deletions", null);
-  await otherDevice(worker, env, { deletions, mutations: [mutation("exercises", { id: exercise.id, deleted_at: 1 })] });
+  await otherDevice(worker, env, { deletions, mutations: [mutation("exercises", { id: exercise.id, deleted_at: 1 }), mutation("exercise_sets", { id: set.id, deleted_at: 1 })] });
   await client.requestSync();
   await settled();
   assert.equal((await local("exercises")).length, 0);
