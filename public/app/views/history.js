@@ -1,5 +1,5 @@
 import { el, icon, iconButton, moreButton, stepper, popMenu, confirmDialog, emptyState, notFound, setIndex } from "../dom.js";
-import { t, tn, locale, formatter, relativeDay, daysBetween } from "../i18n.js";
+import { t, tn, LOCALE, formatter, relativeDay, daysBetween } from "../i18n.js";
 import { workoutHistory, finishedWorkout, updateWorkoutSet, discardWorkout, groupName } from "../store.js";
 import { goBack, previousPath } from "../router.js";
 
@@ -19,7 +19,7 @@ export function dayLabel(time) {
   const days = daysBetween(time, Date.now());
   if (days < 2) {
     const text = relativeDay(time);
-    return text.charAt(0).toLocaleUpperCase(locale()) + text.slice(1);
+    return text.charAt(0).toLocaleUpperCase(LOCALE) + text.slice(1);
   }
   if (days < 7) return formatter(Intl.DateTimeFormat, { weekday: "long" }).format(time);
   return formatter(Intl.DateTimeFormat, { day: "numeric", month: "short", year: new Date(time).getFullYear() === new Date().getFullYear() ? undefined : "numeric" }).format(time);

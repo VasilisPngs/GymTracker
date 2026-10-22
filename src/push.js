@@ -61,7 +61,7 @@ export async function vapidAuthorization(jwk, endpoint, subject, now = Date.now(
 async function sendPush(env, job) {
   const message = JSON.stringify({
     web_push: 8030,
-    notification: { title: job.title, body: job.body, lang: job.lang, tag: "rest", navigate: job.navigate, silent: false }
+    notification: { title: job.title, body: job.body, lang: "el", tag: "rest", navigate: job.navigate, silent: false }
   });
   const { endpoint, keys } = job.subscription;
   return fetch(endpoint, {

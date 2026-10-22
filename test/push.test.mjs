@@ -107,7 +107,7 @@ test("fires the rest timer as a declarative push the device can decrypt", async 
   const state = alarmState();
   const alarm = new RestTimer(state, { VAPID_KEY: await vapidKey() });
   const at = Date.now();
-  const job = { subscription: phone.subscription, at, title: "Rest is over", body: "Chest press", lang: "en", navigate: "https://gymtracker.example/exercise/ex-1", subject: "https://gymtracker.example" };
+  const job = { subscription: phone.subscription, at, title: "Τέλος διαλείμματος", body: "Chest press", navigate: "https://gymtracker.example/exercise/ex-1", subject: "https://gymtracker.example" };
   await alarm.schedule(job);
   assert.equal(state.alarm, at);
   const calls = capture();
@@ -122,7 +122,7 @@ test("fires the rest timer as a declarative push the device can decrypt", async 
   assert.match(sent.headers.authorization, /^vapid t=[\w-]+\.[\w-]+\.[\w-]+, k=[\w-]{87}$/);
   assert.deepEqual(JSON.parse(await decrypt(sent.body, phone)), {
     web_push: 8030,
-    notification: { title: "Rest is over", body: "Chest press", lang: "en", tag: "rest", navigate: "https://gymtracker.example/exercise/ex-1", silent: false }
+    notification: { title: "Τέλος διαλείμματος", body: "Chest press", lang: "el", tag: "rest", navigate: "https://gymtracker.example/exercise/ex-1", silent: false }
   });
   const again = capture();
   await alarm.alarm();
@@ -161,7 +161,7 @@ test("schedules and cancels rest pushes only for Apple push endpoints with sane 
   const REST = restNamespace();
   const env = environment({ REST });
   const at = Date.now() + 90000;
-  const valid = { subscription: phone.subscription, at, title: " Rest is over ", body: "Row", lang: "el", navigate: "/exercise/ex-1" };
+  const valid = { subscription: phone.subscription, at, title: " Τέλος διαλείμματος ", body: "Row", navigate: "/exercise/ex-1" };
   const bad = [
     { ...valid, subscription: { ...phone.subscription, endpoint: "https://evil.example/push" } },
     { ...valid, subscription: { ...phone.subscription, endpoint: "http://web.push.apple.com/x" } },
@@ -174,7 +174,7 @@ test("schedules and cancels rest pushes only for Apple push endpoints with sane 
   assert.equal(REST.calls.length, 0);
 
   assert.equal((await api(worker, env, "/api/push/schedule", { body: valid })).status, 200);
-  assert.equal((await api(worker, env, "/api/push/schedule", { body: { ...valid, navigate: "//evil.example/x", lang: "fr" } })).status, 200);
+  assert.equal((await api(worker, env, "/api/push/schedule", { body: { ...valid, navigate: "//evil.example/x" } })).status, 200);
   assert.equal((await api(worker, env, "/api/push/cancel", { body: { endpoint: ENDPOINT } })).status, 200);
   assert.equal((await api(worker, env, "/api/push/cancel", { body: { endpoint: "https://evil.example/push" } })).status, 400);
 
@@ -184,14 +184,12 @@ test("schedules and cancels rest pushes only for Apple push endpoints with sane 
   assert.deepEqual(scheduled.job, {
     subscription: phone.subscription,
     at,
-    title: "Rest is over",
+    title: "Τέλος διαλείμματος",
     body: "Row",
-    lang: "el",
     navigate: "https://localhost/exercise/ex-1",
     subject: "https://localhost"
   });
   assert.equal(redirected.job.navigate, "https://localhost/");
-  assert.equal(redirected.job.lang, "en");
   assert.deepEqual(cancelled, { id: ENDPOINT, method: "cancel", job: null });
   assert.equal(REST.calls.length, 3);
 });
