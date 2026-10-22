@@ -1,206 +1,170 @@
-import { readLocal, writeLocal } from "./db.js";
-
-const STORAGE_KEY = "gymtracker.lang";
-const LANGUAGES = ["en", "el"];
-
 const STRINGS = {
-  tabWorkout: ["Workout", "Προπόνηση"],
-  tabExercises: ["Exercises", "Ασκήσεις"],
-  tabStats: ["Stats", "Στατιστικά"],
-  tabSettings: ["Settings", "Ρυθμίσεις"],
+  tabWorkout: "Προπόνηση",
+  tabExercises: "Ασκήσεις",
+  tabStats: "Στατιστικά",
+  tabSettings: "Ρυθμίσεις",
 
-  statusSignIn: ["Sign in", "Σύνδεση"],
-  sessionExpired: ["Your Cloudflare Access session expired. Your changes are safe and queued.", "Η σύνδεση στο Cloudflare Access έληξε. Οι αλλαγές σου είναι ασφαλείς και σε ουρά."],
-  reload: ["Reload", "Επαναφόρτωση"],
-  storageBlocked: [
-    "Another GymTracker window is open with an older version. Close every other tab and reload.",
-    "Ένα άλλο παράθυρο GymTracker είναι ανοιχτό με παλιότερη έκδοση. Κλείσε τις άλλες καρτέλες και φόρτωσε ξανά."
-  ],
-  storageFailed: ["Local storage could not be opened.", "Δεν άνοιξε η τοπική αποθήκευση."],
+  statusSignIn: "Σύνδεση",
+  sessionExpired: "Η σύνδεση στο Cloudflare Access έληξε. Οι αλλαγές σου είναι ασφαλείς και σε ουρά.",
+  reload: "Επαναφόρτωση",
+  storageBlocked: "Ένα άλλο παράθυρο GymTracker είναι ανοιχτό με παλιότερη έκδοση. Κλείσε τις άλλες καρτέλες και φόρτωσε ξανά.",
+  storageFailed: "Δεν άνοιξε η τοπική αποθήκευση.",
 
-  delete: ["Delete", "Διαγραφή"],
-  cancel: ["Cancel", "Ακύρωση"],
-  save: ["Save", "Αποθήκευση"],
-  add: ["Add", "Προσθήκη"],
-  done: ["Done", "Εντάξει"],
-  rename: ["Rename", "Μετονομασία"],
-  namePlaceholder: ["Name", "Όνομα"],
-  all: ["All", "Όλες"],
+  delete: "Διαγραφή",
+  cancel: "Ακύρωση",
+  save: "Αποθήκευση",
+  add: "Προσθήκη",
+  done: "Εντάξει",
+  rename: "Μετονομασία",
+  namePlaceholder: "Όνομα",
+  all: "Όλες",
 
-  exercisesTitle: ["Exercises", "Ασκήσεις"],
-  newExercise: ["New exercise", "Νέα άσκηση"],
-  muscleGroup: ["Muscle group", "Μυϊκή ομάδα"],
-  noExercises: ["No exercises yet", "Καμία άσκηση ακόμα"],
-  noExercisesHint: ["Add your first exercise to start.", "Πρόσθεσε την πρώτη σου άσκηση για να ξεκινήσεις."],
-  exerciseNotFound: ["Exercise not found", "Η άσκηση δεν βρέθηκε"],
-  removedElsewhere: ["It may have been deleted on another device.", "Μπορεί να διαγράφηκε σε άλλη συσκευή."],
+  exercisesTitle: "Ασκήσεις",
+  newExercise: "Νέα άσκηση",
+  muscleGroup: "Μυϊκή ομάδα",
+  noExercises: "Καμία άσκηση ακόμα",
+  noExercisesHint: "Πρόσθεσε την πρώτη σου άσκηση για να ξεκινήσεις.",
+  exerciseNotFound: "Η άσκηση δεν βρέθηκε",
+  removedElsewhere: "Μπορεί να διαγράφηκε σε άλλη συσκευή.",
 
-  machineSettings: ["Machine settings", "Ρυθμίσεις μηχανήματος"],
-  settingsPlaceholder: ["seat 4, back 3", "κάθισμα 4, πλάτη 3"],
-  addSettings: ["Add machine settings", "Προσθήκη ρυθμίσεων"],
-  notes: ["Notes", "Σημειώσεις"],
-  addNotes: ["Add notes", "Προσθήκη σημειώσεων"],
-  setsHeading: ["Sets", "Σετ"],
-  colSet: ["#", "#"],
-  colWeight: ["Weight (kg)", "Κιλά"],
-  colReps: ["Reps", "Επαναλήψεις"],
-  addSet: ["Add set", "Προσθήκη σετ"],
-  deleteSet: ["Delete set", "Διαγραφή σετ"],
-  rest: ["Rest", "Διάλειμμα"],
-  restOff: ["Off", "Χωρίς"],
-  restHint: ["Starts when you tick a set. 0:00 turns it off.", "Ξεκινά όταν τικάρεις ένα σετ. Με 0:00 απενεργοποιείται."],
+  machineSettings: "Ρυθμίσεις μηχανήματος",
+  settingsPlaceholder: "κάθισμα 4, πλάτη 3",
+  addSettings: "Προσθήκη ρυθμίσεων",
+  notes: "Σημειώσεις",
+  addNotes: "Προσθήκη σημειώσεων",
+  setsHeading: "Σετ",
+  colSet: "#",
+  colWeight: "Κιλά",
+  colReps: "Επαναλήψεις",
+  addSet: "Προσθήκη σετ",
+  deleteSet: "Διαγραφή σετ",
+  rest: "Διάλειμμα",
+  restOff: "Χωρίς",
+  restHint: "Ξεκινά όταν τικάρεις ένα σετ. Με 0:00 απενεργοποιείται.",
 
-  moveUp: ["Move up", "Μετακίνηση πάνω"],
-  moveDown: ["Move down", "Μετακίνηση κάτω"],
-  deleteExercise: ["Delete exercise", "Διαγραφή άσκησης"],
-  deleteExerciseBody: ["Its sets, settings and notes are deleted too.", "Διαγράφονται και τα σετ, οι ρυθμίσεις και οι σημειώσεις της."],
-  historyLoss: ["It also removes {sets} in {workouts} from History.", "Σβήνονται επίσης {sets} σε {workouts} του Ιστορικού."],
+  moveUp: "Μετακίνηση πάνω",
+  moveDown: "Μετακίνηση κάτω",
+  deleteExercise: "Διαγραφή άσκησης",
+  deleteExerciseBody: "Διαγράφονται και τα σετ, οι ρυθμίσεις και οι σημειώσεις της.",
+  historyLoss: "Σβήνονται επίσης {sets} σε {workouts} του Ιστορικού.",
 
-  settingsTitle: ["Settings", "Ρυθμίσεις"],
-  preferences: ["Preferences", "Προτιμήσεις"],
-  language: ["Language", "Γλώσσα"],
-  theme: ["Theme", "Θέμα"],
-  themeSystem: ["System", "Σύστημα"],
-  themeLight: ["Light", "Φωτεινό"],
-  themeDark: ["Dark", "Σκούρο"],
-  backup: ["Backup", "Αντίγραφο"],
-  exportBackup: ["Export backup (JSON)", "Εξαγωγή αντιγράφου (JSON)"],
-  importBackup: ["Import backup (JSON)", "Εισαγωγή αντιγράφου (JSON)"],
-  importAction: ["Import", "Εισαγωγή"],
-  backupInvalid: ["This file is not a GymTracker backup.", "Το αρχείο δεν είναι αντίγραφο του GymTracker."],
-  backupNothingNew: ["Nothing new in this backup, everything is already here.", "Δεν βρέθηκε τίποτα καινούργιο, όλα υπάρχουν ήδη."],
-  backupImportBody: ["Adds {items}. Nothing you already have is changed or deleted.", "Θα προστεθούν {items}. Τίποτα από όσα έχεις δεν αλλάζει ή σβήνεται."],
-  backupImported: ["Backup imported", "Το αντίγραφο εισήχθη"],
-  backupExported: ["Backup exported", "Το αντίγραφο κατέβηκε"],
-  unsyncedOne: ["{count} change hasn't synced yet.", "{count} αλλαγή δεν έχει συγχρονιστεί."],
-  unsyncedOther: ["{count} changes haven't synced yet.", "{count} αλλαγές δεν έχουν συγχρονιστεί."],
-  syncNow: ["Sync now", "Συγχρονισμός τώρα"],
-  muscleGroups: ["Muscle groups", "Μυϊκές ομάδες"],
-  addGroup: ["New group", "Νέα ομάδα"],
-  newGroupOption: ["New group…", "Νέα ομάδα…"],
-  deleteGroup: ["Delete muscle group", "Διαγραφή μυϊκής ομάδας"],
-  deleteGroupBodyOne: ["Its exercise and sets are deleted too.", "Διαγράφεται και η άσκησή της με τα σετ."],
-  deleteGroupBodyOther: ["Its {count} exercises and their sets are deleted too.", "Διαγράφονται και οι {count} ασκήσεις της με τα σετ τους."],
-  otherGroup: ["Other", "Άλλο"],
-  notifications: ["Notifications", "Ειδοποιήσεις"],
-  restAlerts: ["End of rest", "Τέλος διαλείμματος"],
-  restAlertsNote: ["Notifies you when rest ends, even in the background or with the phone locked.", "Σε ειδοποιεί όταν τελειώνει το διάλειμμα, ακόμα και στο παρασκήνιο ή με κλειδωμένο το κινητό."],
-  notificationsBlocked: ["Notifications for GymTracker are off in iPhone Settings.", "Οι ειδοποιήσεις του GymTracker είναι κλειστές στις Ρυθμίσεις του iPhone."],
-  notificationsFailed: ["Notifications could not be turned on.", "Δεν ενεργοποιήθηκαν οι ειδοποιήσεις."],
-  restOver: ["Rest is over", "Τέλος διαλείμματος"],
+  settingsTitle: "Ρυθμίσεις",
+  preferences: "Προτιμήσεις",
+  theme: "Θέμα",
+  themeSystem: "Σύστημα",
+  themeLight: "Φωτεινό",
+  themeDark: "Σκούρο",
+  backup: "Αντίγραφο",
+  exportBackup: "Εξαγωγή αντιγράφου (JSON)",
+  importBackup: "Εισαγωγή αντιγράφου (JSON)",
+  importAction: "Εισαγωγή",
+  backupInvalid: "Το αρχείο δεν είναι αντίγραφο του GymTracker.",
+  backupNothingNew: "Δεν βρέθηκε τίποτα καινούργιο, όλα υπάρχουν ήδη.",
+  backupImportBody: "Θα προστεθούν {items}. Τίποτα από όσα έχεις δεν αλλάζει ή σβήνεται.",
+  backupImported: "Το αντίγραφο εισήχθη",
+  backupExported: "Το αντίγραφο κατέβηκε",
+  unsyncedOne: "{count} αλλαγή δεν έχει συγχρονιστεί.",
+  unsyncedOther: "{count} αλλαγές δεν έχουν συγχρονιστεί.",
+  syncNow: "Συγχρονισμός τώρα",
+  muscleGroups: "Μυϊκές ομάδες",
+  addGroup: "Νέα ομάδα",
+  newGroupOption: "Νέα ομάδα…",
+  deleteGroup: "Διαγραφή μυϊκής ομάδας",
+  deleteGroupBodyOne: "Διαγράφεται και η άσκησή της με τα σετ.",
+  deleteGroupBodyOther: "Διαγράφονται και οι {count} ασκήσεις της με τα σετ τους.",
+  otherGroup: "Άλλο",
+  notifications: "Ειδοποιήσεις",
+  restAlerts: "Τέλος διαλείμματος",
+  restAlertsNote: "Σε ειδοποιεί όταν τελειώνει το διάλειμμα, ακόμα και στο παρασκήνιο ή με κλειδωμένο το κινητό.",
+  notificationsBlocked: "Οι ειδοποιήσεις του GymTracker είναι κλειστές στις Ρυθμίσεις του iPhone.",
+  notificationsFailed: "Δεν ενεργοποιήθηκαν οι ειδοποιήσεις.",
+  restOver: "Τέλος διαλείμματος",
 
-  timerSkip: ["Skip", "Παράλειψη"],
+  timerSkip: "Παράλειψη",
 
-  workoutTitle: ["Workout", "Προπόνηση"],
-  newProgram: ["New program", "Νέο πρόγραμμα"],
-  noPrograms: ["No programs yet", "Κανένα πρόγραμμα ακόμα"],
-  noProgramsHint: ["Make a program with the exercises of one day.", "Φτιάξε ένα πρόγραμμα με τις ασκήσεις μιας μέρας."],
-  programEmpty: ["Add the exercises you do on this day.", "Πρόσθεσε τις ασκήσεις που κάνεις αυτή τη μέρα."],
-  startWorkout: ["Start", "Έναρξη"],
-  startEmpty: ["Empty workout", "Ελεύθερη προπόνηση"],
-  addExercise: ["Add exercise", "Προσθήκη άσκησης"],
-  remove: ["Remove", "Αφαίρεση"],
-  moveLeft: ["Move left", "Μετακίνηση αριστερά"],
-  moveRight: ["Move right", "Μετακίνηση δεξιά"],
-  deleteProgram: ["Delete program", "Διαγραφή προγράμματος"],
-  deleteProgramBody: ["Its finished workouts stay in Stats.", "Οι ολοκληρωμένες προπονήσεις του μένουν στα Στατιστικά."],
-  workoutEmpty: ["Add the exercises you are going to do.", "Πρόσθεσε τις ασκήσεις που θα κάνεις."],
-  finishShort: ["Finish", "Τέλος"],
-  finishWorkout: ["Finish workout", "Ολοκλήρωση προπόνησης"],
-  finishWorkoutBody: ["Ticked sets update the exercise cards. Sets without a tick are removed.", "Τα σετ με τικ ενημερώνουν τις κάρτες των ασκήσεων. Όσα δεν έχουν τικ αφαιρούνται."],
-  finishAction: ["Finish", "Ολοκλήρωση"],
-  workoutFinished: ["Workout finished", "Η προπόνηση ολοκληρώθηκε"],
-  discardWorkout: ["Discard workout", "Απόρριψη προπόνησης"],
-  discardWorkoutBody: ["Its sets are deleted and the exercise cards stay as they are.", "Τα σετ της διαγράφονται και οι κάρτες των ασκήσεων μένουν όπως είναι."],
-  nothingTicked: ["No set is ticked, so there is nothing to save.", "Κανένα σετ δεν έχει τικ, οπότε δεν υπάρχει κάτι να αποθηκευτεί."],
-  discard: ["Discard", "Απόρριψη"],
-  removeFromWorkout: ["Remove from workout", "Αφαίρεση από την προπόνηση"],
-  exerciseCard: ["Exercise card", "Κάρτα άσκησης"],
-  statsTitle: ["Stats", "Στατιστικά"],
-  lastWeek: ["Last 7 days", "Τελευταίες 7 μέρες"],
-  statWorkouts: ["Workouts", "Προπονήσεις"],
-  statSets: ["Sets", "Σετ"],
-  baselineWas: ["Weekly average before: {workouts} · {sets}", "Εβδομαδιαίος μέσος όρος πριν: {workouts} · {sets}"],
-  setsPerGroup: ["Sets per muscle group", "Σετ ανά μυϊκή ομάδα"],
-  progressPerExercise: ["Progress per exercise", "Πρόοδος ανά άσκηση"],
-  progressNote: ["The line follows the heaviest set of each workout. At the same weight, more reps raise the dot slightly.", "Η γραμμή ακολουθεί το βαρύτερο σετ κάθε προπόνησης. Με τα ίδια κιλά, οι περισσότερες επαναλήψεις ανεβάζουν λίγο την τελεία."],
-  noStats: ["No stats yet", "Δεν υπάρχουν στατιστικά ακόμα"],
-  noStatsHint: ["Finish a workout and they show up here.", "Ολοκλήρωσε μια προπόνηση και θα εμφανιστούν εδώ."],
-  showAll: ["Show all", "Εμφάνιση όλων"],
-  historyTitle: ["History", "Ιστορικό"],
-  historyEmpty: ["No workouts yet", "Καμία προπόνηση ακόμα"],
-  historyEmptyHint: ["Finished workouts show up here.", "Οι ολοκληρωμένες προπονήσεις εμφανίζονται εδώ."],
-  workoutNotFound: ["Workout not found", "Η προπόνηση δεν βρέθηκε"],
-  deleteWorkout: ["Delete workout", "Διαγραφή προπόνησης"],
-  deleteWorkoutBody: ["It leaves Stats and History. The exercise cards stay as they are.", "Φεύγει από τα Στατιστικά και το Ιστορικό. Οι κάρτες των ασκήσεων μένουν όπως είναι."],
-  recordNote: ["Corrections here change Stats only. The exercise cards stay as they are.", "Οι διορθώσεις εδώ αλλάζουν μόνο τα Στατιστικά. Οι κάρτες των ασκήσεων μένουν όπως είναι."],
-  heaviestSet: ["Heaviest set", "Βαρύτερο σετ"],
-  back: ["Back", "Πίσω"],
-  close: ["Close", "Κλείσιμο"],
-  moreOptions: ["More options", "Περισσότερες επιλογές"],
-  moreFor: ["More options for {name}", "Επιλογές για «{name}»"],
-  removeNamed: ["Remove {name}", "Αφαίρεση «{name}»"],
-  deleteNamed: ["Delete {name}", "Διαγραφή «{name}»"],
-  moveNamed: ["Move {name}", "Μετακίνηση «{name}»"],
-  setNumber: ["Set {n}", "Σετ {n}"],
-  setDone: ["Set {n} done", "Σετ {n} ολοκληρώθηκε"],
-  increase: ["Increase", "Αύξηση"],
-  decrease: ["Decrease", "Μείωση"],
-  restLess: ["30 seconds less", "30 δευτερόλεπτα λιγότερα"],
-  restMore: ["30 seconds more", "30 δευτερόλεπτα περισσότερα"],
-  mostReps: ["Most reps", "Περισσότερες επαναλήψεις"],
-  repsNote: ["The line follows the set with the most reps in each workout.", "Η γραμμή ακολουθεί το σετ με τις περισσότερες επαναλήψεις σε κάθε προπόνηση."]
+  workoutTitle: "Προπόνηση",
+  newProgram: "Νέο πρόγραμμα",
+  noPrograms: "Κανένα πρόγραμμα ακόμα",
+  noProgramsHint: "Φτιάξε ένα πρόγραμμα με τις ασκήσεις μιας μέρας.",
+  programEmpty: "Πρόσθεσε τις ασκήσεις που κάνεις αυτή τη μέρα.",
+  startWorkout: "Έναρξη",
+  startEmpty: "Ελεύθερη προπόνηση",
+  addExercise: "Προσθήκη άσκησης",
+  remove: "Αφαίρεση",
+  moveLeft: "Μετακίνηση αριστερά",
+  moveRight: "Μετακίνηση δεξιά",
+  deleteProgram: "Διαγραφή προγράμματος",
+  deleteProgramBody: "Οι ολοκληρωμένες προπονήσεις του μένουν στα Στατιστικά.",
+  workoutEmpty: "Πρόσθεσε τις ασκήσεις που θα κάνεις.",
+  finishShort: "Τέλος",
+  finishWorkout: "Ολοκλήρωση προπόνησης",
+  finishWorkoutBody: "Τα σετ με τικ ενημερώνουν τις κάρτες των ασκήσεων. Όσα δεν έχουν τικ αφαιρούνται.",
+  finishAction: "Ολοκλήρωση",
+  workoutFinished: "Η προπόνηση ολοκληρώθηκε",
+  discardWorkout: "Απόρριψη προπόνησης",
+  discardWorkoutBody: "Τα σετ της διαγράφονται και οι κάρτες των ασκήσεων μένουν όπως είναι.",
+  nothingTicked: "Κανένα σετ δεν έχει τικ, οπότε δεν υπάρχει κάτι να αποθηκευτεί.",
+  discard: "Απόρριψη",
+  removeFromWorkout: "Αφαίρεση από την προπόνηση",
+  exerciseCard: "Κάρτα άσκησης",
+  statsTitle: "Στατιστικά",
+  lastWeek: "Τελευταίες 7 μέρες",
+  statWorkouts: "Προπονήσεις",
+  statSets: "Σετ",
+  baselineWas: "Εβδομαδιαίος μέσος όρος πριν: {workouts} · {sets}",
+  setsPerGroup: "Σετ ανά μυϊκή ομάδα",
+  progressPerExercise: "Πρόοδος ανά άσκηση",
+  progressNote: "Η γραμμή ακολουθεί το βαρύτερο σετ κάθε προπόνησης. Με τα ίδια κιλά, οι περισσότερες επαναλήψεις ανεβάζουν λίγο την τελεία.",
+  noStats: "Δεν υπάρχουν στατιστικά ακόμα",
+  noStatsHint: "Ολοκλήρωσε μια προπόνηση και θα εμφανιστούν εδώ.",
+  showAll: "Εμφάνιση όλων",
+  historyTitle: "Ιστορικό",
+  historyEmpty: "Καμία προπόνηση ακόμα",
+  historyEmptyHint: "Οι ολοκληρωμένες προπονήσεις εμφανίζονται εδώ.",
+  workoutNotFound: "Η προπόνηση δεν βρέθηκε",
+  deleteWorkout: "Διαγραφή προπόνησης",
+  deleteWorkoutBody: "Φεύγει από τα Στατιστικά και το Ιστορικό. Οι κάρτες των ασκήσεων μένουν όπως είναι.",
+  recordNote: "Οι διορθώσεις εδώ αλλάζουν μόνο τα Στατιστικά. Οι κάρτες των ασκήσεων μένουν όπως είναι.",
+  heaviestSet: "Βαρύτερο σετ",
+  back: "Πίσω",
+  close: "Κλείσιμο",
+  moreOptions: "Περισσότερες επιλογές",
+  moreFor: "Επιλογές για «{name}»",
+  removeNamed: "Αφαίρεση «{name}»",
+  deleteNamed: "Διαγραφή «{name}»",
+  moveNamed: "Μετακίνηση «{name}»",
+  setNumber: "Σετ {n}",
+  setDone: "Σετ {n} ολοκληρώθηκε",
+  increase: "Αύξηση",
+  decrease: "Μείωση",
+  restLess: "30 δευτερόλεπτα λιγότερα",
+  restMore: "30 δευτερόλεπτα περισσότερα",
+  mostReps: "Περισσότερες επαναλήψεις",
+  repsNote: "Η γραμμή ακολουθεί το σετ με τις περισσότερες επαναλήψεις σε κάθε προπόνηση."
 };
 
 const PLURALS = {
-  set: [["set", "sets"], ["σετ", "σετ"]],
-  exercise: [["exercise", "exercises"], ["άσκηση", "ασκήσεις"]],
-  workout: [["workout", "workouts"], ["προπόνηση", "προπονήσεις"]],
-  rep: [["rep", "reps"], ["επανάληψη", "επαναλήψεις"]],
-  program: [["program", "programs"], ["πρόγραμμα", "προγράμματα"]]
+  set: ["σετ", "σετ"],
+  exercise: ["άσκηση", "ασκήσεις"],
+  workout: ["προπόνηση", "προπονήσεις"],
+  rep: ["επανάληψη", "επαναλήψεις"],
+  program: ["πρόγραμμα", "προγράμματα"]
 };
 
-export const i18nEvents = new EventTarget();
-
-function detect() {
-  const stored = readLocal(STORAGE_KEY);
-  if (LANGUAGES.includes(stored)) return stored;
-  return (navigator.language || "en").toLowerCase().startsWith("el") ? "el" : "en";
-}
-
-let current = detect();
-let index = LANGUAGES.indexOf(current);
-
-export const language = () => current;
-export const languages = () => [...LANGUAGES];
-export const locale = () => (current === "el" ? "el-GR" : "en-GB");
+export const LOCALE = "el-GR";
 
 const formatters = new Map();
 
-export function formatter(Type, options = {}, locales = locale()) {
+export function formatter(Type, options = {}, locales = LOCALE) {
   const key = `${Type.name}|${locales}|${JSON.stringify(options)}`;
   let instance = formatters.get(key);
   if (!instance) formatters.set(key, (instance = new Type(locales, options)));
   return instance;
 }
 
-export function setLanguage(next) {
-  if (!LANGUAGES.includes(next) || next === current) return;
-  current = next;
-  index = LANGUAGES.indexOf(next);
-  writeLocal(STORAGE_KEY, next);
-  document.documentElement.lang = next;
-  i18nEvents.dispatchEvent(new CustomEvent("changed"));
-}
-
-export function applyLanguage() {
-  document.documentElement.lang = current;
-}
-
 export function t(key, params) {
-  const entry = STRINGS[key];
-  if (!entry) return key;
-  const value = entry[index] || entry[0];
+  const value = STRINGS[key];
+  if (!value) return key;
   if (!params) return value;
   return value.replace(/\{(\w+)\}/g, (match, name) => (params[name] === undefined ? match : String(params[name])));
 }
@@ -211,7 +175,7 @@ export const number = (value) => formatter(Intl.NumberFormat, { maximumFractionD
 
 export const weightFormat = () => formatter(Intl.NumberFormat, { style: "unit", unit: "kilogram", maximumFractionDigits: 2, useGrouping: false });
 
-export const pluralForm = (count, key) => PLURALS[key][index][isOne(count) ? 0 : 1];
+export const pluralForm = (count, key) => PLURALS[key][isOne(count) ? 0 : 1];
 
 export const tn = (count, key) => `${number(count)} ${pluralForm(count, key)}`;
 

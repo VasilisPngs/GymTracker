@@ -1,4 +1,4 @@
-import { t, language } from "./i18n.js";
+import { t } from "./i18n.js";
 import { report } from "./report.js";
 
 const SERVER_KEY = "BFaQkoqDR38ysm0Pe--IzZrNMWMi6AXppUp7G9Oqj9NxOF2R60OvVqGag84CUkowMYkOB-JkI4vCBDBhdSfJkW0";
@@ -44,7 +44,7 @@ function post(path, body) {
 
 export function scheduleRest(at, body, navigate) {
   if (!pushEnabled()) return false;
-  post("/api/push/schedule", { subscription: subscription.toJSON(), at, title: t("restOver"), body, lang: language(), navigate });
+  post("/api/push/schedule", { subscription: subscription.toJSON(), at, title: t("restOver"), body, navigate });
   return true;
 }
 

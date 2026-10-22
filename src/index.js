@@ -341,7 +341,6 @@ async function schedulePush(request, env) {
     at,
     title,
     body,
-    lang: payload.lang === "el" ? "el" : "en",
     navigate: target && target.origin === origin ? target.href : `${origin}/`,
     subject: origin
   });
