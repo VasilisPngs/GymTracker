@@ -1,17 +1,17 @@
 import { glide } from "./dom.js";
 
 const ROUTES = [
-  { pattern: /^\/$/, name: "workout", tab: "/", params: () => ({}) },
-  { pattern: /^\/exercises$/, name: "exercises", tab: "/exercises", params: () => ({}) },
-  { pattern: /^\/exercise\/([\w-]+)$/, name: "exercise", tab: "/exercises", params: (match) => ({ id: match[1] }) },
-  { pattern: /^\/workout\/exercise\/([\w-]+)$/, name: "exercise", tab: "/", params: (match) => ({ id: match[1] }) },
-  { pattern: /^\/stats$/, name: "stats", tab: "/stats", params: () => ({}) },
-  { pattern: /^\/stats\/history$/, name: "history", tab: "/stats", params: () => ({}) },
-  { pattern: /^\/stats\/workout\/([\w-]+)$/, name: "record", tab: "/stats", params: (match) => ({ id: match[1] }) },
-  { pattern: /^\/stats\/exercise\/([\w-]+)$/, name: "progress", tab: "/stats", params: (match) => ({ id: match[1] }) },
-  { pattern: /^\/settings$/, name: "settings", tab: "/settings", params: () => ({}) },
-  { pattern: /^\/settings\/groups$/, name: "groups", tab: "/settings", params: () => ({}) }
-];
+  ["/", "workout", "/"],
+  ["/exercises", "exercises", "/exercises"],
+  ["/exercise/:id([\\w\\-]+)", "exercise", "/exercises"],
+  ["/workout/exercise/:id([\\w\\-]+)", "exercise", "/"],
+  ["/stats", "stats", "/stats"],
+  ["/stats/history", "history", "/stats"],
+  ["/stats/workout/:id([\\w\\-]+)", "record", "/stats"],
+  ["/stats/exercise/:id([\\w\\-]+)", "progress", "/stats"],
+  ["/settings", "settings", "/settings"],
+  ["/settings/groups", "groups", "/settings"]
+].map(([pathname, name, tab]) => ({ pattern: new URLPattern({ pathname }), name, tab }));
 
 const lastPaths = new Map();
 let renderer = null;
@@ -20,15 +20,15 @@ let motion = { restore: false, animate: true };
 export function currentRoute() {
   const path = location.pathname;
   for (const route of ROUTES) {
-    const match = path.match(route.pattern);
-    if (match) return { name: route.name, tab: route.tab, params: route.params(match) };
+    const match = route.pattern.exec({ pathname: path });
+    if (match) return { name: route.name, tab: route.tab, params: match.pathname.groups };
   }
   return { name: "workout", tab: "/", params: {} };
 }
 
 export const navigation = () => motion;
 
-const known = (path) => ROUTES.some((route) => route.pattern.test(path));
+const known = (path) => ROUTES.some((route) => route.pattern.test({ pathname: path }));
 
 function previousEntry() {
   const index = window.navigation.currentEntry.index;

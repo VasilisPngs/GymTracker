@@ -1942,14 +1942,14 @@ body:has(.view :is(input[type="text"], textarea):focus) :is(.navbar, .timer-bar)
 .field textarea {
   display: block;
   width: 100%;
-  min-height: 112px;
-  padding: 16px 15px;
+  padding: 15px;
   border: 1px solid var(--md-outline);
   border-radius: 4px;
   background: transparent;
   color: var(--md-on-surface);
   outline: none;
-  resize: vertical;
+  resize: none;
+  field-sizing: content;
   transition: border-color var(--md-fast-effects), box-shadow var(--md-fast-effects);
 }
 

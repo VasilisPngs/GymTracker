@@ -9,11 +9,6 @@ export const pushSupported = "pushManager" in window && "Notification" in window
 
 export const pushEnabled = () => Boolean(subscription) && Notification.permission === "granted";
 
-function serverKey() {
-  const padded = SERVER_KEY.replace(/-/g, "+").replace(/_/g, "/");
-  return Uint8Array.from(atob(padded + "=".repeat((4 - (padded.length % 4)) % 4)), (char) => char.charCodeAt(0));
-}
-
 export async function loadPush() {
   if (!pushSupported) return;
   try {
@@ -24,7 +19,7 @@ export async function loadPush() {
 }
 
 export async function enablePush() {
-  subscription = await window.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: serverKey() });
+  subscription = await window.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: Uint8Array.fromBase64(SERVER_KEY, { alphabet: "base64url" }) });
 }
 
 export async function disablePush() {
