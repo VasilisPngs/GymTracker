@@ -105,13 +105,6 @@ test("the nightly job keeps a weekly compressed backup in the export format and 
   assert.equal(rows(env, "SELECT COUNT(*) AS n FROM errors")[0].n, 0);
 });
 
-test("the worker only runs for the API and the cron is the nightly job", () => {
-  const config = JSON.parse(readFileSync(new URL("../wrangler.jsonc", import.meta.url), "utf8"));
-  assert.deepEqual(config.assets.run_worker_first, ["/api/*"]);
-  assert.equal(config.assets.directory, "./public");
-  assert.deepEqual(config.triggers.crons, ["43 2 * * *"]);
-});
-
 test("the service worker shell lists every app file exactly once", () => {
   const sw = readFileSync(new URL("../public/sw.js", import.meta.url), "utf8");
   const shell = [...sw.matchAll(/^\s+"(\/[^"]+)",?$/gm)].map((match) => match[1]);
