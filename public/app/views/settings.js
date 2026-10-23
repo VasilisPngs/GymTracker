@@ -72,6 +72,7 @@ async function restore(file) {
 function pickBackup() {
   const input = el("input", {
     type: "file",
+    name: "backup",
     accept: "application/json,.json",
     hidden: true,
     oncancel: () => input.remove(),
