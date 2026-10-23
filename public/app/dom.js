@@ -561,7 +561,7 @@ export function promptDialog(title, value, { label, hint, action = t("save"), re
       (close) => {
         const done = textButton(action, { type: "submit" });
         const input = multiline
-          ? el("textarea", { value: value || "", placeholder: hint || " ", rows: 4 })
+          ? el("textarea", { value: value || "", placeholder: hint || " " })
           : el("input", { type: "text", autocomplete: "off", value: value || "", placeholder: hint || " ", enterKeyHint: "done" });
         const initial = (value || "").trim();
         const check = () => {
