@@ -20,12 +20,7 @@ const nextPosition = (rows) => (rows.length ? rows[rows.length - 1].position + 1
 const removal = (table, row, stamp) => ({ table, row: { ...row, deleted_at: stamp } });
 
 function groupBy(table, key) {
-  const map = new Map();
-  for (const row of rowsOf(table)) {
-    const rows = map.get(row[key]);
-    if (rows) rows.push(row);
-    else map.set(row[key], [row]);
-  }
+  const map = Map.groupBy(rowsOf(table), (row) => row[key]);
   for (const rows of map.values()) rows.sort(byPosition);
   return map;
 }

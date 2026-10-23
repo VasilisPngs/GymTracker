@@ -89,14 +89,7 @@ const ORPHANS = [
 
 const TABLES = Object.keys(SCHEMA);
 
-const json = (body, status = 200) =>
-  new Response(JSON.stringify(body), {
-    status,
-    headers: {
-      "content-type": "application/json; charset=utf-8",
-      "cache-control": "no-store"
-    }
-  });
+const json = (body, status = 200) => Response.json(body, { status, headers: { "cache-control": "no-store" } });
 
 function normalizeRow(table, input) {
   const columns = SCHEMA[table];
@@ -274,7 +267,7 @@ async function backup(env, now) {
   data.groups ||= { order: [], names: {} };
   const gzip = new Blob([JSON.stringify({ exportedAt: new Date(now).toISOString(), data })]).stream().pipeThrough(new CompressionStream("gzip"));
   await env.DB.batch([
-    env.DB.prepare("INSERT INTO backups (at, data) VALUES (?1, ?2)").bind(now, new Uint8Array(await new Response(gzip).arrayBuffer())),
+    env.DB.prepare("INSERT INTO backups (at, data) VALUES (?1, ?2)").bind(now, await new Response(gzip).bytes()),
     env.DB.prepare("DELETE FROM backups WHERE at < (SELECT at FROM backups ORDER BY at DESC LIMIT 1 OFFSET ?1)").bind(BACKUPS_KEPT - 1)
   ]);
 }

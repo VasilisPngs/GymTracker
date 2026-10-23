@@ -82,6 +82,7 @@ export function openCreator(group, onCreated) {
         el("label", { class: "field" }, [
           el("input", {
             type: "text",
+            name: "value",
             autocomplete: "off",
             enterKeyHint: "done",
             placeholder: " ",

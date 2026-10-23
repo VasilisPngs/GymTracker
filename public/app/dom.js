@@ -84,12 +84,8 @@ export function keepFocus(scope, work) {
 let ids = 0;
 const uid = () => `id-${++ids}`;
 
-const announcer = el("div", { class: "announcer", ariaLive: "polite" });
-
 export function announce(message) {
-  ([...document.querySelectorAll("dialog:modal")].pop() || document.body).append(announcer);
-  announcer.textContent = "";
-  setTimeout(() => (announcer.textContent = message), 100);
+  ([...document.querySelectorAll("dialog:modal")].pop() || document).ariaNotify(message);
 }
 
 let tip = null;
@@ -367,16 +363,6 @@ export function setIndex(index, onDelete) {
   return el("button", { class: "set-index", type: "button", text, ariaLabel: t("setNumber", { n: text }), ariaHasPopup: "menu", ariaExpanded: "false", onclick: (event) => popMenu(event.currentTarget, [[{ icon: "trash", label: t("deleteSet"), onSelect: onDelete }]]) });
 }
 
-function edgeFade(strip) {
-  const edges = () => {
-    strip.classList.toggle("more-start", strip.scrollLeft > 1);
-    strip.classList.toggle("more-end", strip.scrollLeft + strip.clientWidth < strip.scrollWidth - 1);
-  };
-  strip.addEventListener("scroll", edges, { passive: true });
-  new ResizeObserver(edges).observe(strip);
-  return strip;
-}
-
 export const filterChip = (label, selected, onClick) => el("button", { class: selected ? "chip on" : "chip", type: "button", ariaPressed: String(selected), onclick: onClick }, [selected ? icon("check") : null, label]);
 
 export function chipStrip(chips) {
@@ -387,7 +373,7 @@ export function chipStrip(chips) {
     const over = pressed.getBoundingClientRect().right - strip.getBoundingClientRect().right;
     if (over > 0) strip.scrollLeft += over + 32;
   });
-  return edgeFade(strip);
+  return strip;
 }
 
 export function formatDuration(seconds) {
@@ -561,8 +547,8 @@ export function promptDialog(title, value, { label, hint, action = t("save"), re
       (close) => {
         const done = textButton(action, { type: "submit" });
         const input = multiline
-          ? el("textarea", { value: value || "", placeholder: hint || " " })
-          : el("input", { type: "text", autocomplete: "off", value: value || "", placeholder: hint || " ", enterKeyHint: "done" });
+          ? el("textarea", { name: "value", value: value || "", placeholder: hint || " " })
+          : el("input", { type: "text", name: "value", autocomplete: "off", value: value || "", placeholder: hint || " ", enterKeyHint: "done" });
         const initial = (value || "").trim();
         const check = () => {
           const next = input.value.trim();
@@ -742,6 +728,7 @@ export function stepper(value, step, min, onCommit, options = {}) {
   let current = value === null || value === undefined ? null : value;
   const input = el("input", {
     type: "text",
+    name: "value",
     inputMode: options.decimal ? "decimal" : "numeric",
     placeholder: options.duration ? "0:00" : "–",
     value: show(current),
