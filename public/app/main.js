@@ -108,7 +108,7 @@ function paintBanner() {
       el("span", { text: t("sessionExpired") }),
       el("button", { class: "btn text", type: "button", text: t("statusSignIn"), onclick: signIn })
     ]);
-    document.body.append(banner);
+    view.before(banner);
   }
   if (state.status !== "auth" && banner) {
     banner.remove();
