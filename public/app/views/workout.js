@@ -26,7 +26,7 @@ import {
   finishWorkout,
   discardWorkout
 } from "../store.js";
-import { startRest, stopRest } from "../timer.js";
+import { startRest, stopRest, warmAudio } from "../timer.js";
 import { restButton } from "./cards.js";
 import { pickExercise } from "./picker.js";
 import { navigate } from "../router.js";
@@ -149,6 +149,7 @@ function loggedRow(owner, set, index) {
         ariaLabel: t("setDone", { n: index + 1 }),
         ariaPressed: String(Boolean(set.done_at)),
         onclick: async (event) => {
+          warmAudio();
           const check = event.currentTarget;
           const done = await toggleWorkoutSet(set.id);
           check.classList.toggle("on", done);

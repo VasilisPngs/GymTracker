@@ -35,28 +35,32 @@ function tell() {
     .catch(() => {});
 }
 
-function beep() {
+export function warmAudio() {
   try {
-    if (!audioContext) audioContext = new AudioContext();
-    const gain = audioContext.createGain();
-    gain.connect(audioContext.destination);
-    gain.gain.setValueAtTime(0.0001, audioContext.currentTime);
-    gain.gain.exponentialRampToValueAtTime(0.22, audioContext.currentTime + 0.02);
-    gain.gain.exponentialRampToValueAtTime(0.0001, audioContext.currentTime + 0.55);
-    const oscillator = audioContext.createOscillator();
-    oscillator.type = "sine";
-    oscillator.frequency.setValueAtTime(880, audioContext.currentTime);
-    oscillator.frequency.setValueAtTime(1320, audioContext.currentTime + 0.16);
-    oscillator.connect(gain);
-    oscillator.start();
-    oscillator.stop(audioContext.currentTime + 0.6);
+    audioContext ??= new AudioContext();
+    if (audioContext.state !== "running") audioContext.resume().catch(() => {});
   } catch {}
 }
 
-function warmAudio() {
+function chirp(at) {
+  const gain = audioContext.createGain();
+  gain.connect(audioContext.destination);
+  gain.gain.setValueAtTime(0.0001, at);
+  gain.gain.exponentialRampToValueAtTime(0.8, at + 0.02);
+  gain.gain.exponentialRampToValueAtTime(0.0001, at + 0.38);
+  const oscillator = audioContext.createOscillator();
+  oscillator.frequency.setValueAtTime(880, at);
+  oscillator.frequency.setValueAtTime(1320, at + 0.12);
+  oscillator.connect(gain);
+  oscillator.start(at);
+  oscillator.stop(at + 0.4);
+}
+
+function beep() {
   try {
-    if (!audioContext) audioContext = new AudioContext();
-    if (audioContext.state === "suspended") audioContext.resume();
+    warmAudio();
+    const now = audioContext.currentTime;
+    for (const offset of [0, 0.5, 1]) chirp(now + offset);
   } catch {}
 }
 
@@ -111,7 +115,6 @@ export function startRest(seconds, label = "") {
   if (!seconds || seconds <= 0) return;
   restLabel = label;
   restPath = location.pathname;
-  warmAudio();
   keepAwake(true);
   deadline = Date.now() + seconds * 1000;
   tell();
@@ -178,7 +181,7 @@ function restore() {
   restLabel = saved.label || "";
   restPath = saved.path || "/";
   unsent = Boolean(saved.unsent);
-  addEventListener("pointerdown", warmAudio, { once: true });
+  addEventListener("click", warmAudio, { once: true });
   keepAwake(true);
   paint();
   if (unsent) tell();
