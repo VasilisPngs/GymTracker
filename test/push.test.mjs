@@ -61,7 +61,7 @@ function capture(status = 201) {
   const calls = [];
   globalThis.fetch = async (input, init) => {
     const request = new Request(input, init);
-    calls.push({ url: request.url, headers: Object.fromEntries(request.headers), body: new Uint8Array(await request.arrayBuffer()) });
+    calls.push({ url: request.url, headers: Object.fromEntries(request.headers), body: await request.bytes() });
     return new Response(null, { status });
   };
   return calls;
