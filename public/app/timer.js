@@ -11,12 +11,28 @@ let wakeRequest = null;
 let wakeWanted = false;
 let restLabel = "";
 let restPath = "/";
-let pushed = false;
+let unsent = false;
+let line = Promise.resolve();
 
 const STORAGE_KEY = "gymtracker.rest";
 
 function save() {
-  writeLocal(STORAGE_KEY, deadline === null ? null : JSON.stringify({ deadline, label: restLabel, path: restPath, pushed }));
+  writeLocal(STORAGE_KEY, deadline === null ? null : JSON.stringify({ deadline, label: restLabel, path: restPath, unsent }));
+}
+
+function tell() {
+  const at = deadline;
+  unsent = true;
+  save();
+  line = line
+    .then(async () => {
+      const sent = at === null || at <= Date.now() ? await cancelRest() : await scheduleRest(at, restLabel, restPath);
+      if (sent && at === deadline) {
+        unsent = false;
+        save();
+      }
+    })
+    .catch(() => {});
 }
 
 function beep() {
@@ -75,7 +91,7 @@ function paint() {
       beep();
       announce(t("restOver"));
     }
-    stopRest();
+    end();
     return;
   }
   if (!value || !bar.contains(value)) build(bar);
@@ -87,7 +103,7 @@ function paint() {
 function adjust(delta) {
   if (deadline === null) return;
   deadline = Math.max(Date.now(), deadline + delta * 1000);
-  save();
+  tell();
   paint();
 }
 
@@ -98,13 +114,22 @@ export function startRest(seconds, label = "") {
   warmAudio();
   keepAwake(true);
   deadline = Date.now() + seconds * 1000;
+  tell();
+  paint();
+}
+
+function end() {
+  deadline = null;
+  unsent = false;
   save();
+  keepAwake(false);
   paint();
 }
 
 export function stopRest() {
+  if (deadline === null) return;
   deadline = null;
-  save();
+  tell();
   keepAwake(false);
   paint();
 }
@@ -136,18 +161,14 @@ async function keepAwake(enabled) {
 }
 
 document.addEventListener("visibilitychange", () => {
-  if (document.visibilityState === "hidden") {
-    if (deadline !== null) {
-      pushed = scheduleRest(deadline, restLabel, restPath);
-      save();
-    }
-    return;
-  }
-  if (pushed) cancelRest();
-  pushed = false;
-  save();
+  if (unsent) tell();
+  if (document.visibilityState === "hidden") return;
   if (wakeWanted) keepAwake(true);
   paint();
+});
+
+addEventListener("online", () => {
+  if (unsent) tell();
 });
 
 function restore() {
@@ -156,20 +177,11 @@ function restore() {
   deadline = saved.deadline;
   restLabel = saved.label || "";
   restPath = saved.path || "/";
-  pushed = Boolean(saved.pushed);
-  addEventListener(
-    "pointerdown",
-    () => {
-      warmAudio();
-      if (!pushed || document.visibilityState !== "visible") return;
-      cancelRest();
-      pushed = false;
-      save();
-    },
-    { once: true }
-  );
+  unsent = Boolean(saved.unsent);
+  addEventListener("pointerdown", warmAudio, { once: true });
   keepAwake(true);
   paint();
+  if (unsent) tell();
 }
 
 restore();
