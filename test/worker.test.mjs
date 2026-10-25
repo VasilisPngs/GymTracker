@@ -17,6 +17,12 @@ test("answers unknown routes, wrong methods and broken JSON without touching the
   assert.equal(rows(env, "SELECT COUNT(*) AS n FROM errors")[0].n, 0);
 });
 
+test("sends a finished sign-in back to the app", async () => {
+  const signin = await api(worker, environment(), "/api/signin", { method: "GET" });
+  assert.equal(signin.status, 302);
+  assert.equal(signin.headers.get("location"), "https://localhost/");
+});
+
 test("records client errors trimmed to size with a per-minute cap", async () => {
   const env = environment();
   assert.equal((await api(worker, env, "/api/report", { body: { message: "  " } })).status, 200);

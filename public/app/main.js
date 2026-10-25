@@ -117,7 +117,7 @@ function paintBanner() {
 }
 
 function signIn() {
-  location.href = `/?signin=${Date.now()}`;
+  location.href = "/api/signin";
 }
 
 const UPDATE_CHECK_MS = 60000;
