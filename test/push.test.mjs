@@ -57,12 +57,12 @@ function alarmState() {
   return state;
 }
 
-function capture(status = 201) {
+function capture() {
   const calls = [];
   globalThis.fetch = async (input, init) => {
     const request = new Request(input, init);
     calls.push({ url: request.url, headers: Object.fromEntries(request.headers), body: await request.bytes() });
-    return new Response(null, { status });
+    return new Response(null, { status: 201 });
   };
   return calls;
 }

@@ -145,10 +145,10 @@ export async function requestSync(quiet = false) {
 }
 
 let debounceTimer = null;
-export function scheduleSync(delay = 1200) {
+export function scheduleSync() {
   refreshPending();
   clearTimeout(debounceTimer);
-  debounceTimer = setTimeout(() => requestSync(), delay);
+  debounceTimer = setTimeout(() => requestSync(), 1200);
 }
 
 export async function startSync() {
