@@ -18,10 +18,10 @@ async function jwks() {
   return Response.json({ keys: list });
 }
 
-async function sign({ kid = "one", key = kid, alg = "RS256", ...overrides } = {}) {
+async function sign({ kid = "one", key = kid, ...overrides } = {}) {
   const now = Math.floor(Date.now() / 1000);
   const claims = { iss: "https://team.example", aud: ["aud-1"], exp: now + 600, iat: now, nbf: now, ...overrides };
-  const unsigned = `${encode({ alg, kid, typ: "JWT" })}.${encode(claims)}`;
+  const unsigned = `${encode({ alg: "RS256", kid, typ: "JWT" })}.${encode(claims)}`;
   const signature = await crypto.subtle.sign("RSASSA-PKCS1-v1_5", keys[key].privateKey, new TextEncoder().encode(unsigned));
   return `${unsigned}.${Buffer.from(signature).toString("base64url")}`;
 }
@@ -95,10 +95,10 @@ test("picks up rotated keys and refuses a kid that is not published", async () =
 
 const never = () => new Promise(() => {});
 
-async function within(promise, ms = 1000) {
+async function within(promise) {
   let timer;
   try {
-    return await Promise.race([promise, new Promise((_, reject) => (timer = setTimeout(() => reject(new Error("stalled")), ms)))]);
+    return await Promise.race([promise, new Promise((_, reject) => (timer = setTimeout(() => reject(new Error("stalled")), 1000)))]);
   } finally {
     clearTimeout(timer);
   }

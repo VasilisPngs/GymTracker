@@ -6,6 +6,8 @@ export const storeEvents = new EventTarget();
 
 const ACTIVE_WINDOW_MS = 12 * 3600000;
 const DEFAULT_REST = 120;
+const BREAKDOWN_DAYS = 7;
+const BREAKDOWN_WEEKS = 4;
 const GROUPS = "groups";
 
 const cache = Object.fromEntries(TABLES.map((table) => [table, new Map()]));
@@ -504,15 +506,15 @@ function bucket(sessions, from, to) {
   return totals;
 }
 
-export function recentBreakdown(days = 7, weeks = 4) {
+export function recentBreakdown() {
   const sessions = finishedSessions();
   const end = dayStart(now(), 1);
-  const middle = dayStart(now(), 1 - days);
+  const middle = dayStart(now(), 1 - BREAKDOWN_DAYS);
   const current = bucket(sessions, middle, end);
   const elapsed = sessions.length ? daysBetween(sessions[0].workout.started_at, middle) : 0;
-  const span = Math.max(0, Math.min(weeks, Math.floor(elapsed / days)));
+  const span = Math.max(0, Math.min(BREAKDOWN_WEEKS, Math.floor(elapsed / BREAKDOWN_DAYS)));
   if (span === 0) return { current, baseline: null };
-  const before = bucket(sessions, dayStart(now(), 1 - days - span * days), middle);
+  const before = bucket(sessions, dayStart(now(), 1 - BREAKDOWN_DAYS - span * BREAKDOWN_DAYS), middle);
   return {
     current,
     baseline: { workouts: before.workouts / span, sets: before.sets / span, byGroup: Object.fromEntries(Object.entries(before.byGroup).map(([group, value]) => [group, value / span])) }
