@@ -17,6 +17,12 @@ test("answers unknown routes, wrong methods and broken JSON without touching the
   assert.equal(rows(env, "SELECT COUNT(*) AS n FROM errors")[0].n, 0);
 });
 
+test("refuses changes sent from another site", async () => {
+  const env = environment();
+  assert.equal((await api(worker, env, "/api/sync", { body: { mutations: [] }, headers: { "sec-fetch-site": "cross-site" } })).status, 403);
+  assert.equal((await api(worker, env, "/api/sync", { body: { mutations: [] }, headers: { "sec-fetch-site": "same-origin" } })).status, 200);
+});
+
 test("sends a finished sign-in back to the app", async () => {
   const signin = await api(worker, environment(), "/api/signin", { method: "GET" });
   assert.equal(signin.status, 302);
