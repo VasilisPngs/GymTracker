@@ -1,4 +1,4 @@
-const VERSION = "v203";
+const VERSION = "v204";
 const CACHE = `gymtracker-${VERSION}`;
 
 const SHELL = [
@@ -66,7 +66,6 @@ self.addEventListener("fetch", (event) => {
   if (request.method !== "GET") return;
   const url = new URL(request.url);
   if (url.origin !== self.location.origin) return;
-  if (url.searchParams.has("signin")) return;
   event.respondWith(shellFirst(request, request.mode === "navigate" ? "/" : request));
 });
 
