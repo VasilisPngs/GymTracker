@@ -92,13 +92,16 @@ export class RestTimer extends DurableObject {
 
   async alarm() {
     const job = await this.ctx.storage.get("job");
-    await this.ctx.storage.delete("job");
-    if (!job || Date.now() - job.at > LATE_MS) return;
-    try {
-      const response = await sendPush(this.env, job);
-      if (!response.ok) console.error(JSON.stringify({ push_failed: response.status, reason: (await response.text()).slice(0, 200) }));
-    } catch (error) {
-      console.error(JSON.stringify({ push_failed: String(error && error.message).slice(0, 200) }));
+    if (!job || Date.now() - job.at > LATE_MS) {
+      await this.ctx.storage.delete("job");
+      return;
     }
+    const response = await sendPush(this.env, job).catch((error) => {
+      console.error(JSON.stringify({ push_failed: String(error && error.message).slice(0, 200) }));
+      throw error;
+    });
+    if (!response.ok) console.error(JSON.stringify({ push_failed: response.status, reason: (await response.text()).slice(0, 200) }));
+    if (response.status === 429 || response.status >= 500) throw new Error(`push service answered ${response.status}`);
+    await this.ctx.storage.delete("job");
   }
 }

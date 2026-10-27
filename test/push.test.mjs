@@ -145,6 +145,34 @@ test("sends nothing for a cancelled rest or an alarm that runs a minute late", a
   assert.equal(calls.length, 0);
 });
 
+test("retries a rest push that times out or meets a push service error, and stops once the push service accepts or refuses it", async (t) => {
+  const logged = t.mock.method(console, "error", () => {});
+  const phone = await device();
+  const alarm = new RestTimer(alarmState(), { VAPID_KEY: await vapidKey() });
+  const answers = [
+    () => Promise.reject(new DOMException("The operation was aborted due to timeout", "TimeoutError")),
+    () => new Response("unavailable", { status: 503 }),
+    () => new Response(null, { status: 201 }),
+    () => new Response("gone", { status: 410 })
+  ];
+  let sent = 0;
+  globalThis.fetch = async () => answers[sent++]();
+  await alarm.schedule({ subscription: phone.subscription, at: Date.now(), title: "Rest" });
+  await assert.rejects(alarm.alarm());
+  await assert.rejects(alarm.alarm());
+  await alarm.alarm();
+  await alarm.alarm();
+  assert.equal(sent, 3);
+  await alarm.schedule({ subscription: phone.subscription, at: Date.now(), title: "Rest" });
+  await alarm.alarm();
+  await alarm.alarm();
+  assert.equal(sent, 4);
+  assert.deepEqual(
+    logged.mock.calls.map(({ arguments: [line] }) => JSON.parse(line).push_failed),
+    ["The operation was aborted due to timeout", 503, 410]
+  );
+});
+
 function restNamespace() {
   const calls = [];
   return {
