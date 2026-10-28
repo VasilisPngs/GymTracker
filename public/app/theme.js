@@ -2,7 +2,7 @@ import { readLocal, writeLocal } from "./db.js";
 
 const STORAGE_KEY = "gymtracker.theme";
 const MODES = ["system", "light", "dark"];
-const COLORS = { light: "#f9f9f9", dark: "#131313" };
+const COLORS = { light: "#fcf8f9", dark: "#0e0e0f" };
 
 const query = matchMedia("(prefers-color-scheme: light)");
 
