@@ -1701,7 +1701,7 @@ body:has(.view :is(input[type="text"], textarea):focus) :is(.navbar, .timer-bar)
   left: calc(100% + 8px);
   top: 0;
   color: var(--md-on-surface-variant);
-  font: 500 0.6875rem/1 var(--md-font);
+  font: 500 0.6875rem/1rem var(--md-font);
   letter-spacing: 0.031rem;
   transform: translateY(-50%);
 }
@@ -1748,7 +1748,7 @@ body:has(.view :is(input[type="text"], textarea):focus) :is(.navbar, .timer-bar)
   display: flex;
   justify-content: space-between;
   color: var(--md-on-surface-variant);
-  font: 500 0.6875rem/1 var(--md-font);
+  font: 500 0.6875rem/1rem var(--md-font);
   letter-spacing: 0.031rem;
 }
 
