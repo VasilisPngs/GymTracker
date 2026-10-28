@@ -51,7 +51,7 @@ const STRINGS = {
   settingsTitle: "Ρυθμίσεις",
   preferences: "Προτιμήσεις",
   theme: "Θέμα",
-  themeSystem: "Σύστημα",
+  themeSystem: "Προεπιλογή συστήματος",
   themeLight: "Φωτεινό",
   themeDark: "Σκούρο",
   backup: "Αντίγραφο",
