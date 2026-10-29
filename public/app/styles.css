@@ -1211,27 +1211,6 @@ html.locked {
   letter-spacing: 0.0125rem;
 }
 
-.loading {
-  display: grid;
-  place-items: center;
-  padding: 8px 0;
-  animation: fade-in var(--md-default-effects) both;
-}
-
-.loading-indicator {
-  display: grid;
-  place-items: center;
-  width: 48px;
-  height: 48px;
-  color: var(--md-primary);
-}
-
-.loading-indicator svg {
-  width: 48px;
-  height: 48px;
-  fill: currentColor;
-}
-
 .note .btn.text {
   height: 32px;
   margin-inline-start: -12px;

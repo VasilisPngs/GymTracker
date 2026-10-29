@@ -215,10 +215,9 @@ async function finish(row) {
     return;
   }
   if (!(await confirmDialog(t("finishWorkout"), t("finishWorkoutBody"), t("finishAction")))) return;
-  const result = await finishWorkout(row.id);
+  await finishWorkout(row.id);
   stopRest();
   snackbar(t("workoutFinished"));
-  if (result === "finished") navigate(`/stats/workout/${row.id}`);
 }
 
 function workoutMenu(row, anchor) {

@@ -257,66 +257,6 @@ export function sortable(list, onSort) {
   return list;
 }
 
-const TAU = Math.PI * 2;
-const POINTS = 96;
-const SIZE = 48;
-const RADIUS = 19;
-const MORPH_MS = 650;
-const TURN_MS = 4666;
-
-const wave = (count, depth, power) => (angle) => 1 - depth * ((1 - Math.cos(count * angle)) / 2) ** power;
-const polygon = (count, round) => (angle) => {
-  const step = TAU / count;
-  const local = (((angle % step) + step) % step) - step / 2;
-  const radius = Math.cos(Math.PI / count) / Math.cos(local);
-  return radius + (1 - radius) * round;
-};
-const oval = (ratio, power, tilt) => (angle) => {
-  const x = Math.abs(Math.cos(angle - tilt));
-  const y = Math.abs(Math.sin(angle - tilt)) / ratio;
-  return (x ** power + y ** power) ** (-1 / power);
-};
-const SEQUENCE = [wave(10, 0.3, 0.6), wave(9, 0.12, 1.6), polygon(5, 0.2), oval(0.58, 3.2, Math.PI / 4), wave(8, 0.14, 0.7), wave(4, 0.2, 1.8), oval(0.72, 2, -Math.PI / 4)];
-
-function settle(seconds) {
-  const omega = Math.sqrt(200);
-  const decay = 0.6 * omega;
-  const damped = omega * 0.8;
-  return 1 - Math.exp(-decay * seconds) * (Math.cos(damped * seconds) + (decay / damped) * Math.sin(damped * seconds));
-}
-
-function outline(from, to, progress, turn) {
-  let d = "";
-  for (let index = 0; index < POINTS; index += 1) {
-    const angle = (index / POINTS) * TAU;
-    const radius = RADIUS * Math.max(0, from(angle) + (to(angle) - from(angle)) * progress);
-    const x = SIZE / 2 + radius * Math.cos(angle + turn);
-    const y = SIZE / 2 + radius * Math.sin(angle + turn);
-    d += `${index ? "L" : "M"}${x.toFixed(2)} ${y.toFixed(2)}`;
-  }
-  return `${d}Z`;
-}
-
-function loadingIndicator() {
-  const path = svg("path");
-  const node = el("div", { class: "loading-indicator", role: "progressbar", ariaLabel: t("loading") }, svg("svg", { viewBox: `0 0 ${SIZE} ${SIZE}` }, path));
-  let started = 0;
-  const draw = (now) => {
-    if (!node.isConnected && started) return;
-    if (!started) started = now;
-    const elapsed = now - started;
-    const step = Math.floor(elapsed / MORPH_MS);
-    const progress = settle((elapsed % MORPH_MS) / 1000);
-    const turn = ((step + progress) * TAU) / 4 + (elapsed / TURN_MS) * TAU;
-    path.setAttribute("d", outline(SEQUENCE[step % SEQUENCE.length], SEQUENCE[(step + 1) % SEQUENCE.length], progress, turn));
-    requestAnimationFrame(draw);
-  };
-  requestAnimationFrame(draw);
-  return node;
-}
-
-export const loading = () => el("div", { class: "loading" }, loadingIndicator());
-
 export function emptyState(symbol, title, message, action) {
   return el("div", { class: "empty" }, [icon(symbol), el("strong", { text: title }), el("p", { text: message }), action]);
 }
