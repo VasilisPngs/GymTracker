@@ -22,6 +22,9 @@
       "migrations_dir": "migrations"
     }
   ],
+  "ai": {
+    "binding": "AI"
+  },
   "durable_objects": {
     "bindings": [{ "name": "REST", "class_name": "RestTimer" }]
   },

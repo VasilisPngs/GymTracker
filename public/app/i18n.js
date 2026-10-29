@@ -119,6 +119,8 @@ const STRINGS = {
   noStatsHint: "Ολοκληρώστε μια προπόνηση και θα εμφανιστούν εδώ.",
   showAll: "Εμφάνιση όλων",
   historyTitle: "Ιστορικό",
+  analysisTitle: "Ανάλυση",
+  loading: "Φόρτωση",
   historyEmpty: "Καμία προπόνηση ακόμα",
   historyEmptyHint: "Οι ολοκληρωμένες προπονήσεις εμφανίζονται εδώ.",
   workoutNotFound: "Η προπόνηση δεν βρέθηκε",
