@@ -1,5 +1,6 @@
 import { checkAccess } from "./access.js";
 import { base64UrlDecode } from "./push.js";
+import { analysis } from "./analysis.js";
 
 export { RestTimer } from "./push.js";
 
@@ -84,7 +85,8 @@ const ORPHANS = [
   "DELETE FROM exercise_sets WHERE exercise_id NOT IN (SELECT id FROM exercises)",
   "DELETE FROM program_exercises WHERE program_id NOT IN (SELECT id FROM programs) OR exercise_id NOT IN (SELECT id FROM exercises)",
   "DELETE FROM workout_exercises WHERE workout_id NOT IN (SELECT id FROM workouts) OR exercise_id NOT IN (SELECT id FROM exercises)",
-  "DELETE FROM workout_sets WHERE workout_exercise_id NOT IN (SELECT id FROM workout_exercises)"
+  "DELETE FROM workout_sets WHERE workout_exercise_id NOT IN (SELECT id FROM workout_exercises)",
+  "DELETE FROM analyses WHERE workout_id NOT IN (SELECT id FROM workouts)"
 ];
 
 const TABLES = Object.keys(SCHEMA);
@@ -349,6 +351,7 @@ async function cancelPush(request, env) {
 }
 
 const ROUTES = {
+  "/api/analysis": analysis,
   "/api/push/cancel": cancelPush,
   "/api/push/schedule": schedulePush,
   "/api/report": handleReport,

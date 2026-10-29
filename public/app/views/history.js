@@ -1,7 +1,9 @@
-import { el, icon, iconButton, moreButton, stepper, popMenu, confirmDialog, emptyState, notFound, setIndex } from "../dom.js";
+import { el, icon, iconButton, moreButton, stepper, popMenu, confirmDialog, emptyState, notFound, setIndex, loading } from "../dom.js";
 import { t, tn, LOCALE, formatter, relativeDay, daysBetween } from "../i18n.js";
 import { workoutHistory, finishedWorkout, updateWorkoutSet, discardWorkout, groupName } from "../store.js";
 import { goBack, previousPath } from "../router.js";
+import { requestSync, syncEvents } from "../sync.js";
+import { report } from "../report.js";
 
 const barLead = document.getElementById("bar-lead");
 const barActions = document.getElementById("bar-actions");
@@ -87,6 +89,53 @@ function recordSet(set, index) {
   ]);
 }
 
+const analyses = new Map();
+
+const askAnalysis = (id) => fetch("/api/analysis", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ id }) });
+
+const nextSync = () =>
+  new Promise((resolve) => {
+    syncEvents.addEventListener("synced", resolve, { once: true });
+    setTimeout(resolve, 15000);
+  });
+
+async function loadAnalysis(id) {
+  await requestSync(true);
+  let response = await askAnalysis(id);
+  if (response.status === 404) {
+    await nextSync();
+    response = await askAnalysis(id);
+  }
+  if (!response.ok) {
+    if (response.status !== 401 && response.status !== 403) report("api", `${response.status} /api/analysis`, "");
+    throw new Error(String(response.status));
+  }
+  return response.json();
+}
+
+function analysisPanel(session, cards) {
+  const body = loading();
+  const panel = el("section", { class: "group" }, [el("h2", { text: t("analysisTitle") }), body]);
+  const key = JSON.stringify(session.entries.map(({ item, sets }) => [item.id, sets.map((set) => [set.weight_kg, set.reps])]));
+  const show = ({ summary, notes }) => {
+    body.replaceWith(el("p", { class: "note", text: summary }));
+    for (const { item, text } of notes) cards.get(item)?.after(el("p", { class: "note", text }));
+  };
+  const cached = analyses.get(session.workout.id);
+  if (cached && cached.key === key) {
+    show(cached.data);
+    return panel;
+  }
+  loadAnalysis(session.workout.id).then(
+    (data) => {
+      analyses.set(session.workout.id, { key, data });
+      if (panel.isConnected) show(data);
+    },
+    () => panel.remove()
+  );
+  return panel;
+}
+
 export function renderRecord(container, params) {
   const parent = parentPath();
   barLead.append(iconButton("back", t("back"), () => goBack(parent)));
@@ -101,16 +150,15 @@ export function renderRecord(container, params) {
   const when = formatter(Intl.DateTimeFormat, { weekday: "long", day: "numeric", month: "long", year: thisYear ? undefined : "numeric", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(row.started_at);
   container.dataset.title = workoutName(row);
   container.dataset.subtitle = [duration(row), tn(setCount(session), "set")].join(" · ");
-  container.append(el("p", { class: "note", text: when }));
-  const sections = session.entries.map(({ exercise: owner, sets }) =>
-    el("section", { class: "group" }, [
-      el("h2", { text: `${owner.name} (${groupName(owner.muscle_group)})` }),
-      el("div", { class: "exercise-card" }, [
-        el("div", { class: "set-grid plan header" }, [el("span", { text: t("colSet") }), el("span", { text: t("colWeight") }), el("span", { text: t("colReps") })]),
-        ...sets.map(recordSet)
-      ])
-    ])
-  );
+  const cards = new Map();
+  const sections = session.entries.map(({ item, exercise: owner, sets }) => {
+    const card = el("div", { class: "exercise-card" }, [
+      el("div", { class: "set-grid plan header" }, [el("span", { text: t("colSet") }), el("span", { text: t("colWeight") }), el("span", { text: t("colReps") })]),
+      ...sets.map(recordSet)
+    ]);
+    cards.set(item.id, card);
+    return el("section", { class: "group" }, [el("h2", { text: `${owner.name} (${groupName(owner.muscle_group)})` }), card]);
+  });
   sections[sections.length - 1].append(el("p", { class: "note", text: t("recordNote") }));
-  container.append(...sections);
+  container.append(el("p", { class: "note", text: when }), analysisPanel(session, cards), ...sections);
 }
