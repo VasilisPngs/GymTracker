@@ -323,9 +323,21 @@ export function activeWorkout() {
   return rowsOf("workouts").filter(isActive).sort((a, b) => b.started_at - a.started_at)[0] || null;
 }
 
-function itemEntries(workoutId, exerciseId, position, stamp) {
+function lastTime(exerciseId, repeat) {
+  if (repeat > 0) {
+    for (const { entries } of finishedSessions().reverse()) {
+      const blocks = entries.filter((entry) => entry.exercise.id === exerciseId);
+      if (blocks.length > repeat) return blocks[repeat].sets;
+    }
+  }
+  return setsOf(exerciseId);
+}
+
+const repeatsBefore = (items, index) => items.slice(0, index).filter((item) => item.exercise_id === items[index].exercise_id).length;
+
+function itemEntries(workoutId, exerciseId, position, repeat, stamp) {
   const item = { id: uid(), workout_id: workoutId, exercise_id: exerciseId, position, created_at: stamp, deleted_at: null };
-  const template = setsOf(exerciseId);
+  const template = lastTime(exerciseId, repeat);
   const sets = (template.length ? template : [{ weight_kg: null, reps: null }]).map((set, index) => ({
     id: uid(),
     workout_exercise_id: item.id,
@@ -346,7 +358,8 @@ export async function startWorkout(programId = null) {
   const stamp = now();
   const row = { id: uid(), program_id: source ? source.id : null, title: source ? source.title : null, started_at: stamp, finished_at: null, created_at: stamp, deleted_at: null };
   const entries = [{ table: "workouts", row }];
-  if (source) programItems(source.id).forEach((item, position) => entries.push(...itemEntries(row.id, item.exercise_id, position, stamp)));
+  const items = source ? programItems(source.id) : [];
+  items.forEach((item, position) => entries.push(...itemEntries(row.id, item.exercise_id, position, repeatsBefore(items, position), stamp)));
   await commit(entries);
   return row;
 }
@@ -354,9 +367,9 @@ export async function startWorkout(programId = null) {
 export async function addToWorkout(workoutId, exerciseId) {
   const row = workout(workoutId);
   const items = workoutItems(workoutId);
-  if (!row || !exercise(exerciseId) || items.some((item) => item.exercise_id === exerciseId)) return;
+  if (!row || !exercise(exerciseId)) return;
   const stamp = now();
-  const entries = itemEntries(workoutId, exerciseId, nextPosition(listed(index().workoutItems, workoutId)), stamp);
+  const entries = itemEntries(workoutId, exerciseId, nextPosition(listed(index().workoutItems, workoutId)), items.filter((item) => item.exercise_id === exerciseId).length, stamp);
   if (items.length === 0) entries.push({ table: "workouts", row: { ...row, started_at: stamp } });
   await commit(entries);
 }
@@ -444,7 +457,7 @@ export async function finishWorkout(id) {
       continue;
     }
     sets.filter((set) => !set.done_at).forEach((set) => entries.push(removal("workout_sets", set, stamp)));
-    done.set(item.exercise_id, [...(done.get(item.exercise_id) || []), ...kept]);
+    if (!done.has(item.exercise_id)) done.set(item.exercise_id, kept);
   }
   if (done.size === 0) {
     await commit(workoutRemoval(current, stamp));
@@ -460,9 +473,12 @@ export async function finishWorkout(id) {
 async function closeForgotten(row) {
   const stamp = now();
   const entries = [{ table: "workouts", row: { ...row, finished_at: lastActivity(row) } }];
+  const written = new Set();
   for (const item of listed(index().workoutItems, row.id)) {
     const sets = workoutSets(item.id).filter((set) => set.done_at);
-    if (sets.length && exercise(item.exercise_id)) entries.push(...cardEntries(item.exercise_id, sets, stamp));
+    if (!sets.length || !exercise(item.exercise_id) || written.has(item.exercise_id)) continue;
+    written.add(item.exercise_id);
+    entries.push(...cardEntries(item.exercise_id, sets, stamp));
   }
   await commit(entries);
 }
