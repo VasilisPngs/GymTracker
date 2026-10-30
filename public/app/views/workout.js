@@ -124,13 +124,12 @@ function renderPrograms(container) {
   }
   if (list.length > 1) container.append(el("div", { class: "list-bar" }, programChips(list, active)));
   const items = programItems(active.id);
-  const taken = new Set(items.map((item) => item.exercise_id));
   const rows = items.length ? sortable(el("div", { class: "list" }, items.map((item) => programRow(item, items.length))), (ids) => setProgramOrder(active.id, ids)) : null;
   container.append(
     el("section", { class: "group" }, [
       list.length > 1 ? null : el("h2", { text: active.title }),
       rows || el("div", { class: "exercise-card" }, emptyState("dumbbell", t("noExercises"), t("programEmpty"))),
-      el("button", { class: "list-item action add", type: "button", onclick: () => pickExercise(t("addExercise"), (id) => addToProgram(active.id, id), taken) }, [icon("add"), t("addExercise")])
+      el("button", { class: "list-item action add", type: "button", onclick: () => pickExercise(t("addExercise"), (id) => addToProgram(active.id, id)) }, [icon("add"), t("addExercise")])
     ]),
     el("div", { class: "actions" }, [el("button", { class: "btn wide", type: "button", text: t("startWorkout"), disabled: items.length === 0, onclick: () => begin(active.id) }), empty])
   );
@@ -257,7 +256,7 @@ function renderActive(container, row) {
   }
   items.forEach((item, index) => container.append(itemBlock(item, index, items.length)));
   if (items.length === 0) container.append(el("div", { class: "exercise-card" }, emptyState("dumbbell", t("noExercises"), t("workoutEmpty"))));
-  container.append(el("button", { class: "list-item action add", type: "button", onclick: () => pickExercise(t("addExercise"), (id) => addToWorkout(row.id, id), new Set(items.map((item) => item.exercise_id))) }, [icon("add"), t("addExercise")]));
+  container.append(el("button", { class: "list-item action add", type: "button", onclick: () => pickExercise(t("addExercise"), (id) => addToWorkout(row.id, id)) }, [icon("add"), t("addExercise")]));
 }
 
 export function renderWorkout(container) {
