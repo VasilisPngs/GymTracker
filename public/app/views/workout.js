@@ -155,7 +155,7 @@ function loggedRow(owner, set, index) {
           check.classList.toggle("on", done);
           check.ariaPressed = String(done);
           grid.classList.toggle("done", done);
-          if (done) startRest(owner.rest_seconds, owner.name);
+          if (done) startRest(owner);
         }
       },
       icon("check")

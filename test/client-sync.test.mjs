@@ -332,7 +332,7 @@ async function training() {
   return { press, row, program };
 }
 
-test("a program starts a workout with each card's numbers and finishing writes the ticked sets back", async () => {
+test("a program starts a workout with each card's numbers and finishing turns the card into the ticked sets", async () => {
   const { press, row, program } = await training();
   const workout = await store.startWorkout(program.id);
   assert.equal(store.activeWorkout().id, workout.id);
@@ -348,7 +348,7 @@ test("a program starts a workout with each card's numbers and finishing writes t
   assert.equal(await store.startWorkout(program.id).then((again) => again.id), workout.id);
   assert.equal(await store.finishWorkout(workout.id), "finished");
   assert.equal(store.activeWorkout(), null);
-  assert.deepEqual(store.setsOf(press.id).map((set) => [set.weight_kg, set.reps]), [[62.5, 10], [60, 10], [60, 10]]);
+  assert.deepEqual(store.setsOf(press.id).map((set) => [set.weight_kg, set.reps]), [[62.5, 10], [60, 10]]);
   assert.deepEqual(store.workoutItems(workout.id).map((item) => item.exercise_id), [press.id]);
   assert.equal(store.workoutSets(store.workoutItems(workout.id)[0].id).length, 2);
   assert.deepEqual(store.exerciseProgress().map((entry) => entry.exercise.id), [press.id]);
@@ -358,7 +358,43 @@ test("a program starts a workout with each card's numbers and finishing writes t
   assert.equal(count("workouts"), 1);
   assert.equal(count("workout_exercises"), 1);
   assert.equal(count("workout_sets"), 2);
-  assert.deepEqual(rows(env, `SELECT weight_kg FROM exercise_sets WHERE exercise_id = '${press.id}' ORDER BY position`), [{ weight_kg: 62.5 }, { weight_kg: 60 }, { weight_kg: 60 }]);
+  assert.deepEqual(rows(env, `SELECT weight_kg FROM exercise_sets WHERE exercise_id = '${press.id}' ORDER BY position`), [{ weight_kg: 62.5 }, { weight_kg: 60 }]);
+});
+
+test("a free workout writes its number of sets, kilograms and reps to the card, and the next workout starts from them", async () => {
+  const { press } = await training();
+  const log = async (change) => {
+    const workout = await store.startWorkout();
+    await store.addToWorkout(workout.id, press.id);
+    const item = store.workoutItems(workout.id)[0];
+    const started = store.workoutSets(item.id).map((set) => [set.weight_kg, set.reps]);
+    await change(item);
+    for (const set of store.workoutSets(item.id)) await store.toggleWorkoutSet(set.id);
+    assert.equal(await store.finishWorkout(workout.id), "finished");
+    return started;
+  };
+  await log(async (item) => {
+    const [first, second, third] = store.workoutSets(item.id);
+    await store.deleteWorkoutSet(third.id);
+    await store.updateWorkoutSet(first.id, { weight_kg: 65, reps: 8 });
+    await store.updateWorkoutSet(second.id, { weight_kg: 62.5, reps: 9 });
+  });
+  assert.deepEqual(store.setsOf(press.id).map((set) => [set.weight_kg, set.reps]), [[65, 8], [62.5, 9]]);
+  const started = await log(async (item) => {
+    await store.addWorkoutSet(item.id);
+    await store.addWorkoutSet(item.id);
+    await store.updateWorkoutSet(store.workoutSets(item.id)[3].id, { weight_kg: 50, reps: 12 });
+  });
+  assert.deepEqual(started, [[65, 8], [62.5, 9]]);
+  assert.deepEqual(store.setsOf(press.id).map((set) => [set.position, set.weight_kg, set.reps]), [[0, 65, 8], [1, 62.5, 9], [2, 62.5, 9], [3, 50, 12]]);
+  await client.requestSync();
+  await settled();
+  assert.deepEqual(rows(env, `SELECT position, weight_kg, reps FROM exercise_sets WHERE exercise_id = '${press.id}' ORDER BY position`), [
+    { position: 0, weight_kg: 65, reps: 8 },
+    { position: 1, weight_kg: 62.5, reps: 9 },
+    { position: 2, weight_kg: 62.5, reps: 9 },
+    { position: 3, weight_kg: 50, reps: 12 }
+  ]);
 });
 
 test("a workout with nothing ticked is thrown away and a forgotten one closes at its last tick", async () => {
@@ -542,7 +578,7 @@ test("deleting an exercise or a group removes the finished workouts it empties a
   };
   const both = await finish([press.id, row.id]);
   const pressOnly = await finish([press.id]);
-  assert.equal(store.setsOf(press.id).length, 3);
+  assert.equal(store.setsOf(press.id).length, 1);
   assert.deepEqual(store.historyCount([press.id]), { workouts: 2, sets: 2 });
   assert.deepEqual(store.historyCount([press.id, row.id]), { workouts: 2, sets: 3 });
   await store.deleteExercise(press.id);
@@ -602,7 +638,7 @@ test("a backup carries programs and finished workouts to a fresh device", async 
   await reset();
   await store.initStore();
   const plan = store.planImport(file);
-  assert.deepEqual(plan.counts, { exercises: 2, sets: 4, programs: 1, workouts: 1 });
+  assert.deepEqual(plan.counts, { exercises: 2, sets: 2, programs: 1, workouts: 1 });
   await store.applyImport(plan);
   assert.equal(store.programItems(store.programs()[0].id).length, 2);
   assert.deepEqual(store.recentBreakdown().current.byGroup, { Chest: 1 });
