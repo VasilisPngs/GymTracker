@@ -3,7 +3,7 @@ import { t } from "../i18n.js";
 import { groupsInUse, groupName, exercisesIn } from "../store.js";
 import { openCreator } from "./cards.js";
 
-export function pickExercise(title, onPick) {
+export function pickExercise(title, onPick, taken = new Set()) {
   openSheet((close) => [
     el("h2", { text: title }),
     el(
@@ -30,12 +30,13 @@ export function pickExercise(title, onPick) {
               {
                 class: "list-item action",
                 type: "button",
+                disabled: taken.has(row.id),
                 onclick: () => {
                   close();
                   onPick(row.id);
                 }
               },
-              el("span", { class: "grow", text: row.name })
+              [el("span", { class: "grow", text: row.name }), taken.has(row.id) ? icon("check") : null]
             )
           )
         )
