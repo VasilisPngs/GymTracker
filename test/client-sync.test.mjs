@@ -565,40 +565,13 @@ test("closing a forgotten workout deletes nothing, so ticks that arrive later fr
   assert.deepEqual(store.workoutHistory().map((session) => session.workout.id), [workout.id]);
 });
 
-test("an exercise can come again further down, its first block writes the card and each repeat starts from the same repeat last time", async () => {
-  const { press, row, program } = await training();
-  const numbers = (itemId) => store.workoutSets(itemId).map((set) => [set.weight_kg, set.reps]);
-  const workout = await store.startWorkout();
-  await store.addToWorkout(workout.id, press.id);
-  await store.addToWorkout(workout.id, row.id);
-  await store.addToWorkout(workout.id, press.id);
-  const [first, , again] = store.workoutItems(workout.id);
-  assert.deepEqual(store.workoutItems(workout.id).map((item) => item.exercise_id), [press.id, row.id, press.id]);
-  assert.deepEqual(numbers(again.id), [[60, 10], [60, 10], [60, 10]]);
-  await store.updateWorkoutSet(store.workoutSets(first.id)[0].id, { weight_kg: 62.5, reps: 8 });
-  await store.deleteWorkoutSet(store.workoutSets(again.id)[2].id);
-  for (const set of store.workoutSets(again.id)) await store.updateWorkoutSet(set.id, { weight_kg: 40, reps: 12 });
-  for (const item of [first, again]) for (const set of store.workoutSets(item.id)) await store.toggleWorkoutSet(set.id);
-  assert.equal(await store.finishWorkout(workout.id), "finished");
-  assert.deepEqual(store.setsOf(press.id).map((set) => [set.weight_kg, set.reps]), [[62.5, 8], [60, 10], [60, 10]]);
-  await store.addToProgram(program.id, press.id);
-  assert.deepEqual(store.programItems(program.id).map((item) => item.exercise_id), [press.id, row.id, press.id]);
-  const next = await store.startWorkout(program.id);
-  const items = store.workoutItems(next.id);
-  assert.deepEqual(items.map((item) => item.exercise_id), [press.id, row.id, press.id]);
-  assert.deepEqual(numbers(items[0].id), [[62.5, 8], [60, 10], [60, 10]]);
-  assert.deepEqual(numbers(items[2].id), [[40, 12], [40, 12]]);
-  await client.requestSync();
-  await settled();
-  assert.equal(count("program_exercises"), 3);
-  assert.equal(rows(env, `SELECT COUNT(*) AS n FROM exercise_sets WHERE exercise_id = '${press.id}'`)[0].n, 3);
-});
-
 test("deleting an exercise or a group removes the finished workouts it empties and counts what History loses", async () => {
   const { press, row } = await training();
   const finish = async (exerciseIds) => {
     const workout = await store.startWorkout();
     for (const id of exerciseIds) await store.addToWorkout(workout.id, id);
+    await store.addToWorkout(workout.id, exerciseIds[0]);
+    assert.equal(store.workoutItems(workout.id).length, exerciseIds.length);
     for (const item of store.workoutItems(workout.id)) await store.toggleWorkoutSet(store.workoutSets(item.id)[0].id);
     await store.finishWorkout(workout.id);
     return workout;
