@@ -418,7 +418,7 @@ export async function discardWorkout(id) {
 
 function cardEntries(exerciseId, sets, stamp) {
   const current = setsOf(exerciseId);
-  const entries = [];
+  const entries = current.slice(sets.length).map((set) => removal("exercise_sets", set, stamp));
   sets.forEach((set, position) => {
     const existing = current[position];
     if (!existing) {

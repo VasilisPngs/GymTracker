@@ -2,6 +2,7 @@ import { el, icon, formatDuration, announce } from "./dom.js";
 import { t } from "./i18n.js";
 import { scheduleRest, cancelRest } from "./push.js";
 import { readLocal, writeLocal } from "./db.js";
+import { exercise, updateExercise } from "./store.js";
 
 let deadline = null;
 let ticker = null;
@@ -10,6 +11,7 @@ let wakeLock = null;
 let wakeRequest = null;
 let wakeWanted = false;
 let restLabel = "";
+let restExercise = null;
 let restPath = "/";
 let unsent = false;
 let line = Promise.resolve();
@@ -17,7 +19,7 @@ let line = Promise.resolve();
 const STORAGE_KEY = "gymtracker.rest";
 
 function save() {
-  writeLocal(STORAGE_KEY, deadline === null ? null : JSON.stringify({ deadline, label: restLabel, path: restPath, unsent }));
+  writeLocal(STORAGE_KEY, deadline === null ? null : JSON.stringify({ deadline, label: restLabel, exercise: restExercise, path: restPath, unsent }));
 }
 
 function tell() {
@@ -107,13 +109,18 @@ function paint() {
 function adjust(delta) {
   if (deadline === null) return;
   deadline = Math.max(Date.now(), deadline + delta * 1000);
+  const owner = exercise(restExercise);
+  const seconds = owner && owner.rest_seconds ? owner.rest_seconds + delta : 0;
+  if (seconds > 0) updateExercise(owner.id, { rest_seconds: seconds });
   tell();
   paint();
 }
 
-export function startRest(seconds, label = "") {
+export function startRest(owner) {
+  const seconds = owner.rest_seconds;
   if (!seconds || seconds <= 0) return;
-  restLabel = label;
+  restLabel = owner.name;
+  restExercise = owner.id;
   restPath = location.pathname;
   keepAwake(true);
   deadline = Date.now() + seconds * 1000;
@@ -179,6 +186,7 @@ function restore() {
   if (!saved || !(saved.deadline > Date.now())) return save();
   deadline = saved.deadline;
   restLabel = saved.label || "";
+  restExercise = saved.exercise || null;
   restPath = saved.path || "/";
   unsent = Boolean(saved.unsent);
   addEventListener("click", warmAudio, { once: true });
