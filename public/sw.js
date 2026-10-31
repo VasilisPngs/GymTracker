@@ -1,4 +1,4 @@
-const VERSION = "v224";
+const VERSION = "v225";
 const CACHE = `gymtracker-${VERSION}`;
 
 const SHELL = [
@@ -34,7 +34,8 @@ self.addEventListener("install", (event) => {
   self.skipWaiting();
   event.addRoutes([
     { condition: { urlPattern: "/api/*" }, source: "network" },
-    { condition: { urlPattern: "/cdn-cgi/*" }, source: "network" }
+    { condition: { urlPattern: "/cdn-cgi/*" }, source: "network" },
+    { condition: { urlPattern: "/?" }, source: { cacheName: CACHE } }
   ]);
   event.waitUntil(
     caches.open(CACHE).then((cache) => cache.addAll(SHELL.map((path) => new Request(path, { cache: "reload" }))))
