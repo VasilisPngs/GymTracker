@@ -84,7 +84,7 @@ function programMenu(row, anchor) {
     ],
     list.length > 1
       ? [
-          { icon: "arrowLeft", label: t("moveLeft"), disabled: index <= 0, onSelect: () => moveProgram(row.id, -1) },
+          { icon: "back", label: t("moveLeft"), disabled: index <= 0, onSelect: () => moveProgram(row.id, -1) },
           { icon: "arrowRight", label: t("moveRight"), disabled: index >= list.length - 1, onSelect: () => moveProgram(row.id, 1) }
         ]
       : null,
