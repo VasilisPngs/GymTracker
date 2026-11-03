@@ -134,6 +134,7 @@ export function renderProgress(container, params) {
   const axis = formatter(Intl.DateTimeFormat, { day: "numeric", month: "short" });
   const chart = progressChart(lifts(sessions), {
     format: number,
+    whole: !weighted(latest.best),
     axis: (time) => axis.format(time),
     onSelect: (index) => show(index === null ? latest : sessions[index])
   });

@@ -32,12 +32,12 @@ export function sparkline(series) {
   ]);
 }
 
-function scale(values) {
+export function scale(values, whole) {
   const min = Math.min(...values);
   const max = Math.max(...values);
   const raw = (max - min || Math.max(1, max * 0.1)) / 3;
   const power = 10 ** Math.floor(Math.log10(raw));
-  const step = [1, 2, 2.5, 5, 10].map((factor) => factor * power).find((value) => value >= raw);
+  const step = [1, 2, 2.5, 5, 10].map((factor) => factor * power).find((value) => value >= raw && (!whole || Number.isInteger(value)));
   let low = Math.floor(min / step) * step;
   let high = Math.ceil(max / step) * step;
   if (low >= min) low -= step;
@@ -48,9 +48,9 @@ function scale(values) {
   return { low, high, ticks };
 }
 
-export function progressChart(points, { format, axis, onSelect }) {
+export function progressChart(points, { format, axis, onSelect, whole }) {
   const raw = points.map((point) => point.value);
-  const { low, high, ticks } = scale(raw);
+  const { low, high, ticks } = scale(raw, whole);
   const values = lifted(points, Math.min(ticks[1] - ticks[0], high - Math.max(...raw)));
   const first = points[0].at;
   const span = points[points.length - 1].at - first;
