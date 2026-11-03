@@ -4,9 +4,15 @@ import { readFileSync } from "node:fs";
 import worker from "../src/index.js";
 import { environment, context, api, rows } from "./helpers.mjs";
 
+const logged = (t) => {
+  const error = t.mock.method(console, "error", () => {});
+  return () => error.mock.calls.map((call) => JSON.parse(call.arguments[0]).error);
+};
+
 const DAY = 86400000;
 
-test("answers unknown routes, wrong methods and broken JSON without touching the database", async () => {
+test("answers unknown routes, wrong methods and broken JSON without touching the database", async (t) => {
+  const errors = logged(t);
   const env = environment();
   assert.equal((await api(worker, env, "/api/nothing")).status, 404);
   assert.equal((await api(worker, env, "/")).status, 404);
@@ -14,7 +20,7 @@ test("answers unknown routes, wrong methods and broken JSON without touching the
   const broken = await api(worker, env, "/api/sync", { raw: "{not json" });
   assert.equal(broken.status, 400);
   assert.equal(broken.json.error, "invalid_json");
-  assert.equal(rows(env, "SELECT COUNT(*) AS n FROM errors")[0].n, 0);
+  assert.deepEqual(errors(), []);
 });
 
 test("refuses changes sent from another site", async () => {
@@ -29,48 +35,35 @@ test("sends a finished sign-in back to the app", async () => {
   assert.equal(signin.headers.get("location"), "https://localhost/");
 });
 
-test("records client errors trimmed to size with a per-minute cap", async () => {
+test("logs client errors trimmed to size with a per-minute cap", async (t) => {
+  const errors = logged(t);
   const env = environment();
   assert.equal((await api(worker, env, "/api/report", { body: { message: "  " } })).status, 200);
   const long = "x".repeat(500);
   for (let index = 0; index < 25; index += 1) {
     await api(worker, env, "/api/report", { body: { kind: "rejection-with-a-long-kind", message: `${long} ${index}`, stack: "s".repeat(2000), route: "/exercise/1" }, headers: { "user-agent": "Probe/1.0" } });
   }
-  const stored = rows(env, "SELECT kind, LENGTH(message) AS message, LENGTH(stack) AS stack, route, agent FROM errors");
+  const stored = errors();
   assert.equal(stored.length, 19);
-  assert.deepEqual(stored[0], { kind: "rejection-with-a-lon", message: 300, stack: 1000, route: "/exercise/1", agent: "Probe/1.0" });
+  assert.deepEqual({ ...stored[0], message: stored[0].message.length, stack: stored[0].stack.length }, { kind: "rejection-with-a-lon", message: 300, stack: 1000, route: "/exercise/1", agent: "Probe/1.0" });
 });
 
-test("the nightly job keeps 30 days of errors and reports its own failures", async () => {
-  const env = environment();
-  const now = Date.now();
-  env.DB.sqlite.prepare("INSERT INTO errors (at, kind, message) VALUES (?1, 'x', 'old'), (?2, 'x', 'new')").run(now - 31 * DAY, now - 29 * DAY);
-  const ctx = context();
-  await worker.scheduled({ scheduledTime: now, cron: "43 2 * * *" }, env, ctx);
-  await ctx.settle();
-  assert.deepEqual(rows(env, "SELECT message FROM errors"), [{ message: "new" }]);
-
-  const recorded = [];
+test("the nightly job logs its own failures", async (t) => {
+  const errors = logged(t);
   const down = async () => {
     throw new Error("D1 down");
   };
-  const failing = {
-    DB: {
-      prepare: (sql) => ({
-        first: down,
-        bind: (...params) => ({ run: sql.startsWith("INSERT INTO errors") ? async () => recorded.push(params) : down })
-      }),
-      batch: down
-    }
-  };
-  const again = context();
-  await worker.scheduled({ scheduledTime: now, cron: "43 2 * * *" }, failing, again);
-  await again.settle();
-  assert.equal(recorded.length, 3);
-  for (const params of recorded) {
-    assert.equal(params[1], "cron");
-    assert.equal(params[2], "D1 down");
-  }
+  const failing = { DB: { prepare: () => ({ first: down, bind: () => ({ run: down }) }), batch: down } };
+  const ctx = context();
+  await worker.scheduled({ scheduledTime: Date.now(), cron: "43 2 * * *" }, failing, ctx);
+  await ctx.settle();
+  assert.deepEqual(
+    errors().map(({ kind, message, route }) => ({ kind, message, route })),
+    [
+      { kind: "cron", message: "D1 down", route: "/cron" },
+      { kind: "cron", message: "D1 down", route: "/cron" }
+    ]
+  );
 });
 
 async function storedBackups(env) {
@@ -80,7 +73,8 @@ async function storedBackups(env) {
   );
 }
 
-test("the nightly job keeps a weekly compressed backup in the export format and only the last eight", async () => {
+test("the nightly job keeps a weekly compressed backup in the export format and only the last eight", async (t) => {
+  const errors = logged(t);
   const env = environment();
   const start = Date.UTC(2026, 9, 20, 2, 43);
   env.DB.sqlite.exec(`
@@ -114,7 +108,7 @@ test("the nightly job keeps a weekly compressed backup in the export format and 
   assert.equal(kept.length, 8);
   assert.equal(kept[0].at, start + 21 * DAY);
   assert.equal(kept[7].at, start + 70 * DAY);
-  assert.equal(rows(env, "SELECT COUNT(*) AS n FROM errors")[0].n, 0);
+  assert.deepEqual(errors(), []);
 });
 
 test("the service worker shell lists every app file exactly once", () => {
