@@ -7,6 +7,7 @@ import { exercise, updateExercise } from "./store.js";
 let deadline = null;
 let ticker = null;
 let audioContext = null;
+let chime = null;
 let wakeLock = null;
 let wakeRequest = null;
 let wakeWanted = false;
@@ -41,29 +42,22 @@ export function warmAudio() {
   try {
     audioContext ??= new AudioContext();
     if (audioContext.state !== "running") audioContext.resume().catch(() => {});
+    chime ??= fetch("/sounds/timer.mp3")
+      .then((response) => response.arrayBuffer())
+      .then((data) => audioContext.decodeAudioData(data))
+      .catch(() => (chime = null));
   } catch {}
-}
-
-function chirp(at) {
-  const gain = audioContext.createGain();
-  gain.connect(audioContext.destination);
-  gain.gain.setValueAtTime(0.0001, at);
-  gain.gain.exponentialRampToValueAtTime(0.8, at + 0.02);
-  gain.gain.exponentialRampToValueAtTime(0.0001, at + 0.38);
-  const oscillator = audioContext.createOscillator();
-  oscillator.frequency.setValueAtTime(880, at);
-  oscillator.frequency.setValueAtTime(1320, at + 0.12);
-  oscillator.connect(gain);
-  oscillator.start(at);
-  oscillator.stop(at + 0.4);
 }
 
 function beep() {
-  try {
-    warmAudio();
-    const now = audioContext.currentTime;
-    for (const offset of [0, 0.5, 1]) chirp(now + offset);
-  } catch {}
+  warmAudio();
+  chime?.then((buffer) => {
+    if (!buffer) return;
+    const source = audioContext.createBufferSource();
+    source.buffer = buffer;
+    source.connect(audioContext.destination);
+    source.start();
+  });
 }
 
 let value = null;

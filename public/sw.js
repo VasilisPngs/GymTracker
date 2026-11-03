@@ -1,4 +1,4 @@
-const VERSION = "v229";
+const VERSION = "v230";
 const CACHE = `gymtracker-${VERSION}`;
 
 const SHELL = [
@@ -27,7 +27,8 @@ const SHELL = [
   "/icons/icon.svg",
   "/fonts/google-sans-latin.woff2",
   "/fonts/google-sans-latin-ext.woff2",
-  "/fonts/google-sans-greek.woff2"
+  "/fonts/google-sans-greek.woff2",
+  "/sounds/timer.mp3"
 ];
 
 self.addEventListener("install", (event) => {
