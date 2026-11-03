@@ -56,13 +56,14 @@ test("deleting an exercise with its sets counts a deletion and tells stale clien
   assert.equal(current.json.live, null);
 });
 
-test("rejects rows missing required columns, keeps the valid ones and records the rejection", async () => {
+test("rejects rows missing required columns, keeps the valid ones and logs the rejection", async (t) => {
+  const logged = t.mock.method(console, "error", () => {});
   const env = environment();
   const good = exerciseRow();
   const response = await sync(worker, env, { mutations: [mutation("exercises", good), mutation("exercises", exerciseRow({ name: null })), mutation("exercise_sets", { id: "no-parent" }), { table: "nope", row: { id: "x" } }, { table: "exercises", row: {} }] });
   assert.equal(response.status, 200);
   assert.deepEqual(rows(env, "SELECT id FROM exercises"), [{ id: good.id }]);
-  const errors = rows(env, "SELECT kind, message, stack, route FROM errors");
+  const errors = logged.mock.calls.map((call) => JSON.parse(call.arguments[0]).error);
   assert.equal(errors.length, 1);
   assert.equal(errors[0].kind, "sync");
   assert.equal(errors[0].message, "2 rows rejected");

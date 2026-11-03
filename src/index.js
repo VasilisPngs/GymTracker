@@ -142,7 +142,7 @@ function buildDeletes(table, ids) {
   return statements;
 }
 
-async function sync(request, env, ctx) {
+async function sync(request, env) {
   let payload;
   try {
     payload = await request.json();
@@ -171,9 +171,7 @@ async function sync(request, env, ctx) {
       rejected.push(String(error.message).slice(0, 120));
     }
   }
-  if (rejected.length > 0) {
-    ctx.waitUntil(recordError(env, { kind: "sync", message: `${rejected.length} rows rejected`, stack: rejected.slice(0, 5).join("\n"), route: "/api/sync" }));
-  }
+  if (rejected.length > 0) logError({ kind: "sync", message: `${rejected.length} rows rejected`, stack: rejected.slice(0, 5).join("\n"), route: "/api/sync" });
 
   const upserts = [];
   const deletes = [];
@@ -225,26 +223,21 @@ async function sync(request, env, ctx) {
 
 const REPORT_WINDOW_MS = 60000;
 const REPORT_LIMIT = 20;
-const RETENTION_MS = 30 * 86400000;
 let reportWindow = 0;
 let reportCount = 0;
 
-function recordError(env, entry) {
-  return env.DB.prepare("INSERT INTO errors (at, kind, message, stack, route, agent) VALUES (?1, ?2, ?3, ?4, ?5, ?6)")
-    .bind(
-      Date.now(),
-      String(entry.kind || "error").slice(0, 20),
-      String(entry.message || "").slice(0, 300),
-      String(entry.stack || "").slice(0, 1000) || null,
-      String(entry.route || "").slice(0, 120) || null,
-      String(entry.agent || "").slice(0, 200) || null
-    )
-    .run()
-    .catch(() => {});
-}
-
-function prune(env, now) {
-  return env.DB.prepare("DELETE FROM errors WHERE at < ?1").bind(now - RETENTION_MS).run();
+function logError(entry) {
+  console.error(
+    JSON.stringify({
+      error: {
+        kind: String(entry.kind || "error").slice(0, 20),
+        message: String(entry.message || "").slice(0, 300),
+        stack: String(entry.stack || "").slice(0, 1000) || null,
+        route: String(entry.route || "").slice(0, 120) || null,
+        agent: String(entry.agent || "").slice(0, 200) || null
+      }
+    })
+  );
 }
 
 const sweep = (env) => env.DB.batch(ORPHANS.map((sql) => env.DB.prepare(sql)));
@@ -272,10 +265,9 @@ async function backup(env, now) {
   ]);
 }
 
-const reportCron = (env) => (error) =>
-  recordError(env, { kind: "cron", message: String(error && error.message ? error.message : error), stack: error && error.stack, route: "/cron" });
+const reportCron = (error) => logError({ kind: "cron", message: String(error && error.message ? error.message : error), stack: error && error.stack, route: "/cron" });
 
-async function handleReport(request, env) {
+async function handleReport(request) {
   const now = Date.now();
   if (now - reportWindow > REPORT_WINDOW_MS) {
     reportWindow = now;
@@ -286,7 +278,7 @@ async function handleReport(request, env) {
   const payload = await request.json().catch(() => null);
   const message = payload && typeof payload.message === "string" ? payload.message.trim() : "";
   if (!message) return json({ ok: true });
-  await recordError(env, { ...payload, message, agent: request.headers.get("user-agent") });
+  logError({ ...payload, message, agent: request.headers.get("user-agent") });
   return json({ ok: true });
 }
 
@@ -376,11 +368,10 @@ export default {
   },
 
   async scheduled(controller, env, ctx) {
-    ctx.waitUntil(prune(env, controller.scheduledTime).catch(reportCron(env)));
     ctx.waitUntil(
       (async () => {
-        await sweep(env).catch(reportCron(env));
-        await backup(env, controller.scheduledTime).catch(reportCron(env));
+        await sweep(env).catch(reportCron);
+        await backup(env, controller.scheduledTime).catch(reportCron);
       })()
     );
   }
