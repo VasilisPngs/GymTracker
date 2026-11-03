@@ -64,6 +64,46 @@ export const moreButton = (label, onOpen) => iconButton("more", label, onOpen, {
 
 export const glide = () => (matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth");
 
+const PRESSABLE = ".icon-btn, .btn, .chip, .list-item.action, label.list-item, .menu-item, button.set-index, .check, .stepper button, .nav-item, .manage > .grow";
+const TOUCH_SLOP = 8;
+
+function ripple(host, x, y) {
+  const layer = host.querySelector(":scope > .ripple") || host.appendChild(el("span", { class: "ripple" }));
+  const box = layer.getBoundingClientRect();
+  const radius = Math.hypot(box.width, box.height) / 2 + 10;
+  const timing = (duration, easing = "linear") => ({ duration: matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : duration, easing, fill: "forwards" });
+  const wave = layer.appendChild(el("span", { style: `width: ${radius * 2}px; height: ${radius * 2}px` }));
+  const grow = wave.animate({ scale: [(Math.max(box.width, box.height) * 0.3) / radius, 1] }, timing(225, "cubic-bezier(0.4, 0, 0.2, 1)"));
+  wave.animate({ translate: [`${x - box.left - radius}px ${y - box.top - radius}px`, `${box.width / 2 - radius}px ${box.height / 2 - radius}px`] }, timing(225));
+  const appear = wave.animate({ opacity: [0, 0.1] }, timing(75));
+  return () => {
+    appear.finish();
+    grow.finished.then(() => wave.animate({ opacity: [0.1, 0] }, timing(150)).finished).then(() => wave.remove());
+  };
+}
+
+addEventListener("pointerdown", (event) => {
+  const target = event.button ? null : event.target.closest(PRESSABLE);
+  if (!target || target.matches(":disabled")) return;
+  const host = target.matches(".nav-item") ? target.querySelector(".nav-indicator") : target.matches(".manage > .grow") ? target.parentElement : target;
+  const stop = new AbortController();
+  let release = null;
+  let timer = 0;
+  const start = () => (release ??= ripple(host, event.clientX, event.clientY));
+  const end = (pressed) => {
+    stop.abort();
+    clearTimeout(timer);
+    if (pressed) start();
+    release?.();
+  };
+  const own = (handler) => (other) => other.pointerId === event.pointerId && handler(other);
+  addEventListener("pointerup", own(() => end(true)), { signal: stop.signal });
+  addEventListener("pointercancel", own(() => end(false)), { signal: stop.signal });
+  addEventListener("pointermove", own((other) => Math.hypot(other.clientX - event.clientX, other.clientY - event.clientY) > TOUCH_SLOP && end(false)), { signal: stop.signal });
+  if (event.pointerType === "touch" && host.closest(".view, .sheet")) timer = setTimeout(start, 100);
+  else start();
+});
+
 const FOCUSABLE = "button:not(:disabled), a[href]:not([role=tab]), input:not(:disabled), textarea";
 
 const focusables = (node) => [...node.querySelectorAll(FOCUSABLE)];
@@ -153,7 +193,6 @@ const rootMotion = (name) => {
   return { duration: parseFloat(duration), easing };
 };
 
-const TOUCH_SLOP = 8;
 
 export function sortable(list, onSort) {
   let dragged = null;
@@ -442,7 +481,7 @@ function modal(dialog, surface, onClose, ready) {
       dialog.remove();
     };
     surface.addEventListener("transitionend", (event) => {
-      if (event.target === surface) finish();
+      if (event.target === surface && !event.pseudoElement) finish();
     });
     setTimeout(finish, 500);
     unlockPage();
@@ -678,12 +717,9 @@ export function popMenu(anchor, sections) {
   };
   const menu = el("div", { class: "menu", role: "menu" }, sections.map((items) => el("div", { class: "menu-section", role: "none" }, items.map((item) => menuItem(item, close)))));
   const width = document.documentElement.clientWidth;
-  if (box.left + box.width / 2 < width / 2) {
-    menu.style.left = `${box.left}px`;
-    menu.classList.add("from-left");
-  } else {
-    menu.style.right = `${width - box.right}px`;
-  }
+  const left = box.left + box.width / 2 < width / 2;
+  if (left) menu.style.left = `${box.left}px`;
+  else menu.style.right = `${width - box.right}px`;
   dialog.append(menu);
   dialog.addEventListener("cancel", (event) => {
     event.preventDefault();
@@ -710,12 +746,11 @@ export function popMenu(anchor, sections) {
   ((keyboard && menu.querySelector(".menu-item:not(:disabled)")) || dialog).focus();
   const below = innerHeight - rootLength("--navbar") - 8 - box.bottom;
   const above = box.top - rootLength("--topbar") - 8;
-  if (menu.offsetHeight > below && above > below) {
-    menu.style.bottom = `${innerHeight - box.top + 4}px`;
-    menu.classList.add("from-bottom");
-  } else {
-    menu.style.top = `${box.bottom + 4}px`;
-  }
+  const flip = menu.offsetHeight > below && above > below;
+  if (flip) menu.style.bottom = `${innerHeight - box.top + 4}px`;
+  else menu.style.top = `${box.bottom + 4}px`;
+  const span = Math.min(box.width, menu.offsetWidth) / 2;
+  menu.style.transformOrigin = `${left ? span : menu.offsetWidth - span}px ${flip ? "100%" : "0"}`;
 }
 
 const readDuration = (raw) => {
