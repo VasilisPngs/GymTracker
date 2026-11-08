@@ -8,7 +8,7 @@ const barActions = document.getElementById("bar-actions");
 
 const setCount = (session) => session.entries.reduce((total, entry) => total + entry.sets.length, 0);
 
-const workoutName = (row) => row.title || t("startEmpty");
+const workoutName = (session) => session.workout.title || [...new Set(session.entries.map(({ exercise }) => exercise.muscle_group))].map(groupName).join(" · ");
 
 function duration(row) {
   const minutes = Math.max(1, Math.round((row.finished_at - row.started_at) / 60000));
@@ -29,7 +29,7 @@ export function historyRow(session) {
   const row = session.workout;
   return el("a", { class: "list-item action", href: `/stats/workout/${row.id}`, "data-link": "" }, [
     el("span", { class: "grow" }, [
-      el("div", { text: workoutName(row) }),
+      el("div", { text: workoutName(session) }),
       el("div", { class: "supporting", text: [tn(session.entries.length, "exercise"), tn(setCount(session), "set"), duration(row)].join(" · ") })
     ]),
     el("span", { class: "trailing", text: dayLabel(row.started_at) }),
@@ -99,7 +99,7 @@ export function renderRecord(container, params) {
   barActions.append(moreButton(t("moreOptions"), (event) => recordMenu(row, event.currentTarget, parent)));
   const thisYear = new Date(row.started_at).getFullYear() === new Date().getFullYear();
   const when = formatter(Intl.DateTimeFormat, { weekday: "long", day: "numeric", month: "long", year: thisYear ? undefined : "numeric", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(row.started_at);
-  container.dataset.title = workoutName(row);
+  container.dataset.title = workoutName(session);
   container.dataset.subtitle = [duration(row), tn(setCount(session), "set")].join(" · ");
   container.append(el("p", { class: "note", text: when }));
   const sections = session.entries.map(({ exercise: owner, sets }) =>
