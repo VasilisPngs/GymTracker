@@ -1210,10 +1210,22 @@ html.locked {
   letter-spacing: 0.0125rem;
 }
 
-.note .btn.text {
-  height: 32px;
-  margin-inline-start: -12px;
-  vertical-align: middle;
+.footer {
+  padding: 16px 16px 8px;
+  color: var(--md-on-surface-variant);
+  font: 400 0.875rem/1.25rem var(--md-font);
+  letter-spacing: 0.0125rem;
+}
+
+.footer .icon {
+  display: block;
+  width: 24px;
+  height: 24px;
+  margin-bottom: 20px;
+}
+
+.footer p {
+  margin: 0;
 }
 
 .list-item.action.add {

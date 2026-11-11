@@ -112,8 +112,7 @@ function groupChips(groups, active) {
 function exerciseRow(row) {
   const detail = exerciseSummary(row);
   return el("a", { class: "list-item action", href: `/exercise/${row.id}`, "data-link": "" }, [
-    el("span", { class: "grow" }, [el("div", { text: row.name }), detail ? el("div", { class: "supporting", text: detail }) : null]),
-    icon("chevron")
+    el("span", { class: "grow" }, [el("div", { text: row.name }), detail ? el("div", { class: "supporting", text: detail }) : null])
   ]);
 }
 

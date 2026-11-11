@@ -9,7 +9,7 @@ import { pushSupported, pushEnabled, enablePush, disablePush } from "../push.js"
 const barLead = document.getElementById("bar-lead");
 const barActions = document.getElementById("bar-actions");
 
-const section = (title, content, note) => el("section", { class: "group" }, [title ? el("h2", { text: title }) : null, content, note]);
+const section = (title, content) => el("section", { class: "group" }, [title ? el("h2", { text: title }) : null, content]);
 
 function choice(label, options, current, onPick) {
   const value = el("div", { class: "supporting", text: options.find((option) => option.value === current)?.label || "" });
@@ -86,19 +86,19 @@ function pickBackup() {
   input.click();
 }
 
-function syncNote() {
-  const note = el("p", { class: "note" });
+function syncRow(list) {
+  const status = el("div", { class: "supporting" });
+  const row = el("button", { class: "list-item action", type: "button", onclick: () => requestSync() }, [icon("sync"), el("span", { class: "grow" }, [el("div", { text: t("syncNow") }), status])]);
   const paint = () => {
-    if (note.dataset.painted && !note.isConnected) return syncEvents.removeEventListener("state", paint);
-    note.dataset.painted = "1";
+    if (list.dataset.painted && !list.isConnected) return syncEvents.removeEventListener("state", paint);
+    list.dataset.painted = "1";
     const { pending } = getSyncState();
-    note.hidden = pending === 0;
-    if (pending === 0) return note.replaceChildren();
-    note.replaceChildren(`${tc(pending, "unsynced")} `, el("button", { class: "btn text", type: "button", text: t("syncNow"), onclick: () => requestSync() }));
+    if (pending === 0) return row.remove();
+    status.textContent = tc(pending, "unsynced");
+    list.append(row);
   };
   syncEvents.addEventListener("state", paint);
   paint();
-  return note;
 }
 
 export function renderSettings(container) {
@@ -109,7 +109,7 @@ export function renderSettings(container) {
       t("preferences"),
       el("div", { class: "list" }, [
         choice(t("theme"), themes, themeMode(), setTheme),
-        el("a", { class: "list-item action", href: "/settings/groups", "data-link": "" }, [el("span", { class: "grow", text: t("muscleGroups") }), icon("chevron")])
+        el("a", { class: "list-item action", href: "/settings/groups", "data-link": "" }, [el("span", { class: "grow", text: t("muscleGroups") })])
       ])
     )
   );
@@ -132,16 +132,12 @@ export function renderSettings(container) {
     );
   }
 
-  container.append(
-    section(
-      t("backup"),
-      el("div", { class: "list" }, [
-        el("button", { class: "list-item action", type: "button", onclick: exportBackup }, [icon("download"), el("span", { class: "grow", text: t("exportBackup") })]),
-        el("button", { class: "list-item action", type: "button", onclick: pickBackup }, [icon("upload"), el("span", { class: "grow", text: t("importBackup") })])
-      ]),
-      syncNote()
-    )
-  );
+  const backups = el("div", { class: "list" }, [
+    el("button", { class: "list-item action", type: "button", onclick: exportBackup }, [icon("download"), el("span", { class: "grow", text: t("exportBackup") })]),
+    el("button", { class: "list-item action", type: "button", onclick: pickBackup }, [icon("upload"), el("span", { class: "grow", text: t("importBackup") })])
+  ]);
+  syncRow(backups);
+  container.append(section(t("backup"), backups));
 }
 
 async function confirmDelete(id) {

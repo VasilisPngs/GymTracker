@@ -32,8 +32,7 @@ export function historyRow(session) {
       el("div", { text: workoutName(session) }),
       el("div", { class: "supporting", text: [tn(session.entries.length, "exercise"), tn(setCount(session), "set"), duration(row)].join(" · ") })
     ]),
-    el("span", { class: "trailing", text: dayLabel(row.started_at) }),
-    icon("chevron")
+    el("span", { class: "trailing", text: dayLabel(row.started_at) })
   ]);
 }
 
@@ -111,6 +110,5 @@ export function renderRecord(container, params) {
       ])
     ])
   );
-  sections[sections.length - 1].append(el("p", { class: "note", text: t("recordNote") }));
-  container.append(...sections);
+  container.append(...sections, el("div", { class: "footer" }, [icon("info"), el("p", { text: t("recordNote") })]));
 }
