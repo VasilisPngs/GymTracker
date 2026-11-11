@@ -1,4 +1,4 @@
 /*
-  Content-Security-Policy: frame-ancestors 'none'
+  Content-Security-Policy: script-src 'self' 'sha256-LFZj+WHFr61yzPZf59u7XQWZOtDsBW/CDog5ZcfZKx0=' 'sha256-0waTVOUX4lM1e0pL3pZ1t/jP1Gy9ieNPKsVM9bcLXbM='; object-src 'none'; base-uri 'none'; frame-ancestors 'none'
   X-Content-Type-Options: nosniff
   Referrer-Policy: no-referrer
