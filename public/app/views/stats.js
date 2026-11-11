@@ -19,7 +19,11 @@ function delta(value, before) {
 }
 
 function stat(label, value, before) {
-  return el("div", { class: "stat" }, [el("span", { class: "supporting", text: label }), el("div", { class: "stat-value" }, [el("b", { text: number(value) }), delta(value, before)])]);
+  return el("div", { class: "stat" }, [
+    el("span", { class: "supporting", text: label }),
+    el("div", { class: "stat-value" }, [el("b", { text: number(value) }), delta(value, before)]),
+    before === null ? null : el("span", { class: "supporting", text: t("averageBefore", { value: number(before) }) })
+  ]);
 }
 
 const weighted = (set) => (set.weight_kg || 0) > 0;
@@ -44,8 +48,7 @@ function progressRow({ exercise: owner, sessions }) {
   const last = sessions[sessions.length - 1];
   return el("a", { class: "list-item action", href: `/stats/exercise/${owner.id}`, "data-link": "" }, [
     el("span", { class: "grow" }, [el("div", { text: `${owner.name} (${groupName(owner.muscle_group)})` }), el("div", { class: "supporting", text: `${setLabel(last.best)} · ${dayLabel(last.at)}` })]),
-    sessions.length > 1 ? sparkline(lifts(sessions.slice(-12))) : null,
-    icon("chevron")
+    sessions.length > 1 ? sparkline(lifts(sessions.slice(-12))) : null
   ]);
 }
 
@@ -55,7 +58,7 @@ function recentWorkouts() {
     el("h2", { text: t("statWorkouts") }),
     el("div", { class: "list" }, [
       ...history.slice(0, RECENT).map(historyRow),
-      history.length > RECENT ? el("button", { class: "list-item action add", type: "button", onclick: () => navigate("/stats/history") }, [el("span", { class: "grow", text: t("showAll") }), icon("chevron")]) : null
+      history.length > RECENT ? el("button", { class: "list-item action add", type: "button", onclick: () => navigate("/stats/history") }, [el("span", { class: "grow", text: t("showAll") })]) : null
     ])
   ]);
 }
@@ -73,8 +76,7 @@ export function renderStats(container) {
   container.append(
     el("section", { class: "group" }, [
       el("h2", { text: t("lastWeek") }),
-      el("div", { class: "stat-grid" }, [stat(t("statWorkouts"), current.workouts, baseline ? baseline.workouts : null), stat(t("statSets"), current.sets, baseline ? baseline.sets : null)]),
-      baseline ? el("p", { class: "note", text: t("baselineWas", { workouts: tn(baseline.workouts, "workout"), sets: tn(baseline.sets, "set") }) }) : null
+      el("div", { class: "stat-grid" }, [stat(t("statWorkouts"), current.workouts, baseline ? baseline.workouts : null), stat(t("statSets"), current.sets, baseline ? baseline.sets : null)])
     ]),
     recentWorkouts()
   );
@@ -140,8 +142,7 @@ export function renderProgress(container, params) {
   });
   container.append(
     el("section", { class: "group" }, [
-      el("div", { class: "chart-card" }, [el("div", { class: "chart-head" }, [label, el("div", { class: "chart-value" }, [value, unit]), detail]), chart]),
-      el("p", { class: "note", text: weighted(latest.best) ? t("progressNote") : t("repsNote") })
+      el("div", { class: "chart-card" }, [el("div", { class: "chart-head" }, [label, el("div", { class: "chart-value" }, [value, unit]), detail]), chart, el("div", { class: "supporting", text: weighted(latest.best) ? t("progressNote") : t("repsNote") })])
     ]),
     el("section", { class: "group" }, [
       el("h2", { text: t("statWorkouts") }),
@@ -153,8 +154,7 @@ export function renderProgress(container, params) {
           .reverse()
           .map((session) =>
             el("a", { class: "list-item action", href: `/stats/workout/${session.workout}`, "data-link": "" }, [
-              el("span", { class: "grow" }, [el("div", { text: setLabel(session.best) }), el("div", { class: "supporting", text: dayLabel(session.at) })]),
-              icon("chevron")
+              el("span", { class: "grow" }, [el("div", { text: setLabel(session.best) }), el("div", { class: "supporting", text: dayLabel(session.at) })])
             ])
           )
       )
