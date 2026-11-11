@@ -193,7 +193,6 @@ const rootMotion = (name) => {
   return { duration: parseFloat(duration), easing };
 };
 
-
 export function sortable(list, onSort) {
   let dragged = null;
   list.addEventListener("click", (event) => {
