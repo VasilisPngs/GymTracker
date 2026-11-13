@@ -9,7 +9,7 @@
   },
   "devDependencies": {
     "fake-indexeddb": "6.2.8",
-    "wrangler": "4.161.0"
+    "wrangler": "4.162.0"
   },
   "packageManager": "npm@12.2.2",
   "allowScripts": {
