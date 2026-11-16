@@ -444,7 +444,7 @@ export async function finishWorkout(id) {
       continue;
     }
     sets.filter((set) => !set.done_at).forEach((set) => entries.push(removal("workout_sets", set, stamp)));
-    done.set(item.exercise_id, [...(done.get(item.exercise_id) || []), ...kept]);
+    done.getOrInsert(item.exercise_id, []).push(...kept);
   }
   if (done.size === 0) {
     await commit(workoutRemoval(current, stamp));
@@ -530,14 +530,13 @@ export function exerciseProgress() {
   for (const { workout: row, entries } of finishedSessions()) {
     for (const { exercise: owner, sets } of entries) {
       const best = sets.reduce((top, set) => (heavier(set, top) > 0 ? set : top));
-      const list = byExercise.get(owner.id) || [];
+      const list = byExercise.getOrInsert(owner.id, []);
       const last = list[list.length - 1];
       if (last && last.workout === row.id) {
         if (heavier(best, last.best) > 0) Object.assign(last, { best, value: setValue(best) });
       } else {
         list.push({ workout: row.id, at: row.started_at, best, value: setValue(best) });
       }
-      byExercise.set(owner.id, list);
     }
   }
   return [...byExercise]

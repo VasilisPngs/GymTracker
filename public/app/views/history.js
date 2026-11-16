@@ -47,12 +47,7 @@ export function renderHistory(container) {
     return;
   }
   const format = formatter(Intl.DateTimeFormat, { month: "long", year: "numeric" });
-  const months = new Map();
-  for (const session of sessions) {
-    const label = format.format(session.workout.started_at);
-    months.set(label, [...(months.get(label) || []), session]);
-  }
-  for (const [label, list] of months) {
+  for (const [label, list] of Map.groupBy(sessions, (session) => format.format(session.workout.started_at))) {
     container.append(el("section", { class: "group" }, [el("h2", { text: label }), el("div", { class: "list" }, list.map(historyRow))]));
   }
 }
