@@ -1940,8 +1940,20 @@ body:has(.view :is(input[type="text"], textarea):focus) :is(.navbar, .timer-bar)
 }
 
 .sheet-backdrop.closing .sheet {
-  transform: translateY(100%);
+  transform: translateY(calc(100% + var(--sheet-gap, 0px)));
   pointer-events: none;
+}
+
+@media (pointer: fine) {
+  .sheet-backdrop {
+    --sheet-gap: var(--margin);
+    padding-bottom: var(--sheet-gap);
+  }
+
+  .sheet {
+    max-height: calc(100% - var(--topbar) - var(--sheet-gap));
+    border-radius: 28px;
+  }
 }
 
 .sheet-handle {
@@ -1976,7 +1988,7 @@ body:has(.view :is(input[type="text"], textarea):focus) :is(.navbar, .timer-bar)
 
 @keyframes sheet-up {
   from {
-    transform: translateY(100%);
+    transform: translateY(calc(100% + var(--sheet-gap, 0px)));
   }
 }
 
