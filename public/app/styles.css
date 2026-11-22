@@ -551,7 +551,7 @@ label.list-item {
 .trailing {
   color: var(--md-on-surface-variant);
   font: 400 0.875rem/1.25rem var(--md-font);
-  letter-spacing: 0.0125rem;
+  letter-spacing: 0.0156rem;
 }
 
 .trailing {
@@ -819,7 +819,7 @@ label.list-item {
   margin: 0;
   color: var(--md-on-surface-variant);
   font: 400 0.875rem/1.25rem var(--md-font);
-  letter-spacing: 0.0125rem;
+  letter-spacing: 0.0156rem;
 }
 
 .empty .btn {
@@ -906,7 +906,7 @@ html.locked {
   margin: 0;
   color: var(--md-on-surface-variant);
   font: 400 0.875rem/1.25rem var(--md-font);
-  letter-spacing: 0.0125rem;
+  letter-spacing: 0.0156rem;
 }
 
 .dialog-actions {
@@ -1059,7 +1059,7 @@ html.locked {
   color: var(--md-inverse-on-surface);
   box-shadow: var(--md-shadow-3);
   font: 400 0.875rem/1.25rem var(--md-font);
-  letter-spacing: 0.0125rem;
+  letter-spacing: 0.0156rem;
   animation: snackbar-in var(--md-fast-spatial), fade-in var(--md-fast-effects);
 }
 
@@ -1094,7 +1094,7 @@ html.locked {
   background: var(--md-error-container);
   color: var(--md-on-error-container);
   font: 400 0.875rem/1.25rem var(--md-font);
-  letter-spacing: 0.0125rem;
+  letter-spacing: 0.0156rem;
 }
 
 .banner .btn.text {
@@ -1209,14 +1209,14 @@ html.locked {
   padding: 0 16px;
   color: var(--md-on-surface-variant);
   font: 400 0.875rem/1.25rem var(--md-font);
-  letter-spacing: 0.0125rem;
+  letter-spacing: 0.0156rem;
 }
 
 .footer {
   padding: 16px 16px 8px;
   color: var(--md-on-surface-variant);
   font: 400 0.875rem/1.25rem var(--md-font);
-  letter-spacing: 0.0125rem;
+  letter-spacing: 0.0156rem;
 }
 
 .footer .icon {
@@ -1268,7 +1268,7 @@ html.locked {
   padding: 0 24px;
   border-radius: 28px;
   font: 500 1rem/1.5rem var(--md-font);
-  letter-spacing: 0.0125rem;
+  letter-spacing: 0.0094rem;
 }
 
 .btn.wide:not(:disabled):active {
@@ -1306,7 +1306,7 @@ html.locked {
   padding: 4px 8px;
   color: var(--md-on-surface-variant);
   font: 400 0.875rem/1.25rem var(--md-font);
-  letter-spacing: 0.0125rem;
+  letter-spacing: 0.0156rem;
   white-space: pre-wrap;
 }
 
@@ -1419,7 +1419,7 @@ button.set-index {
   background: none;
   color: var(--md-on-surface);
   font: 500 1rem/1.5rem var(--md-font);
-  letter-spacing: 0.0125rem;
+  letter-spacing: 0.0094rem;
   font-variant-numeric: tabular-nums;
   text-align: center;
   outline: none;
