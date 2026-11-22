@@ -150,8 +150,7 @@ export function renderProgress(container, params) {
         "div",
         { class: "list" },
         sessions
-          .slice()
-          .reverse()
+          .toReversed()
           .map((session) =>
             el("a", { class: "list-item action", href: `/stats/workout/${session.workout}`, "data-link": "" }, [
               el("span", { class: "grow" }, [el("div", { text: setLabel(session.best) }), el("div", { class: "supporting", text: dayLabel(session.at) })])

@@ -105,7 +105,7 @@ test("pulls in pages of 400 ordered by rev then id and resumes exactly where it 
   assert.equal(page.json.changes.exercise_sets.length, 400);
   assert.equal(page.json.hasMore, true);
   const seen = page.json.changes.exercise_sets.map((row) => `${row.rev}|${row.id}`);
-  assert.deepEqual(seen, [...seen].sort());
+  assert.deepEqual(seen, seen.toSorted());
   const rest = await sync(worker, env, { cursors: page.json.cursors, deletions: 1, mutations: [] });
   assert.equal(rest.json.changes.exercise_sets.length, 1);
   assert.equal(rest.json.hasMore, false);
