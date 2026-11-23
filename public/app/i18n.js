@@ -28,7 +28,6 @@ const STRINGS = {
   removedElsewhere: "Μπορεί να διαγράφηκε σε άλλη συσκευή.",
 
   machineSettings: "Ρυθμίσεις μηχανήματος",
-  settingsPlaceholder: "κάθισμα 4, πλάτη 3",
   addSettings: "Προσθήκη ρυθμίσεων",
   notes: "Σημειώσεις",
   addNotes: "Προσθήκη σημειώσεων",

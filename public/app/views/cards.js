@@ -136,8 +136,8 @@ export function renderExercises(container) {
   }
 }
 
-async function editText(row, column, title, hint) {
-  const value = await promptDialog(title, row[column] || "", { label: title, hint, multiline: column === "notes" });
+async function editText(row, column, title) {
+  const value = await promptDialog(title, row[column] || "", { label: title, multiline: column === "notes" });
   if (value !== null) updateExercise(row.id, { [column]: value || null });
 }
 
@@ -229,14 +229,14 @@ export function renderExercise(container, params) {
       sets.length > 0 ? restButton(row) : null
     ])
   );
-  const text = (column, label, empty, hint) =>
-    el("button", { class: row[column] ? "list-item action text" : "list-item action text empty-value", type: "button", onclick: () => editText(row, column, label, hint) }, [
+  const text = (column, label, empty) =>
+    el("button", { class: row[column] ? "list-item action text" : "list-item action text empty-value", type: "button", onclick: () => editText(row, column, label) }, [
       el("span", { class: "grow", text: row[column] || empty }),
       icon(row[column] ? "pencil" : "add")
     ]);
   container.append(
     el("section", { class: "group" }, [el("h2", { text: t("setsHeading") }), card]),
-    el("section", { class: "group" }, [el("h2", { text: t("machineSettings") }), text("settings", t("machineSettings"), t("addSettings"), t("settingsPlaceholder"))]),
+    el("section", { class: "group" }, [el("h2", { text: t("machineSettings") }), text("settings", t("machineSettings"), t("addSettings"))]),
     el("section", { class: "group" }, [el("h2", { text: t("notes") }), text("notes", t("notes"), t("addNotes"))])
   );
 }
