@@ -1,6 +1,6 @@
 import { el, icon, iconButton, snackbar, confirmDialog, chooseDialog, promptDialog, switchInput, sortable } from "../dom.js";
 import { exportData, planImport, applyImport, groupOrder, groupName, setGroupOrder, addGroup, renameGroup, groupNameTaken, deleteGroup, exercisesIn, historyCount } from "../store.js";
-import { t, tn, tc, historyLoss } from "../i18n.js";
+import { t, tn, tc, historyLoss, sentences } from "../i18n.js";
 import { goBack } from "../router.js";
 import { syncEvents, getSyncState, requestSync } from "../sync.js";
 import { themeMode, themeModes, setTheme } from "../theme.js";
@@ -143,7 +143,7 @@ export function renderSettings(container) {
 async function confirmDelete(id) {
   const rows = exercisesIn(id);
   if (rows.length === 0) return true;
-  const body = [tc(rows.length, "deleteGroupBody"), historyLoss(historyCount(rows.map((row) => row.id)))].filter(Boolean).join(" ");
+  const body = sentences([tc(rows.length, "deleteGroupBody"), historyLoss(historyCount(rows.map((row) => row.id)))]);
   return confirmDialog(t("deleteGroup"), body, t("delete"));
 }
 

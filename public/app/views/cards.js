@@ -1,5 +1,5 @@
 import { el, icon, iconButton, moreButton, stepper, openDialog, popMenu, confirmDialog, promptDialog, chooseDialog, selectField, chipStrip, filterChip, setIndex, swipeAction, formatDuration, emptyState, notFound } from "../dom.js";
-import { t, tn, formatter, historyLoss, weightFormat } from "../i18n.js";
+import { t, tn, formatter, historyLoss, sentences, weightFormat } from "../i18n.js";
 import {
   groupOrder,
   groupName,
@@ -189,7 +189,7 @@ function openMenu(row, anchor) {
         icon: "trash",
         label: t("deleteExercise"),
         onSelect: async () => {
-          const body = [t("deleteExerciseBody"), historyLoss(historyCount([row.id]))].filter(Boolean).join(" ");
+          const body = sentences([t("deleteExerciseBody"), historyLoss(historyCount([row.id]))]);
           if (!(await confirmDialog(t("deleteExercise"), body, t("delete")))) return;
           await deleteExercise(row.id);
           goBack(cardParent());
