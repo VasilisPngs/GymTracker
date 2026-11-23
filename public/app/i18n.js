@@ -8,7 +8,7 @@ const STRINGS = {
   sessionExpired: "Η σύνδεση στο Cloudflare Access έληξε. Οι αλλαγές σας είναι ασφαλείς και σε ουρά.",
   reload: "Επαναφόρτωση",
   storageBlocked: "Ένα άλλο παράθυρο GymTracker είναι ανοιχτό με παλιότερη έκδοση. Κλείστε τις άλλες καρτέλες και φορτώστε ξανά.",
-  storageFailed: "Δεν άνοιξε η τοπική αποθήκευση.",
+  storageFailed: "Δεν άνοιξε η τοπική αποθήκευση",
 
   delete: "Διαγραφή",
   cancel: "Ακύρωση",
@@ -23,9 +23,9 @@ const STRINGS = {
   newExercise: "Νέα άσκηση",
   muscleGroup: "Μυϊκή ομάδα",
   noExercises: "Καμία άσκηση ακόμα",
-  noExercisesHint: "Προσθέστε την πρώτη σας άσκηση για να ξεκινήσετε.",
+  noExercisesHint: "Προσθέστε την πρώτη σας άσκηση για να ξεκινήσετε",
   exerciseNotFound: "Η άσκηση δεν βρέθηκε",
-  removedElsewhere: "Μπορεί να διαγράφηκε σε άλλη συσκευή.",
+  removedElsewhere: "Μπορεί να διαγράφηκε σε άλλη συσκευή",
 
   machineSettings: "Ρυθμίσεις μηχανήματος",
   addSettings: "Προσθήκη ρυθμίσεων",
@@ -44,8 +44,8 @@ const STRINGS = {
   moveUp: "Μετακίνηση επάνω",
   moveDown: "Μετακίνηση κάτω",
   deleteExercise: "Διαγραφή άσκησης",
-  deleteExerciseBody: "Διαγράφονται και τα σετ, οι ρυθμίσεις και οι σημειώσεις της.",
-  historyLoss: "Σβήνονται επίσης {sets} σε {workouts} του Ιστορικού.",
+  deleteExerciseBody: "Διαγράφονται και τα σετ, οι ρυθμίσεις και οι σημειώσεις της",
+  historyLoss: "Σβήνονται επίσης {sets} σε {workouts} του Ιστορικού",
 
   settingsTitle: "Ρυθμίσεις",
   preferences: "Προτιμήσεις",
@@ -57,8 +57,8 @@ const STRINGS = {
   exportBackup: "Εξαγωγή αντιγράφου ασφαλείας",
   importBackup: "Εισαγωγή αντιγράφου ασφαλείας",
   importAction: "Εισαγωγή",
-  backupInvalid: "Το αρχείο δεν είναι αντίγραφο ασφαλείας του GymTracker.",
-  backupNothingNew: "Δεν βρέθηκε τίποτα καινούργιο, όλα υπάρχουν ήδη.",
+  backupInvalid: "Το αρχείο δεν είναι αντίγραφο ασφαλείας του GymTracker",
+  backupNothingNew: "Δεν βρέθηκε τίποτα καινούργιο, όλα υπάρχουν ήδη",
   backupImportBody: "Θα προστεθούν {items}. Τίποτα από όσα έχετε δεν αλλάζει ή σβήνεται.",
   backupImported: "Το αντίγραφο ασφαλείας εισήχθη",
   backupExported: "Το αντίγραφο ασφαλείας κατέβηκε",
@@ -68,14 +68,14 @@ const STRINGS = {
   muscleGroups: "Μυϊκές ομάδες",
   addGroup: "Νέα ομάδα",
   deleteGroup: "Διαγραφή μυϊκής ομάδας",
-  deleteGroupBodyOne: "Διαγράφεται και η άσκησή της με τα σετ.",
-  deleteGroupBodyOther: "Διαγράφονται και οι {count} ασκήσεις της με τα σετ τους.",
+  deleteGroupBodyOne: "Διαγράφεται και η άσκησή της με τα σετ",
+  deleteGroupBodyOther: "Διαγράφονται και οι {count} ασκήσεις της με τα σετ τους",
   otherGroup: "Άλλο",
   notifications: "Ειδοποιήσεις",
   restAlerts: "Τέλος διαλείμματος",
-  restAlertsNote: "Σας ειδοποιεί όταν τελειώνει το διάλειμμα, ακόμα και στο παρασκήνιο ή με κλειδωμένο το κινητό.",
-  notificationsBlocked: "Οι ειδοποιήσεις του GymTracker είναι κλειστές σε αυτή τη συσκευή.",
-  notificationsFailed: "Δεν ενεργοποιήθηκαν οι ειδοποιήσεις.",
+  restAlertsNote: "Σας ειδοποιεί όταν τελειώνει το διάλειμμα, ακόμα και στο παρασκήνιο ή με κλειδωμένο το κινητό",
+  notificationsBlocked: "Οι ειδοποιήσεις του GymTracker είναι κλειστές σε αυτή τη συσκευή",
+  notificationsFailed: "Δεν ενεργοποιήθηκαν οι ειδοποιήσεις",
   restOver: "Τέλος διαλείμματος",
 
   timerSkip: "Παράβλεψη",
@@ -83,8 +83,8 @@ const STRINGS = {
   workoutTitle: "Προπόνηση",
   newProgram: "Νέο πρόγραμμα",
   noPrograms: "Κανένα πρόγραμμα ακόμα",
-  noProgramsHint: "Φτιάξτε ένα πρόγραμμα με τις ασκήσεις μιας μέρας.",
-  programEmpty: "Προσθέστε τις ασκήσεις που κάνετε αυτή τη μέρα.",
+  noProgramsHint: "Φτιάξτε ένα πρόγραμμα με τις ασκήσεις μιας μέρας",
+  programEmpty: "Προσθέστε τις ασκήσεις που κάνετε αυτή τη μέρα",
   startWorkout: "Έναρξη",
   startEmpty: "Ελεύθερη προπόνηση",
   addExercise: "Προσθήκη άσκησης",
@@ -92,16 +92,16 @@ const STRINGS = {
   moveLeft: "Μετακίνηση αριστερά",
   moveRight: "Μετακίνηση δεξιά",
   deleteProgram: "Διαγραφή προγράμματος",
-  deleteProgramBody: "Οι ολοκληρωμένες προπονήσεις του μένουν στα Στατιστικά.",
-  workoutEmpty: "Προσθέστε τις ασκήσεις που θα κάνετε.",
+  deleteProgramBody: "Οι ολοκληρωμένες προπονήσεις του μένουν στα Στατιστικά",
+  workoutEmpty: "Προσθέστε τις ασκήσεις που θα κάνετε",
   finishShort: "Τέλος",
   finishWorkout: "Ολοκλήρωση προπόνησης",
   finishWorkoutBody: "Τα σετ με τικ ενημερώνουν τις κάρτες των ασκήσεων. Όσα δεν έχουν τικ αφαιρούνται.",
   finishAction: "Ολοκλήρωση",
   workoutFinished: "Η προπόνηση ολοκληρώθηκε",
   discardWorkout: "Απόρριψη προπόνησης",
-  discardWorkoutBody: "Τα σετ της διαγράφονται και οι κάρτες των ασκήσεων μένουν όπως είναι.",
-  nothingTicked: "Κανένα σετ δεν έχει τικ, οπότε δεν υπάρχει κάτι να αποθηκευτεί.",
+  discardWorkoutBody: "Τα σετ της διαγράφονται και οι κάρτες των ασκήσεων μένουν όπως είναι",
+  nothingTicked: "Κανένα σετ δεν έχει τικ, οπότε δεν υπάρχει κάτι να αποθηκευτεί",
   discard: "Απόρριψη",
   removeFromWorkout: "Κατάργηση από την προπόνηση",
   exerciseCard: "Κάρτα άσκησης",
@@ -114,11 +114,11 @@ const STRINGS = {
   progressPerExercise: "Πρόοδος ανά άσκηση",
   progressNote: "Η γραμμή ακολουθεί το βαρύτερο σετ κάθε προπόνησης. Με τα ίδια κιλά, οι περισσότερες επαναλήψεις ανεβάζουν λίγο την τελεία.",
   noStats: "Δεν υπάρχουν στατιστικά ακόμα",
-  noStatsHint: "Ολοκληρώστε μια προπόνηση και θα εμφανιστούν εδώ.",
+  noStatsHint: "Ολοκληρώστε μια προπόνηση και θα εμφανιστούν εδώ",
   showAll: "Εμφάνιση όλων",
   historyTitle: "Ιστορικό",
   historyEmpty: "Καμία προπόνηση ακόμα",
-  historyEmptyHint: "Οι ολοκληρωμένες προπονήσεις εμφανίζονται εδώ.",
+  historyEmptyHint: "Οι ολοκληρωμένες προπονήσεις εμφανίζονται εδώ",
   workoutNotFound: "Η προπόνηση δεν βρέθηκε",
   deleteWorkout: "Διαγραφή προπόνησης",
   deleteWorkoutBody: "Φεύγει από τα Στατιστικά και το Ιστορικό. Οι κάρτες των ασκήσεων μένουν όπως είναι.",
@@ -138,7 +138,7 @@ const STRINGS = {
   restLess: "30 δευτερόλεπτα λιγότερα",
   restMore: "30 δευτερόλεπτα περισσότερα",
   mostReps: "Περισσότερες επαναλήψεις",
-  repsNote: "Η γραμμή ακολουθεί το σετ με τις περισσότερες επαναλήψεις σε κάθε προπόνηση."
+  repsNote: "Η γραμμή ακολουθεί το σετ με τις περισσότερες επαναλήψεις σε κάθε προπόνηση"
 };
 
 const PLURALS = {
@@ -177,6 +177,11 @@ export const tn = (count, key) => `${number(count)} ${pluralForm(count, key)}`;
 export const tc = (count, key) => t(`${key}${isOne(count) ? "One" : "Other"}`, { count });
 
 export const historyLoss = ({ sets, workouts }) => (sets ? t("historyLoss", { sets: tn(sets, "set"), workouts: tn(workouts, "workout") }) : "");
+
+export const sentences = (parts) => {
+  const list = parts.filter(Boolean);
+  return list.length > 1 ? list.map((part) => `${part}.`).join(" ") : list.join("");
+};
 
 export function dayStart(time, offset = 0) {
   const day = new Date(time);
