@@ -67,7 +67,6 @@ const STRINGS = {
   syncNow: "Συγχρονισμός τώρα",
   muscleGroups: "Μυϊκές ομάδες",
   addGroup: "Νέα ομάδα",
-  newGroupOption: "Νέα ομάδα…",
   deleteGroup: "Διαγραφή μυϊκής ομάδας",
   deleteGroupBodyOne: "Διαγράφεται και η άσκησή της με τα σετ.",
   deleteGroupBodyOther: "Διαγράφονται και οι {count} ασκήσεις της με τα σετ τους.",

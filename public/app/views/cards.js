@@ -41,7 +41,7 @@ function exerciseSummary(row) {
   return [weight, reps ? `${sets.length} × ${reps}` : tn(sets.length, "set")].filter(Boolean).join(" · ");
 }
 
-const groupOptions = () => [...groupOrder().map((group) => ({ value: group, label: groupName(group) })), { value: NEW_GROUP, label: t("newGroupOption") }];
+const groupOptions = () => [...groupOrder().map((group) => ({ value: group, label: groupName(group) })), { value: NEW_GROUP, label: t("addGroup") }];
 
 async function chooseGroup(current) {
   const picked = await chooseDialog(t("muscleGroup"), groupOptions(), current);
