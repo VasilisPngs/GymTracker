@@ -576,9 +576,9 @@ label.list-item {
   flex: none;
   display: grid;
   place-items: center;
-  width: 44px;
-  height: 44px;
-  margin-inline: -12px;
+  width: 48px;
+  height: 48px;
+  margin-inline: -14px;
   padding: 0;
   border: 0;
   border-radius: 50%;
@@ -1228,14 +1228,6 @@ html.locked {
 
 .footer p {
   margin: 0;
-}
-
-.list-item.action.add {
-  color: var(--md-primary);
-}
-
-.list-item.action.add .icon {
-  color: inherit;
 }
 
 .list-item.text {
@@ -2063,10 +2055,6 @@ body:has(.view :is(input[type="text"], textarea):focus) :is(.navbar, .timer-bar)
 
 .list-item > .icon:first-child {
   color: var(--md-on-surface-variant);
-}
-
-.list-item.add > .icon:first-child {
-  color: inherit;
 }
 
 .tooltip {

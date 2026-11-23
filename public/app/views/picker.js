@@ -9,7 +9,7 @@ export function pickExercise(title, onPick, taken = new Set()) {
     el(
       "button",
       {
-        class: "list-item action add",
+        class: "list-item action",
         type: "button",
         onclick: () => {
           close();
