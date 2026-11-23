@@ -76,7 +76,7 @@ const STRINGS = {
   notifications: "Ειδοποιήσεις",
   restAlerts: "Τέλος διαλείμματος",
   restAlertsNote: "Σας ειδοποιεί όταν τελειώνει το διάλειμμα, ακόμα και στο παρασκήνιο ή με κλειδωμένο το κινητό.",
-  notificationsBlocked: "Οι ειδοποιήσεις του GymTracker είναι κλειστές στις Ρυθμίσεις του iPhone.",
+  notificationsBlocked: "Οι ειδοποιήσεις του GymTracker είναι κλειστές σε αυτή τη συσκευή.",
   notificationsFailed: "Δεν ενεργοποιήθηκαν οι ειδοποιήσεις.",
   restOver: "Τέλος διαλείμματος",
 

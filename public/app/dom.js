@@ -195,6 +195,7 @@ const rootMotion = (name) => {
 };
 
 export function sortable(list, onSort) {
+  const keyed = () => [...list.children].filter((child) => child.dataset.key);
   let dragged = null;
   list.addEventListener("click", (event) => {
     const handle = event.target.closest(".drag-handle");
@@ -203,7 +204,7 @@ export function sortable(list, onSort) {
       dragged = null;
       return;
     }
-    const rows = [...list.children];
+    const rows = keyed();
     const row = rows.find((child) => child.contains(handle));
     const from = rows.indexOf(row);
     const move = (to) => {
@@ -223,7 +224,7 @@ export function sortable(list, onSort) {
     if (!handle || event.button > 0) return;
     event.preventDefault();
     dragged = null;
-    const rows = [...list.children];
+    const rows = keyed();
     const row = rows.find((child) => child.contains(handle));
     const from = rows.indexOf(row);
     const step = row.offsetHeight + parseFloat(getComputedStyle(list).rowGap || 0);
@@ -283,7 +284,7 @@ export function sortable(list, onSort) {
       row.style.removeProperty("transform");
       setTimeout(() => {
         list.classList.remove("sorting");
-        if (to !== from) onSort([...list.children].map((node) => node.dataset.key));
+        if (to !== from) onSort(keyed().map((node) => node.dataset.key));
         list.dispatchEvent(new Event("swipeend", { bubbles: true }));
       }, 360);
     };
@@ -521,7 +522,7 @@ function dragToClose(sheet, close) {
   sheet.addEventListener(
     "touchstart",
     (event) => {
-      drag = event.touches.length === 1 ? { y: event.touches[0].clientY, dy: 0, v: 0, at: event.timeStamp, active: false } : null;
+      drag = event.touches.length === 1 ? { y: event.touches[0].clientY, dy: 0, samples: [], active: false } : null;
     },
     { passive: true }
   );
@@ -531,28 +532,33 @@ function dragToClose(sheet, close) {
       if (!drag) return;
       const dy = event.touches[0].clientY - drag.y;
       if (!drag.active) {
-        if (sheet.scrollTop > 0 || dy < -6) drag = null;
-        if (!drag || dy < 6) return;
+        if (sheet.scrollTop > 0 || dy < -TOUCH_SLOP) drag = null;
+        if (!drag || dy < TOUCH_SLOP) return;
         drag.active = true;
         sheet.style.transition = "none";
       }
       event.preventDefault();
-      const next = Math.max(0, dy);
-      drag.v = (next - drag.dy) / Math.max(1, event.timeStamp - drag.at);
-      drag.at = event.timeStamp;
-      drag.dy = next;
-      sheet.style.transform = `translateY(${next}px)`;
+      drag.dy = Math.max(0, dy);
+      drag.samples.push({ y: drag.dy, t: event.timeStamp });
+      while (drag.samples.length > 2 && event.timeStamp - drag.samples[0].t > 100) drag.samples.shift();
+      sheet.style.transform = `translateY(${drag.dy}px)`;
     },
     { passive: false }
   );
   const release = (event) => {
-    const flick = drag && drag.v > 0.5 && event.timeStamp - drag.at < 100;
-    const done = drag && drag.active && (drag.dy > Math.min(sheet.offsetHeight / 2, 200) || flick);
-    const moved = drag && drag.active;
+    if (!drag || !drag.active) {
+      drag = null;
+      return;
+    }
+    const { dy, samples } = drag;
     drag = null;
-    if (!moved) return;
+    samples.push({ y: dy, t: event.timeStamp });
+    while (samples.length > 2 && event.timeStamp - samples[0].t > 100) samples.shift();
+    const first = samples[0];
+    const last = samples[samples.length - 1];
+    const speed = last.t > first.t ? ((last.y - first.y) / (last.t - first.t)) * 1000 : 0;
     settle();
-    if (done) close();
+    if (speed >= DISMISS_VELOCITY || (speed > -DISMISS_VELOCITY && dy >= DISMISS_DISTANCE)) close();
   };
   sheet.addEventListener("touchend", release);
   sheet.addEventListener("touchcancel", () => {

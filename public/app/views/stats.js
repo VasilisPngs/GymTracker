@@ -58,7 +58,7 @@ function recentWorkouts() {
     el("h2", { text: t("statWorkouts") }),
     el("div", { class: "list" }, [
       ...history.slice(0, RECENT).map(historyRow),
-      history.length > RECENT ? el("button", { class: "list-item action add", type: "button", onclick: () => navigate("/stats/history") }, [el("span", { class: "grow", text: t("showAll") })]) : null
+      history.length > RECENT ? el("button", { class: "list-item action", type: "button", onclick: () => navigate("/stats/history") }, [el("span", { class: "grow", text: t("showAll") })]) : null
     ])
   ]);
 }
