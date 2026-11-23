@@ -1234,10 +1234,6 @@ html.locked {
   white-space: pre-wrap;
 }
 
-.list-item.text.empty-value {
-  color: var(--md-primary);
-}
-
 .list-item:disabled {
   color: color-mix(in srgb, var(--md-on-surface) 38%, transparent);
   cursor: default;

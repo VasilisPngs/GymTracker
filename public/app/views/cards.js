@@ -230,7 +230,7 @@ export function renderExercise(container, params) {
     ])
   );
   const text = (column, label, empty) =>
-    el("button", { class: row[column] ? "list-item action text" : "list-item action text empty-value", type: "button", onclick: () => editText(row, column, label) }, [
+    el("button", { class: "list-item action text", type: "button", onclick: () => editText(row, column, label) }, [
       el("span", { class: "grow", text: row[column] || empty }),
       icon(row[column] ? "pencil" : "add")
     ]);
