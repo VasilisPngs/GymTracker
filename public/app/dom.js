@@ -609,7 +609,7 @@ function dragToClose(sheet, close) {
       event.preventDefault();
       drag.dy = Math.max(0, dy);
       drag.samples.push({ y: drag.dy, t: event.timeStamp });
-      while (drag.samples.length > 2 && event.timeStamp - samples[0].t > 100) drag.samples.shift();
+      while (drag.samples.length > 2 && event.timeStamp - drag.samples[0].t > 100) drag.samples.shift();
       sheet.style.transform = `translateY(${drag.dy}px)`;
     },
     { passive: false }
