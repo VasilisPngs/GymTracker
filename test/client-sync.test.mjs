@@ -665,3 +665,76 @@ test("ticking a set and editing set numbers save without a render, adding a set 
   assert.equal((await local("exercise_sets")).find((set) => set.id === store.setsOf(press.id)[0].id).reps, 8);
   assert.ok((await db.countOutbox()) > 0);
 });
+
+test("a local set edit in flight survives a concurrent store hydration", async () => {
+  const { press, program } = await training();
+  const workout = await store.startWorkout(program.id);
+  const item = store.workoutItems(workout.id)[0];
+  const [first] = store.workoutSets(item.id);
+  const saving = store.updateWorkoutSet(first.id, { weight_kg: 95, reps: 5 });
+  syncEventsProbe();
+  await saving;
+  await sleep(20);
+  assert.equal(store.workoutSets(item.id)[0].weight_kg, 95);
+  assert.equal(store.workoutSets(item.id)[0].reps, 5);
+});
+
+function syncEventsProbe() {
+  client.syncEvents.dispatchEvent(new CustomEvent("changed"));
+}
+
+test("closing an older forgotten workout does not overwrite an exercise card updated by a newer workout, and backup restores unpruned deletions and group order", async () => {
+  const { press } = await training();
+  const emptyGroup = await store.addGroup("Calves");
+  const snapshot = JSON.parse(JSON.stringify(await store.exportData()));
+  const realNow = Date.now;
+  let oldWorkout;
+  try {
+    Date.now = () => realNow() - 20 * 3600000;
+    oldWorkout = await store.startWorkout();
+    await store.addToWorkout(oldWorkout.id, press.id);
+    const oldSet = store.workoutSets(store.workoutItems(oldWorkout.id)[0].id)[0];
+    await store.updateWorkoutSet(oldSet.id, { weight_kg: 40, reps: 12 });
+    await store.toggleWorkoutSet(oldSet.id);
+
+    Date.now = () => realNow() - 2 * 3600000;
+    const recent = await store.startWorkout();
+    await store.addToWorkout(recent.id, press.id);
+    const recentItem = store.workoutItems(recent.id)[0];
+    for (const s of store.workoutSets(recentItem.id).slice(1)) await store.deleteWorkoutSet(s.id);
+    const recentSet = store.workoutSets(recentItem.id)[0];
+    await store.updateWorkoutSet(recentSet.id, { weight_kg: 80, reps: 6 });
+    await store.toggleWorkoutSet(recentSet.id);
+    await store.finishWorkout(recent.id);
+  } finally {
+    Date.now = realNow;
+  }
+  await client.requestSync();
+  await until(() => store.workout(oldWorkout.id).finished_at);
+  await settled();
+  assert.deepEqual(store.setsOf(press.id).map((s) => [s.weight_kg, s.reps]), [[80, 6]]);
+
+  await store.deleteExercise(press.id);
+  await store.deleteGroup(emptyGroup);
+  const plan = store.planImport(snapshot);
+  assert.equal(plan.counts.exercises, 1);
+  assert.ok(plan.groups.order.includes(emptyGroup));
+  await store.applyImport(plan);
+  assert.ok(store.exercise(press.id));
+  assert.ok(store.groupOrder().includes(emptyGroup));
+});
+
+test("a multi-page pull recovers a missing row in another table whose cursor was ahead", async () => {
+  await reset();
+  const exercise = exerciseRow();
+  const sets = Array.from({ length: 420 }, (_, index) => setRow(exercise.id, { position: index }));
+  const program = { id: "prog-missing", title: "Legs", position: 0, created_at: 1700000000000, deleted_at: null };
+  await otherDevice(worker, env, { mutations: [mutation("programs", program), mutation("exercises", exercise), ...sets.slice(0, 198).map((row) => mutation("exercise_sets", row))] });
+  await otherDevice(worker, env, { mutations: sets.slice(198, 398).map((row) => mutation("exercise_sets", row)) });
+  await otherDevice(worker, env, { mutations: sets.slice(398).map((row) => mutation("exercise_sets", row)) });
+  await db.setMeta("cursors", { programs: { rev: 99, id: "zzz" } });
+  await client.requestSync();
+  await settled();
+  assert.equal((await local("exercise_sets")).length, 420);
+  assert.equal((await local("programs")).length, 1);
+});

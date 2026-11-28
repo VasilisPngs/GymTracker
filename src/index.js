@@ -81,10 +81,10 @@ const SCHEMA = {
 };
 
 const ORPHANS = [
-  "DELETE FROM exercise_sets WHERE exercise_id NOT IN (SELECT id FROM exercises)",
-  "DELETE FROM program_exercises WHERE program_id NOT IN (SELECT id FROM programs) OR exercise_id NOT IN (SELECT id FROM exercises)",
-  "DELETE FROM workout_exercises WHERE workout_id NOT IN (SELECT id FROM workouts) OR exercise_id NOT IN (SELECT id FROM exercises)",
-  "DELETE FROM workout_sets WHERE workout_exercise_id NOT IN (SELECT id FROM workout_exercises)"
+  "DELETE FROM exercise_sets WHERE id IN (SELECT id FROM exercise_sets WHERE exercise_id NOT IN (SELECT id FROM exercises)) RETURNING 1",
+  "DELETE FROM program_exercises WHERE id IN (SELECT id FROM program_exercises WHERE program_id NOT IN (SELECT id FROM programs) UNION ALL SELECT id FROM program_exercises WHERE exercise_id NOT IN (SELECT id FROM exercises)) RETURNING 1",
+  "DELETE FROM workout_exercises WHERE id IN (SELECT id FROM workout_exercises WHERE workout_id NOT IN (SELECT id FROM workouts) UNION ALL SELECT id FROM workout_exercises WHERE exercise_id NOT IN (SELECT id FROM exercises)) RETURNING 1",
+  "DELETE FROM workout_sets WHERE id IN (SELECT id FROM workout_sets WHERE workout_exercise_id NOT IN (SELECT id FROM workout_exercises)) RETURNING 1"
 ];
 
 const TABLES = Object.keys(SCHEMA);
@@ -157,7 +157,7 @@ async function sync(request, env) {
   const rejected = [];
   for (const mutation of mutations) {
     const table = mutation && mutation.table;
-    if (!SCHEMA[table]) continue;
+    if (!Object.hasOwn(SCHEMA, table)) continue;
     const input = mutation.row || {};
     const id = text(input.id);
     if (!id) continue;
@@ -193,7 +193,7 @@ async function sync(request, env) {
   const pulls = TABLES.map((table) => {
     const cursor = readCursor(cursors, table);
     return env.DB.prepare(
-      `SELECT * FROM ${table} WHERE rev > ?1 OR (rev = ?1 AND id > ?2) ORDER BY rev, id LIMIT ?3`
+      `SELECT * FROM ${table} WHERE (rev, id) > (?1, ?2) ORDER BY rev, id LIMIT ?3`
     ).bind(cursor.rev, cursor.id, PULL_LIMIT);
   });
 
@@ -240,7 +240,12 @@ function logError(entry) {
   );
 }
 
-const sweep = (env) => env.DB.batch(ORPHANS.map((sql) => env.DB.prepare(sql)));
+async function sweep(env) {
+  const results = await env.DB.batch(ORPHANS.map((sql) => env.DB.prepare(sql)));
+  if (results.some((item) => item.results && item.results.length > 0)) {
+    await env.DB.prepare("UPDATE sync_rev SET deletions = deletions + 1 WHERE id = 1").run();
+  }
+}
 
 const BACKUP_EVERY_MS = 7 * 86400000 - 3600000;
 const BACKUPS_KEPT = 8;
@@ -351,7 +356,7 @@ export default {
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
     if (url.pathname === "/api/signin") return Response.redirect(new URL("/", url));
-    const route = ROUTES[url.pathname];
+    const route = Object.hasOwn(ROUTES, url.pathname) ? ROUTES[url.pathname] : null;
     if (!route) return json({ error: "not_found" }, 404);
     if (request.method !== "POST") return json({ error: "method_not_allowed" }, 405);
     const site = request.headers.get("sec-fetch-site");

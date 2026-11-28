@@ -61,9 +61,19 @@ async function restore(file) {
   } catch {}
   const plan = payload ? planImport(payload) : null;
   if (!plan) return snackbar(t("backupInvalid"));
-  if (plan.entries.length === 0) return snackbar(t("backupNothingNew"));
+  if (plan.entries.length === 0 && !plan.groups) return snackbar(t("backupNothingNew"));
   const { counts } = plan;
   const items = [["exercises", "exercise"], ["sets", "set"], ["programs", "program"], ["workouts", "workout"]].filter(([key]) => counts[key]).map(([key, noun]) => tn(counts[key], noun));
+  if (items.length === 0) {
+    const extraSets = plan.entries.filter((entry) => entry.table === "workout_sets").length;
+    const extraItems = plan.entries.filter((entry) => entry.table === "program_exercises" || entry.table === "workout_exercises").length;
+    if (extraSets) items.push(tn(extraSets, "set"));
+    else if (extraItems) items.push(tn(extraItems, "exercise"));
+  }
+  const addedGroups = plan.groups ? plan.groups.order.length - groupOrder().length : 0;
+  if (items.length === 0 && addedGroups > 0) {
+    items.push(`${addedGroups} ${(addedGroups === 1 ? t("muscleGroup") : t("muscleGroups")).toLocaleLowerCase("el-GR")}`);
+  }
   if (!(await confirmDialog(t("importBackup"), t("backupImportBody", { items: items.join(", ") }), t("importAction")))) return;
   await applyImport(plan);
   snackbar(t("backupImported"));
@@ -95,7 +105,7 @@ function syncRow(list) {
     const { pending } = getSyncState();
     if (pending === 0) return row.remove();
     status.textContent = tc(pending, "unsynced");
-    list.append(row);
+    if (!row.isConnected) list.append(row);
   };
   syncEvents.addEventListener("state", paint);
   paint();
