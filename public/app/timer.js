@@ -20,7 +20,10 @@ let line = Promise.resolve();
 const STORAGE_KEY = "gymtracker.rest";
 
 function save() {
-  writeLocal(STORAGE_KEY, deadline === null ? null : JSON.stringify({ deadline, label: restLabel, exercise: restExercise, path: restPath, unsent }));
+  writeLocal(
+    STORAGE_KEY,
+    deadline === null && !unsent ? null : JSON.stringify({ deadline, label: restLabel, exercise: restExercise, path: restPath, unsent })
+  );
 }
 
 function tell() {
@@ -102,10 +105,15 @@ function paint() {
 
 function adjust(delta) {
   if (deadline === null) return;
-  deadline = Math.max(Date.now(), deadline + delta * 1000);
+  const next = deadline + delta * 1000;
   const owner = exercise(restExercise);
   const seconds = owner && owner.rest_seconds ? owner.rest_seconds + delta : 0;
   if (seconds > 0) updateExercise(owner.id, { rest_seconds: seconds });
+  if (next <= Date.now()) {
+    stopRest();
+    return;
+  }
+  deadline = next;
   tell();
   paint();
 }
@@ -176,8 +184,16 @@ addEventListener("online", () => {
 });
 
 function restore() {
-  const saved = JSON.parse(readLocal(STORAGE_KEY));
-  if (!saved || !(saved.deadline > Date.now())) return save();
+  let saved = null;
+  try {
+    saved = JSON.parse(readLocal(STORAGE_KEY));
+  } catch {}
+  if (!saved || typeof saved !== "object") return save();
+  if (!(saved.deadline > Date.now())) {
+    if (saved.deadline === null && saved.unsent) tell();
+    else save();
+    return;
+  }
   deadline = saved.deadline;
   restLabel = saved.label || "";
   restExercise = saved.exercise || null;

@@ -197,4 +197,7 @@ test("the nightly job sweeps everything that hung from a deleted exercise, progr
   assert.deepEqual(rows(env, "SELECT id FROM program_exercises"), []);
   assert.deepEqual(rows(env, "SELECT id FROM workout_exercises"), [{ id: kept.id }]);
   assert.deepEqual(rows(env, "SELECT workout_exercise_id FROM workout_sets"), [{ workout_exercise_id: kept.id }]);
+  const afterSweep = await sync(worker, env, { deletions: 3, mutations: [{ table: "constructor", row: { id: "x" } }, { table: "__proto__", row: { id: "y" } }] });
+  assert.equal(afterSweep.status, 200);
+  assert.ok(afterSweep.json.live);
 });

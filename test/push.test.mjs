@@ -173,6 +173,34 @@ test("retries a rest push that times out or meets a push service error, and stop
   );
 });
 
+test("keeps a newer rest timer scheduled while the previous push is still being delivered", async () => {
+  const phone = await device();
+  const state = alarmState();
+  const timer = new RestTimer(state, { VAPID_KEY: await vapidKey() });
+  const now = Date.now();
+  await timer.schedule({ subscription: phone.subscription, at: now, title: "First", body: "Set 1", navigate: "https://gymtracker.example/", subject: "https://gymtracker.example" });
+  let releaseFirst;
+  const waitFirst = new Promise((resolve) => (releaseFirst = resolve));
+  let calls = 0;
+  globalThis.fetch = async () => {
+    calls += 1;
+    if (calls === 1) {
+      await timer.schedule({ subscription: phone.subscription, at: now + 500, title: "Second", body: "Set 2", navigate: "https://gymtracker.example/", subject: "https://gymtracker.example" });
+      await waitFirst;
+    }
+    return new Response(null, { status: 201 });
+  };
+  const running = timer.alarm();
+  releaseFirst();
+  await running;
+  assert.equal(state.alarm, now + 500);
+  const kept = await state.storage.get("job");
+  assert.equal(kept.title, "Second");
+  await timer.alarm();
+  assert.equal(calls, 2);
+  assert.equal(await state.storage.get("job"), undefined);
+});
+
 function restNamespace() {
   const calls = [];
   return {

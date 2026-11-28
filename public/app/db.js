@@ -81,6 +81,13 @@ export async function readAll(table) {
   return transact([table], "readonly", (tx) => promisify(tx.objectStore(table).getAll()));
 }
 
+export async function readAllTables() {
+  return transact(TABLES, "readonly", async (tx) => {
+    const entries = await Promise.all(TABLES.map(async (table) => [table, await promisify(tx.objectStore(table).getAll())]));
+    return Object.fromEntries(entries);
+  });
+}
+
 export async function writeRows(entries) {
   if (entries.length === 0) return;
   const stamp = Date.now();
@@ -175,16 +182,20 @@ export async function prune(live = null) {
       const keep = live && Array.isArray(live[table]) ? new Set(live[table]) : null;
       const store = tx.objectStore(table);
       const rows = await promisify(store.getAll());
+      const present = new Set();
       for (const row of rows) {
-        if (!row.deleted_at && (!keep || keep.has(row.id))) continue;
-        if (await promisify(outbox.get([table, row.id]))) continue;
+        if (!row.deleted_at && (!keep || keep.has(row.id))) {
+          present.add(row.id);
+          continue;
+        }
+        if (await promisify(outbox.get([table, row.id]))) {
+          present.add(row.id);
+          continue;
+        }
         store.delete(row.id);
         removed += 1;
       }
-      if (keep && keep.size > 0) {
-        const present = new Set(rows.map((row) => row.id));
-        if ([...keep].some((id) => !present.has(id))) missing.push(table);
-      }
+      if (keep && keep.size > 0 && [...keep].some((id) => !present.has(id))) missing.push(table);
     }
     return { removed, missing };
   });

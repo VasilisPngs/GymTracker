@@ -33,8 +33,18 @@ export async function disablePush() {
 
 async function post(path, body) {
   try {
-    const response = await fetch(path, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body), keepalive: true });
-    if (!response.ok && response.status !== 401 && response.status !== 403) report("api", `${response.status} ${path}`, "");
+    const response = await fetch(path, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify(body),
+      redirect: "manual",
+      keepalive: true
+    });
+    if (response.type === "opaqueredirect" || response.status === 401 || response.status === 403) return false;
+    if (!response.ok) {
+      report("api", `${response.status} ${path}`, "");
+      return false;
+    }
     return true;
   } catch (error) {
     report("network", `${path} unreachable`, error.message);

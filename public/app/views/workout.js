@@ -29,7 +29,7 @@ import {
 import { startRest, stopRest, warmAudio } from "../timer.js";
 import { restButton } from "./cards.js";
 import { pickExercise } from "./picker.js";
-import { navigate } from "../router.js";
+import { currentRoute, navigate } from "../router.js";
 import { watchBars } from "../shell.js";
 import { readLocal, writeLocal } from "../db.js";
 
@@ -250,7 +250,7 @@ function renderActive(container, row) {
       container.dataset.subtitle = formatDuration(Math.floor(elapsed / 1000));
       watchBars();
       clock = setTimeout(() => {
-        if (container.dataset.title === (row.title || t("workoutTitle")) && activeWorkout()?.id === row.id) tick();
+        if (currentRoute().name === "workout" && activeWorkout()?.id === row.id) tick();
       }, 1000 - (elapsed % 1000));
     };
     tick();

@@ -118,7 +118,7 @@ export function keepFocus(scope, work) {
   if (spot < 0 || (document.activeElement !== document.body && document.activeElement.isConnected)) return;
   const twin = row && scope.querySelector(`[data-key="${CSS.escape(row.dataset.key)}"]`);
   const items = focusables(twin || scope);
-  items[twin ? inner : Math.min(spot, items.length - 1)]?.focus({ preventScroll: true });
+  items[Math.min(twin ? inner : spot, items.length - 1)]?.focus({ preventScroll: true });
 }
 
 let ids = 0;
@@ -197,6 +197,7 @@ const rootMotion = (name) => {
 export function sortable(list, onSort) {
   const keyed = () => [...list.children].filter((child) => child.dataset.key);
   let dragged = null;
+  let sortTimer = 0;
   list.addEventListener("click", (event) => {
     const handle = event.target.closest(".drag-handle");
     if (!handle) return;
@@ -223,21 +224,41 @@ export function sortable(list, onSort) {
     const handle = event.target.closest(".drag-handle");
     if (!handle || event.button > 0) return;
     event.preventDefault();
+    clearTimeout(sortTimer);
     dragged = null;
     const rows = keyed();
     const row = rows.find((child) => child.contains(handle));
     const from = rows.indexOf(row);
-    const step = row.offsetHeight + parseFloat(getComputedStyle(list).rowGap || 0);
+    if (from < 0) return;
+    const gap = parseFloat(getComputedStyle(list).rowGap || 0);
+    const boxes = rows.map((item) => item.getBoundingClientRect());
+    const step = boxes[from].height + gap;
+    const minDy = boxes[0].top - boxes[from].top;
+    const maxDy = boxes[rows.length - 1].bottom - boxes[from].bottom;
     const startY = event.clientY;
     const startScroll = scrollY;
     let pointerY = startY;
     let to = from;
     let frame = 0;
     let started = false;
-    const offset = () => Math.max(-from * step, Math.min((rows.length - 1 - from) * step, pointerY - startY + scrollY - startScroll));
+    const offset = () => Math.max(minDy, Math.min(maxDy, pointerY - startY + scrollY - startScroll));
+    const targetIndex = (dy) => {
+      const center = boxes[from].top + boxes[from].height / 2 + dy;
+      let index = from;
+      if (dy > 0) {
+        for (let i = from + 1; i < rows.length; i += 1) {
+          if (center > boxes[i].top + boxes[i].height / 2) index = i;
+        }
+      } else if (dy < 0) {
+        for (let i = from - 1; i >= 0; i -= 1) {
+          if (center < boxes[i].top + boxes[i].height / 2) index = i;
+        }
+      }
+      return index;
+    };
     const layout = () => {
       const dy = offset();
-      to = Math.max(0, Math.min(rows.length - 1, from + Math.round(dy / step)));
+      to = targetIndex(dy);
       row.style.transform = `translateY(${dy}px)`;
       rows.forEach((other, position) => {
         if (other === row) return;
@@ -266,27 +287,31 @@ export function sortable(list, onSort) {
       }
       layout();
     };
-    const end = () => {
+    const end = (endEvent) => {
+      const cancelled = endEvent.type === "pointercancel";
       dragged = started ? handle : null;
       cancelAnimationFrame(frame);
       handle.removeEventListener("pointermove", move);
       handle.removeEventListener("pointerup", end);
       handle.removeEventListener("pointercancel", end);
       if (!started) return;
-      const dy = offset();
+      const committed = !cancelled && to !== from;
+      const visualTop = row.getBoundingClientRect().top;
       list.classList.add("settling");
-      for (const other of rows) if (other !== row) other.style.removeProperty("transform");
-      if (to !== from) list.insertBefore(row, to > from ? rows[to].nextSibling : rows[to]);
-      row.style.transform = `translateY(${dy - (to - from) * step}px)`;
+      for (const other of rows) other.style.removeProperty("transform");
+      if (committed) list.insertBefore(row, to > from ? rows[to].nextSibling : rows[to]);
+      const delta = visualTop - row.getBoundingClientRect().top;
+      if (delta) row.style.transform = `translateY(${delta}px)`;
       row.getBoundingClientRect();
       list.classList.remove("settling");
       row.classList.remove("dragging");
       row.style.removeProperty("transform");
-      setTimeout(() => {
+      clearTimeout(sortTimer);
+      sortTimer = setTimeout(() => {
         list.classList.remove("sorting");
-        if (to !== from) onSort(keyed().map((node) => node.dataset.key));
+        if (committed) onSort(keyed().map((node) => node.dataset.key));
         list.dispatchEvent(new Event("swipeend", { bubbles: true }));
-      }, 360);
+      }, matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 360);
     };
     handle.setPointerCapture(event.pointerId);
     handle.addEventListener("pointermove", move);
@@ -318,44 +343,70 @@ export function swipeAction(content, symbol, onAction) {
   let offset = 0;
   let start = null;
   let dragging = false;
+  let dismissing = false;
   let swallow = false;
+  let snapTimer = 0;
   let samples = [];
   const rest = () => {
+    clearTimeout(snapTimer);
+    snapTimer = 0;
     wrap.classList.remove("swiping");
     wrap.dispatchEvent(new Event("swipeend", { bubbles: true }));
   };
   const move = (x, animate) => {
+    const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
     const from = offset;
     offset = x;
-    content.style.transition = animate ? "" : "none";
+    clearTimeout(snapTimer);
+    snapTimer = 0;
+    content.style.transition = animate && !reduced ? "" : "none";
     content.style.transform = x ? `translateX(${x}px)` : "";
     wrap.classList.toggle("armed", x <= -DISMISS_DISTANCE);
-    if (x !== 0 || !animate) wrap.classList.add("swiping");
-    else if (from === 0) rest();
+    if (x !== 0 || (!animate && !reduced)) {
+      wrap.classList.add("swiping");
+    } else if (from === 0 || reduced) {
+      rest();
+    } else {
+      snapTimer = setTimeout(() => {
+        if (offset === 0 && !dismissing) rest();
+      }, 500);
+    }
   };
   const dismiss = async () => {
-    move(-wrap.offsetWidth, true);
+    if (dismissing) return;
+    dismissing = true;
+    const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    move(-wrap.offsetWidth, !reduced);
     const collapse = [
-      wrap.animate([{ height: `${wrap.offsetHeight}px` }, { height: "0px" }], { ...rootMotion("--md-default-spatial"), delay: 120, fill: "forwards" }),
-      wrap.animate([{ opacity: 1 }, { opacity: 0 }], { ...rootMotion("--md-default-effects"), delay: 120, fill: "forwards" })
+      wrap.animate([{ height: `${wrap.offsetHeight}px` }, { height: "0px" }], reduced ? { duration: 0, fill: "forwards" } : { ...rootMotion("--md-default-spatial"), delay: 120, fill: "forwards" }),
+      wrap.animate([{ opacity: 1 }, { opacity: 0 }], reduced ? { duration: 0, fill: "forwards" } : { ...rootMotion("--md-default-effects"), delay: 120, fill: "forwards" })
     ];
     await Promise.all(collapse.map((animation) => animation.finished));
     wrap.classList.remove("swiping");
-    if ((await onAction()) !== false) return;
+    let ok = false;
+    try {
+      ok = (await onAction()) !== false;
+    } catch {
+      ok = false;
+    }
+    if (ok) return;
+    dismissing = false;
     for (const animation of collapse) animation.cancel();
     wrap.classList.add("swiping");
     move(0, true);
   };
-  content.addEventListener("transitionend", (event) => {
-    if (event.target === content && offset === 0) rest();
-  });
+  const onSettle = (event) => {
+    if (event.target === content && offset === 0 && !dismissing) rest();
+  };
+  content.addEventListener("transitionend", onSettle);
+  content.addEventListener("transitioncancel", onSettle);
   wrap.addEventListener("pointerdown", (event) => {
-    if (event.pointerType === "mouse" || offset !== 0) return;
+    if (event.pointerType === "mouse" || offset !== 0 || dismissing) return;
     start = { x: event.clientX, y: event.clientY, id: event.pointerId };
     dragging = false;
   });
   wrap.addEventListener("pointermove", (event) => {
-    if (!start || event.pointerId !== start.id) return;
+    if (!start || event.pointerId !== start.id || dismissing) return;
     const dx = event.clientX - start.x;
     const dy = event.clientY - start.y;
     if (!dragging) {
@@ -390,7 +441,7 @@ export function swipeAction(content, symbol, onAction) {
   wrap.addEventListener(
     "click",
     (event) => {
-      if (!swallow && offset === 0) return;
+      if (!swallow && offset === 0 && !dismissing) return;
       event.preventDefault();
       event.stopPropagation();
     },
@@ -468,6 +519,19 @@ function unlockPage() {
   scrollTo({ top, behavior: "instant" });
 }
 
+export function closeDialogs() {
+  const host = document.getElementById("dialog-host");
+  for (const trigger of document.querySelectorAll('[aria-expanded="true"]')) trigger.ariaExpanded = "false";
+  for (const dialog of host.querySelectorAll("dialog")) {
+    if (dialog.open) dialog.close();
+    dialog.remove();
+  }
+  if (lockedAt !== null) {
+    locks = 1;
+    unlockPage();
+  }
+}
+
 function modal(dialog, surface, onClose, ready) {
   const host = document.getElementById("dialog-host");
   const keyboard = document.activeElement.matches(":focus-visible:not(input, textarea)");
@@ -478,13 +542,18 @@ function modal(dialog, surface, onClose, ready) {
     dialog.classList.add("closing");
     const finish = () => {
       if (!dialog.isConnected) return;
-      dialog.close();
+      if (dialog.open) dialog.close();
       dialog.remove();
+      if (!document.querySelector("dialog[open]")) dispatchEvent(new Event("dialogclosed"));
     };
-    surface.addEventListener("transitionend", (event) => {
-      if (event.target === surface && !event.pseudoElement) finish();
-    });
-    setTimeout(finish, 500);
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      finish();
+    } else {
+      surface.addEventListener("transitionend", (event) => {
+        if (event.target === surface && !event.pseudoElement) finish();
+      });
+      setTimeout(finish, 500);
+    }
     unlockPage();
     if (onClose) onClose();
   };
@@ -540,7 +609,7 @@ function dragToClose(sheet, close) {
       event.preventDefault();
       drag.dy = Math.max(0, dy);
       drag.samples.push({ y: drag.dy, t: event.timeStamp });
-      while (drag.samples.length > 2 && event.timeStamp - drag.samples[0].t > 100) drag.samples.shift();
+      while (drag.samples.length > 2 && event.timeStamp - samples[0].t > 100) drag.samples.shift();
       sheet.style.transform = `translateY(${drag.dy}px)`;
     },
     { passive: false }
@@ -647,31 +716,68 @@ export function confirmDialog(title, message, action) {
 export function chooseDialog(title, options, current) {
   return new Promise((resolve) => {
     let answer = null;
+    let timer = 0;
+    let arrowing = false;
     const heading = el("h2", { id: uid(), text: title });
     openDialog(
-      (close) => [
-        heading,
-        el(
-          "div",
-          { class: "choices", role: "radiogroup", "aria-labelledby": heading.id },
-          options.map((option) =>
-            el("label", { class: "choice" }, [
-              el("input", {
+      (close) => {
+        const pick = (value) => {
+          clearTimeout(timer);
+          answer = value;
+          timer = setTimeout(close, matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 150);
+        };
+        return [
+          heading,
+          el(
+            "div",
+            {
+              class: "choices",
+              role: "radiogroup",
+              "aria-labelledby": heading.id,
+              onkeydown: (event) => {
+                if (event.key === "Escape") {
+                  clearTimeout(timer);
+                  answer = null;
+                } else if (ARROWS[event.key]) {
+                  arrowing = true;
+                  queueMicrotask(() => (arrowing = false));
+                }
+              }
+            },
+            options.map((option) => {
+              const input = el("input", {
                 type: "radio",
                 class: "radio",
                 name: "choice",
                 checked: option.value === current,
-                onchange: () => {
-                  answer = option.value;
-                  setTimeout(close, 150);
+                onkeydown: (event) => {
+                  if (event.key === "Enter" || event.key === " ") {
+                    event.preventDefault();
+                    input.checked = true;
+                    pick(option.value);
+                  }
                 }
-              }),
-              el("span", { text: option.label })
-            ])
+              });
+              return el(
+                "label",
+                {
+                  class: "choice",
+                  onclick: () => {
+                    if (arrowing) return;
+                    input.checked = true;
+                    pick(option.value);
+                  }
+                },
+                [input, el("span", { text: option.label })]
+              );
+            })
           )
-        )
-      ],
-      () => resolve(answer)
+        ];
+      },
+      () => {
+        clearTimeout(timer);
+        resolve(answer);
+      }
     );
   });
 }
@@ -712,14 +818,19 @@ export function popMenu(anchor, sections) {
     const finish = () => {
       if (done) return;
       done = true;
-      dialog.close();
+      if (dialog.open) dialog.close();
       dialog.remove();
+      if (!document.querySelector("dialog[open]")) dispatchEvent(new Event("dialogclosed"));
       if (after) after();
     };
-    menu.addEventListener("transitionend", (event) => {
-      if (event.target === menu) finish();
-    });
-    setTimeout(finish, 300);
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      finish();
+    } else {
+      menu.addEventListener("transitionend", (event) => {
+        if (event.target === menu) finish();
+      });
+      setTimeout(finish, 300);
+    }
   };
   const menu = el("div", { class: "menu", role: "menu" }, sections.map((items) => el("div", { class: "menu-section", role: "none" }, items.map((item) => menuItem(item, close)))));
   const width = document.documentElement.clientWidth;
@@ -761,37 +872,61 @@ export function popMenu(anchor, sections) {
 
 const readDuration = (raw) => {
   if (!raw.includes(":")) return Math.round(Number(raw));
-  const [minutes, seconds] = raw.split(":");
-  return Math.round(Number(minutes || 0) * 60 + Number(seconds || 0));
+  const parts = raw.split(":");
+  if (parts.length > 3 || parts.some((part) => part.trim() === "" || !Number.isFinite(Number(part)) || Number(part) < 0)) return NaN;
+  const values = parts.map(Number);
+  const total = values.length === 3 ? values[0] * 3600 + values[1] * 60 + values[2] : values[0] * 60 + values[1];
+  return Math.round(total);
 };
 
 export function stepper(value, step, min, onCommit, options = {}) {
   const show = (next) => (next === null || next === undefined ? "" : options.duration ? formatDuration(next) : formatter(Intl.NumberFormat, { maximumFractionDigits: 2, useGrouping: false }).format(next));
-  const read = (raw) => (options.duration ? readDuration(raw) : options.decimal ? Number(raw) : Math.round(Number(raw)));
+  const read = (raw) => (options.duration ? readDuration(raw) : options.decimal ? Math.round(Number(raw) * 100) / 100 : Math.round(Number(raw)));
   let current = value === null || value === undefined ? null : value;
+  let dirty = false;
+  const flush = () => {
+    if (!dirty) return;
+    dirty = false;
+    const raw = input.value.replace(",", ".").trim();
+    if (raw === "") {
+      if (current !== null) {
+        current = null;
+        onCommit(null);
+      }
+      input.value = "";
+      return;
+    }
+    const parsed = read(raw);
+    if (!Number.isFinite(parsed)) {
+      input.value = show(current);
+      return;
+    }
+    const next = Math.max(min, parsed);
+    input.value = show(next);
+    if (next !== current) {
+      current = next;
+      onCommit(next);
+    }
+  };
   const input = el("input", {
     type: "text",
     name: "value",
     inputMode: options.decimal ? "decimal" : "numeric",
     placeholder: options.duration ? "0:00" : "–",
     value: show(current),
-    onchange: (event) => {
-      const raw = event.target.value.replace(",", ".").trim();
-      if (raw === "") {
-        current = null;
-        return onCommit(null);
-      }
-      const parsed = read(raw);
-      current = Number.isFinite(parsed) ? Math.max(min, parsed) : null;
-      input.value = show(current);
-      onCommit(current);
+    oninput: () => {
+      dirty = true;
     },
+    onchange: flush,
+    onblur: flush,
     ariaLabel: options.label,
     onfocus: (event) => event.target.select()
   });
   const bump = (delta) => {
+    flush();
     const next = Math.max(min, Math.round(((current || 0) + delta) * 100) / 100);
     current = next;
+    dirty = false;
     input.value = show(next);
     onCommit(next);
   };

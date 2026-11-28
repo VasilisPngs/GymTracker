@@ -1,4 +1,4 @@
-import { TABLES, readAll, writeRows, prune } from "./db.js";
+import { TABLES, readAll, readAllTables, writeRows, prune } from "./db.js";
 import { scheduleSync, syncEvents } from "./sync.js";
 import { t, dayStart, daysBetween } from "./i18n.js";
 
@@ -42,10 +42,24 @@ function index() {
 
 const listed = (map, key) => (map.get(key) || []).slice();
 
+let writeSeq = 0;
+const pendingWrites = new Map();
+
 async function save(entries) {
-  for (const entry of entries) cache[entry.table].set(entry.row.id, entry.row);
+  const seq = ++writeSeq;
+  for (const entry of entries) {
+    cache[entry.table].set(entry.row.id, entry.row);
+    pendingWrites.set(`${entry.table}:${entry.row.id}`, { seq, table: entry.table, row: entry.row });
+  }
   indexes = null;
-  await writeRows(entries);
+  try {
+    await writeRows(entries);
+  } finally {
+    for (const entry of entries) {
+      const key = `${entry.table}:${entry.row.id}`;
+      if (pendingWrites.get(key)?.seq === seq) pendingWrites.delete(key);
+    }
+  }
   scheduleSync();
 }
 
@@ -56,15 +70,20 @@ async function commit(entries) {
 }
 
 let hydrating = Promise.resolve();
+let bound = false;
 
 async function hydrate() {
-  for (const table of TABLES) cache[table] = new Map((await readAll(table)).map((row) => [row.id, row]));
+  const snapshot = await readAllTables();
+  for (const table of TABLES) cache[table] = new Map(snapshot[table].map((row) => [row.id, row]));
+  for (const { table, row } of pendingWrites.values()) cache[table].set(row.id, row);
   indexes = null;
 }
 
 export async function initStore() {
   await hydrate();
   prune().catch(() => {});
+  if (bound) return;
+  bound = true;
   syncEvents.addEventListener("changed", () => {
     hydrating = hydrate().then(() => storeEvents.dispatchEvent(new CustomEvent("changed")));
   });
@@ -457,18 +476,32 @@ export async function finishWorkout(id) {
   return "finished";
 }
 
+function hasNewerDone(exerciseId, startedAt, exceptId) {
+  for (const item of listed(index().exerciseItems, exerciseId)) {
+    if (item.workout_id === exceptId) continue;
+    const owner = workout(item.workout_id);
+    if (owner && owner.started_at > startedAt && workoutSets(item.id).some((set) => set.done_at)) return true;
+  }
+  return false;
+}
+
 async function closeForgotten(row) {
   const stamp = now();
   const entries = [{ table: "workouts", row: { ...row, finished_at: lastActivity(row) } }];
   for (const item of listed(index().workoutItems, row.id)) {
     const sets = workoutSets(item.id).filter((set) => set.done_at);
-    if (sets.length && exercise(item.exercise_id)) entries.push(...cardEntries(item.exercise_id, sets, stamp));
+    if (sets.length && exercise(item.exercise_id) && !hasNewerDone(item.exercise_id, row.started_at, row.id)) {
+      entries.push(...cardEntries(item.exercise_id, sets, stamp));
+    }
   }
   await commit(entries);
 }
 
 async function settleStale() {
-  for (const row of rowsOf("workouts")) if (!row.finished_at && !isActive(row)) await closeForgotten(row);
+  const stale = rowsOf("workouts")
+    .filter((row) => !row.finished_at && !isActive(row))
+    .sort((a, b) => a.started_at - b.started_at);
+  for (const row of stale) await closeForgotten(row);
 }
 
 function finishedSessions() {
@@ -577,7 +610,7 @@ export function planImport(payload) {
   const present = (table, id) => adding[table].has(id) || Boolean(alive(cache[table].get(id)));
   for (const [table, columns] of Object.entries(BACKUP_COLUMNS)) {
     for (const raw of Array.isArray(data[table]) ? data[table] : []) {
-      if (!raw || typeof raw.id !== "string" || !raw.id || raw.deleted_at || cache[table].has(raw.id) || !Number.isFinite(raw.created_at)) continue;
+      if (!raw || typeof raw.id !== "string" || !raw.id || raw.deleted_at || alive(cache[table].get(raw.id)) || !Number.isFinite(raw.created_at)) continue;
       const row = Object.fromEntries(columns.map((column) => [column, raw[column] ?? null]));
       row.deleted_at = null;
       const valid = BACKUP_VALID[table] ? BACKUP_VALID[table](row) : Number.isFinite(row.position);
@@ -585,8 +618,10 @@ export function planImport(payload) {
     }
   }
   const { order, names } = groups();
+  const backupOrder = Array.isArray(data.groups?.order) ? data.groups.order : [];
   const backupNames = data.groups && data.groups.names && typeof data.groups.names === "object" ? data.groups.names : {};
-  const added = [...new Set([...adding.exercises.values()].map((row) => row.muscle_group))].filter(
+  const candidates = [...new Set([...backupOrder, ...[...adding.exercises.values()].map((row) => row.muscle_group)])];
+  const added = candidates.filter(
     (id) => !order.includes(id) && typeof backupNames[id] === "string" && backupNames[id].trim()
   );
   return {
