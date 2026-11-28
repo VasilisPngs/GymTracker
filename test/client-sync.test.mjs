@@ -667,7 +667,7 @@ test("ticking a set and editing set numbers save without a render, adding a set 
 });
 
 test("a local set edit in flight survives a concurrent store hydration", async () => {
-  const { press, program } = await training();
+  const { program } = await training();
   const workout = await store.startWorkout(program.id);
   const item = store.workoutItems(workout.id)[0];
   const [first] = store.workoutSets(item.id);
