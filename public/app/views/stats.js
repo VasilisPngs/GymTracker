@@ -94,7 +94,7 @@ export function renderStats(container) {
           groups.map((group) =>
             el("div", { class: "list-item" }, [
               el("span", { class: "grow", text: groupName(group) }),
-              el("span", { class: "trailing num", text: number(current.byGroup[group] || 0) }),
+              el("span", { class: "metric num", text: number(current.byGroup[group] || 0) }),
               delta(current.byGroup[group] || 0, baseline ? before[group] || 0 : null)
             ])
           )

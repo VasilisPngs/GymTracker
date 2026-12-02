@@ -113,8 +113,8 @@ function renderPrograms(container) {
   const list = programs();
   const active = selectedProgram();
   container.dataset.title = t("workoutTitle");
-  if (active) barActions.append(moreButton(t("moreOptions"), (event) => programMenu(active, event.currentTarget)));
   barActions.append(iconButton("add", t("newProgram"), newProgram));
+  if (active) barActions.append(moreButton(t("moreOptions"), (event) => programMenu(active, event.currentTarget)));
   if (!active) {
     const state = emptyState(
       "dumbbell",
@@ -136,7 +136,6 @@ function renderPrograms(container) {
   container.append(
     el("section", { class: "group" }, [
       list.length > 1 ? null : el("h2", { text: active.title }),
-      items.length ? null : el("div", { class: "exercise-card" }, emptyState("dumbbell", t("noExercises"), t("programEmpty"))),
       sortable(el("div", { class: "list" }, [...items.map((item) => programRow(item, items.length)), add]), (ids) => setProgramOrder(active.id, ids))
     ]),
     el("div", { class: "actions" }, [
@@ -249,8 +248,8 @@ function workoutMenu(row, anchor) {
 function renderActive(container, row) {
   const items = workoutItems(row.id);
   barActions.append(
-    moreButton(t("moreOptions"), (event) => workoutMenu(row, event.currentTarget)),
-    el("button", { class: "btn", type: "button", text: t("finishShort"), onclick: () => finish(row) })
+    el("button", { class: "btn", type: "button", text: t("finishShort"), onclick: () => finish(row) }),
+    moreButton(t("moreOptions"), (event) => workoutMenu(row, event.currentTarget))
   );
   container.dataset.title = row.title || t("workoutTitle");
   clearTimeout(clock);
@@ -266,7 +265,6 @@ function renderActive(container, row) {
     tick();
   }
   items.forEach((item, index) => container.append(itemBlock(item, index, items.length)));
-  if (items.length === 0) container.append(el("div", { class: "exercise-card" }, emptyState("dumbbell", t("noExercises"), t("workoutEmpty"))));
   container.append(el("button", { class: "list-item action", type: "button", onclick: () => pickExercise(t("addExercise"), (id) => addToWorkout(row.id, id), new Set(items.map((item) => item.exercise_id))) }, [icon("add"), t("addExercise")]));
 }
 
