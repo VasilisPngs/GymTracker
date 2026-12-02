@@ -900,8 +900,16 @@ label.list-item {
   letter-spacing: 0.0156rem;
 }
 
-.empty .btn {
+.empty > .btn,
+.empty-actions {
   margin-top: 16px;
+}
+
+.empty-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
 }
 
 .empty.page {
