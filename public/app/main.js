@@ -1,4 +1,4 @@
-import { el, startTooltips, startArrowKeys, keepFocus, closeDialogs } from "./dom.js";
+import { el, startTooltips, startArrowKeys, keepFocus, closeDialogs, persistentSnackbar } from "./dom.js";
 import { startShell, scrollViewTop, watchBars } from "./shell.js";
 import { initStore, storeEvents } from "./store.js";
 import { startSync, syncEvents, getSyncState } from "./sync.js";
@@ -41,7 +41,6 @@ let deferredRender = false;
 let pressing = false;
 let activeTransition = null;
 const positions = new Map();
-let banner = null;
 
 function isEditing() {
   const active = document.activeElement;
@@ -112,19 +111,9 @@ function render(force = false) {
   }
 }
 
-function paintBanner() {
-  const state = getSyncState();
-  if (state.status === "auth" && !banner) {
-    banner = el("div", { class: "banner", role: "alert" }, [
-      el("span", { text: t("sessionExpired") }),
-      el("button", { class: "btn text", type: "button", text: t("statusSignIn"), onclick: signIn })
-    ]);
-    view.before(banner);
-  }
-  if (state.status !== "auth" && banner) {
-    banner.remove();
-    banner = null;
-  }
+function paintAuth() {
+  if (getSyncState().status === "auth") persistentSnackbar(t("sessionExpired"), t("statusSignIn"), signIn);
+  else persistentSnackbar(null);
 }
 
 function signIn() {
@@ -228,9 +217,9 @@ async function boot() {
   await initStore();
   await loadPush();
   storeEvents.addEventListener("changed", () => render());
-  syncEvents.addEventListener("state", paintBanner);
+  syncEvents.addEventListener("state", paintAuth);
   startRouter(() => render(true));
-  paintBanner();
+  paintAuth();
   await startSync();
   watchServiceWorker();
 }

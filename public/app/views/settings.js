@@ -1,4 +1,4 @@
-import { el, icon, iconButton, snackbar, confirmDialog, chooseDialog, promptDialog, switchInput, sortable } from "../dom.js";
+import { el, icon, iconButton, snackbar, confirmDialog, chooseDialog, promptDialog, switchInput, sortable, emptyState } from "../dom.js";
 import { exportData, planImport, applyImport, groupOrder, groupName, setGroupOrder, addGroup, renameGroup, groupNameTaken, deleteGroup, exercisesIn, historyCount } from "../store.js";
 import { t, tn, tc, historyLoss, sentences } from "../i18n.js";
 import { goBack } from "../router.js";
@@ -173,14 +173,19 @@ function groupRow(id, count) {
 }
 
 export function renderGroups(container) {
+  const create = async () => {
+    const name = await promptDialog(t("addGroup"), "", { label: t("namePlaceholder"), action: t("add"), required: true });
+    if (name) await addGroup(name);
+  };
   barLead.append(iconButton("back", t("back"), () => goBack("/settings")));
-  barActions.append(
-    iconButton("add", t("addGroup"), async () => {
-      const name = await promptDialog(t("addGroup"), "", { label: t("namePlaceholder"), action: t("add"), required: true });
-      if (name) await addGroup(name);
-    })
-  );
+  barActions.append(iconButton("add", t("addGroup"), create));
   container.dataset.title = t("muscleGroups");
   const groups = groupOrder();
-  if (groups.length) container.append(section(null, sortable(el("div", { class: "list" }, groups.map((id) => groupRow(id, groups.length))), setGroupOrder)));
+  if (groups.length) {
+    container.append(section(null, sortable(el("div", { class: "list" }, groups.map((id) => groupRow(id, groups.length))), setGroupOrder)));
+    return;
+  }
+  const state = emptyState("tag", t("noGroups"), t("noGroupsHint"), el("button", { class: "btn", type: "button", text: t("addGroup"), onclick: create }));
+  state.classList.add("page");
+  container.append(state);
 }
