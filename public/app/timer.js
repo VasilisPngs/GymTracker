@@ -52,15 +52,18 @@ export function warmAudio() {
   } catch {}
 }
 
-function beep() {
+async function beep() {
   warmAudio();
-  chime?.then((buffer) => {
+  if (!audioContext || !chime) return;
+  try {
+    if (audioContext.state !== "running") await audioContext.resume();
+    const buffer = await chime;
     if (!buffer) return;
     const source = audioContext.createBufferSource();
     source.buffer = buffer;
     source.connect(audioContext.destination);
     source.start();
-  });
+  } catch {}
 }
 
 let value = null;
@@ -79,7 +82,7 @@ function build(bar) {
   );
 }
 
-function paint() {
+function paint(fromVisibility = false) {
   clearTimeout(ticker);
   const bar = document.getElementById("timer-bar");
   if (deadline === null) {
@@ -90,7 +93,7 @@ function paint() {
   }
   const left = deadline - Date.now();
   if (left <= 0) {
-    if (left > -1000) {
+    if (left > (fromVisibility ? -1000 : -5000)) {
       beep();
       announce(t("restOver"));
     }
@@ -105,6 +108,7 @@ function paint() {
 
 function adjust(delta) {
   if (deadline === null) return;
+  warmAudio();
   const next = deadline + delta * 1000;
   const owner = exercise(restExercise);
   const seconds = owner && owner.rest_seconds ? owner.rest_seconds + delta : 0;
@@ -172,11 +176,19 @@ async function keepAwake(enabled) {
   }
 }
 
+document.addEventListener(
+  "pointerdown",
+  () => {
+    if (deadline !== null) warmAudio();
+  },
+  true
+);
+
 document.addEventListener("visibilitychange", () => {
   if (unsent) tell();
   if (document.visibilityState === "hidden") return;
   if (wakeWanted) keepAwake(true);
-  paint();
+  paint(true);
 });
 
 addEventListener("online", () => {

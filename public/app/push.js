@@ -6,14 +6,16 @@ const SERVER_KEY = "BFaQkoqDR38ysm0Pe--IzZrNMWMi6AXppUp7G9Oqj9NxOF2R60OvVqGag84C
 let subscription = null;
 let loaded = null;
 
-export const pushSupported = "pushManager" in window && "Notification" in window;
+export const pushSupported = ("pushManager" in window || ("PushManager" in window && "serviceWorker" in navigator)) && "Notification" in window;
+
+const manager = async () => window.pushManager || (await navigator.serviceWorker.ready).pushManager;
 
 export const pushEnabled = () => Boolean(subscription) && Notification.permission === "granted";
 
 async function readSubscription() {
   if (!pushSupported) return;
   try {
-    subscription = await window.pushManager.getSubscription();
+    subscription = await (await manager()).getSubscription();
   } catch {
     subscription = null;
   }
@@ -22,7 +24,7 @@ async function readSubscription() {
 export const loadPush = () => (loaded ??= readSubscription());
 
 export async function enablePush() {
-  subscription = await window.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: Uint8Array.fromBase64(SERVER_KEY, { alphabet: "base64url" }) });
+  subscription = await (await manager()).subscribe({ userVisibleOnly: true, applicationServerKey: Uint8Array.fromBase64(SERVER_KEY, { alphabet: "base64url" }) });
 }
 
 export async function disablePush() {

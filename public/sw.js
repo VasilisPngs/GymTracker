@@ -1,4 +1,4 @@
-const VERSION = "v257";
+const VERSION = "v258";
 const CACHE = `gymtracker-${VERSION}`;
 
 const SHELL = [
@@ -69,6 +69,38 @@ self.addEventListener("fetch", (event) => {
   const url = new URL(request.url);
   if (url.origin !== self.location.origin) return;
   event.respondWith(shellFirst(request, request.mode === "navigate" ? "/" : request));
+});
+
+self.addEventListener("push", (event) => {
+  let data = null;
+  try {
+    data = event.data ? event.data.json() : null;
+  } catch {}
+  const notification = data && data.notification;
+  if (!notification || !notification.title) return;
+  event.waitUntil(
+    self.registration.showNotification(notification.title, {
+      body: notification.body,
+      lang: notification.lang,
+      tag: notification.tag,
+      icon: "/icons/icon-192.png",
+      silent: Boolean(notification.silent),
+      data: { navigate: notification.navigate || "/" }
+    })
+  );
+});
+
+self.addEventListener("notificationclick", (event) => {
+  event.notification.close();
+  const target = new URL((event.notification.data && event.notification.data.navigate) || "/", self.location.origin);
+  event.waitUntil(
+    (async () => {
+      const windows = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
+      const open = windows.find((client) => new URL(client.url).origin === target.origin);
+      if (open) return open.focus();
+      return self.clients.openWindow(target.href);
+    })()
+  );
 });
 
 const REPORT_LIMIT = 3;

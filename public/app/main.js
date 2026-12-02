@@ -214,13 +214,13 @@ async function boot() {
   startTooltips();
   startArrowKeys();
   applyTheme();
+  watchServiceWorker();
   await initStore();
-  await loadPush();
   storeEvents.addEventListener("changed", () => render());
   syncEvents.addEventListener("state", paintAuth);
   startRouter(() => render(true));
   paintAuth();
-  watchServiceWorker();
+  loadPush().then(() => render());
   await startSync();
 }
 
