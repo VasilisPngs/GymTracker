@@ -115,11 +115,18 @@ function renderPrograms(container) {
   container.dataset.title = t("workoutTitle");
   if (active) barActions.append(moreButton(t("moreOptions"), (event) => programMenu(active, event.currentTarget)));
   barActions.append(iconButton("add", t("newProgram"), newProgram));
-  const empty = el("button", { class: "btn tonal wide", type: "button", text: t("startEmpty"), onclick: () => begin(null) });
   if (!active) {
-    const state = emptyState("dumbbell", t("noPrograms"), t("noProgramsHint"), el("button", { class: "btn", type: "button", text: t("newProgram"), onclick: newProgram }));
+    const state = emptyState(
+      "dumbbell",
+      t("noPrograms"),
+      t("noProgramsHint"),
+      el("div", { class: "empty-actions" }, [
+        el("button", { class: "btn", type: "button", text: t("newProgram"), onclick: newProgram }),
+        el("button", { class: "btn tonal", type: "button", text: t("startEmpty"), onclick: () => begin(null) })
+      ])
+    );
     state.classList.add("page");
-    container.append(state, empty);
+    container.append(state);
     return;
   }
   if (list.length > 1) container.append(el("div", { class: "list-bar" }, programChips(list, active)));
@@ -132,7 +139,10 @@ function renderPrograms(container) {
       items.length ? null : el("div", { class: "exercise-card" }, emptyState("dumbbell", t("noExercises"), t("programEmpty"))),
       sortable(el("div", { class: "list" }, [...items.map((item) => programRow(item, items.length)), add]), (ids) => setProgramOrder(active.id, ids))
     ]),
-    el("div", { class: "actions" }, [el("button", { class: "btn wide", type: "button", text: t("startWorkout"), disabled: items.length === 0, onclick: () => begin(active.id) }), empty])
+    el("div", { class: "actions" }, [
+      el("button", { class: "btn wide", type: "button", text: t("startWorkout"), disabled: items.length === 0, onclick: () => begin(active.id) }),
+      el("button", { class: "btn tonal wide", type: "button", text: t("startEmpty"), onclick: () => begin(null) })
+    ])
   );
 }
 
