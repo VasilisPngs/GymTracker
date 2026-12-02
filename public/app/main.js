@@ -220,8 +220,8 @@ async function boot() {
   syncEvents.addEventListener("state", paintAuth);
   startRouter(() => render(true));
   paintAuth();
-  await startSync();
   watchServiceWorker();
+  await startSync();
 }
 
 boot().catch((error) => {
