@@ -287,7 +287,7 @@ async function handleReport(request) {
   return json({ ok: true });
 }
 
-const PUSH_HOST = /(^|\.)push\.apple\.com$/;
+const PUSH_HOST = /(^|\.)(push\.apple\.com|fcm\.googleapis\.com|push\.services\.mozilla\.com|notify\.windows\.com)$/;
 const PUSH_WINDOW_MS = 3600000;
 const PUSH_GRACE_MS = 5000;
 

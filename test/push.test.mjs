@@ -212,12 +212,13 @@ function restNamespace() {
   };
 }
 
-test("schedules and cancels rest pushes only for Apple push endpoints with sane values", async () => {
+test("schedules and cancels rest pushes only for known push endpoints with sane values", async () => {
   const phone = await device();
   const REST = restNamespace();
   const env = environment({ REST });
   const at = Date.now() + 90000;
   const valid = { subscription: phone.subscription, at, title: " Τέλος διαλείμματος ", body: "Row", navigate: "/exercise/ex-1" };
+  const fcm = "https://fcm.googleapis.com/fcm/send/abc123";
   const bad = [
     { ...valid, subscription: { ...phone.subscription, endpoint: "https://evil.example/push" } },
     { ...valid, subscription: { ...phone.subscription, endpoint: "http://web.push.apple.com/x" } },
@@ -230,11 +231,13 @@ test("schedules and cancels rest pushes only for Apple push endpoints with sane 
   assert.equal(REST.calls.length, 0);
 
   assert.equal((await api(worker, env, "/api/push/schedule", { body: valid })).status, 200);
+  assert.equal((await api(worker, env, "/api/push/schedule", { body: { ...valid, subscription: { ...phone.subscription, endpoint: fcm } } })).status, 200);
   assert.equal((await api(worker, env, "/api/push/schedule", { body: { ...valid, navigate: "//evil.example/x" } })).status, 200);
   assert.equal((await api(worker, env, "/api/push/cancel", { body: { endpoint: ENDPOINT } })).status, 200);
+  assert.equal((await api(worker, env, "/api/push/cancel", { body: { endpoint: fcm } })).status, 200);
   assert.equal((await api(worker, env, "/api/push/cancel", { body: { endpoint: "https://evil.example/push" } })).status, 400);
 
-  const [scheduled, redirected, cancelled] = REST.calls;
+  const [scheduled, chromeScheduled, redirected, cancelled, chromeCancelled] = REST.calls;
   assert.equal(scheduled.id, ENDPOINT);
   assert.equal(scheduled.method, "schedule");
   assert.deepEqual(scheduled.job, {
@@ -245,7 +248,10 @@ test("schedules and cancels rest pushes only for Apple push endpoints with sane 
     navigate: "https://localhost/exercise/ex-1",
     subject: "https://localhost"
   });
+  assert.equal(chromeScheduled.id, fcm);
+  assert.equal(chromeScheduled.method, "schedule");
   assert.equal(redirected.job.navigate, "https://localhost/");
   assert.deepEqual(cancelled, { id: ENDPOINT, method: "cancel", job: null });
-  assert.equal(REST.calls.length, 3);
+  assert.deepEqual(chromeCancelled, { id: fcm, method: "cancel", job: null });
+  assert.equal(REST.calls.length, 5);
 });
