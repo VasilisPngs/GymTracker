@@ -907,8 +907,7 @@ label.list-item {
 
 .empty-actions {
   display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
+  flex-direction: column;
   gap: 8px;
 }
 
