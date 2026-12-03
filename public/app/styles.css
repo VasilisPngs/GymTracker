@@ -2346,3 +2346,47 @@ body:has(.timer-bar:not([hidden])) .snackbar-host {
     transition: none;
   }
 }
+
+@media (forced-colors: active) {
+  .list-item,
+  .dialog,
+  .menu,
+  .sheet,
+  .snackbar,
+  .tooltip,
+  .exercise-card,
+  .stat,
+  .chart-card,
+  .timer-bar,
+  .check {
+    border: 1px solid CanvasText;
+  }
+
+  .btn:not(.text) {
+    border: 1px solid ButtonText;
+  }
+
+  .nav-item.current .nav-indicator::before,
+  .chip.on,
+  .check.on {
+    border: 2px solid Highlight;
+  }
+
+  .switch {
+    border-color: ButtonText;
+  }
+
+  .switch::before {
+    border: 14px solid ButtonText;
+  }
+
+  .switch:checked,
+  .switch:checked::before,
+  .radio:checked {
+    border-color: Highlight;
+  }
+
+  .radio::before {
+    border: 5px solid Highlight;
+  }
+}
