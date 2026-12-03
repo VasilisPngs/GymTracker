@@ -765,7 +765,7 @@ label.list-item {
   transition: border-radius var(--md-fast-spatial);
 }
 
-.btn:not(.wide)::before {
+.btn:not(.medium, .wide)::before {
   content: "";
   position: absolute;
   inset: -4px 0;
@@ -1398,8 +1398,8 @@ html.locked {
   color: var(--md-on-secondary-container);
 }
 
+.btn.medium,
 .btn.wide {
-  width: 100%;
   height: 56px;
   padding: 0 24px;
   border-radius: 28px;
@@ -1407,11 +1407,17 @@ html.locked {
   letter-spacing: 0.0094rem;
 }
 
+.btn.wide {
+  width: 100%;
+}
+
+.btn.medium .icon,
 .btn.wide .icon {
   width: 24px;
   height: 24px;
 }
 
+.btn.medium:not(:disabled):active,
 .btn.wide:not(:disabled):active {
   border-radius: 12px;
 }
