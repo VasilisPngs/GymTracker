@@ -1,4 +1,4 @@
-const VERSION = "v263";
+const VERSION = "v264";
 const CACHE = `gymtracker-${VERSION}`;
 
 const SHELL = [
@@ -82,7 +82,7 @@ self.addEventListener("push", (event) => {
     self.registration.showNotification(notification.title, {
       body: notification.body,
       lang: notification.lang,
-      tag: notification.tag,
+      ...(notification.tag ? { tag: notification.tag, renotify: true } : {}),
       icon: "/icons/icon-192.png",
       silent: Boolean(notification.silent),
       data: { navigate: notification.navigate || "/" }
