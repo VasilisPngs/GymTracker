@@ -2389,6 +2389,7 @@ body:has(.timer-bar:not([hidden])) .snackbar-host {
   }
 
   .switch::before {
+    box-sizing: border-box;
     border: 14px solid ButtonText;
   }
 
@@ -2399,6 +2400,7 @@ body:has(.timer-bar:not([hidden])) .snackbar-host {
   }
 
   .radio::before {
+    box-sizing: border-box;
     border: 5px solid Highlight;
   }
 }
