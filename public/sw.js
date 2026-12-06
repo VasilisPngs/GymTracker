@@ -1,4 +1,4 @@
-const VERSION = "v264";
+const VERSION = "v265";
 const CACHE = `gymtracker-${VERSION}`;
 
 const SHELL = [
