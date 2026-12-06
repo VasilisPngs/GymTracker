@@ -101,16 +101,17 @@ function normalizeRow(table, input) {
     }
     row[column] = value;
   }
+  row.updated_at = Math.max(0, int(input.updated_at) ?? 0);
   return row;
 }
 
 function buildUpserts(table, rows) {
-  const columns = Object.keys(SCHEMA[table]);
+  const columns = [...Object.keys(SCHEMA[table]), "updated_at"];
   const perStatement = Math.max(1, Math.floor(MAX_BOUND_PARAMS / columns.length));
   const assignments = columns
     .filter((c) => c !== "id")
     .map((c) => `${c}=excluded.${c}`)
-    .concat(`rev=excluded.rev`)
+    .concat("rev=excluded.rev")
     .join(", ");
   const statements = [];
   for (let i = 0; i < rows.length; i += perStatement) {
@@ -119,7 +120,7 @@ function buildUpserts(table, rows) {
     const params = [];
     for (const row of chunk) for (const column of columns) params.push(row[column]);
     statements.push({
-      sql: `INSERT INTO ${table} (${columns.join(", ")}, rev) VALUES ${placeholders} ON CONFLICT(id) DO UPDATE SET ${assignments}`,
+      sql: `INSERT INTO ${table} (${columns.join(", ")}, rev) VALUES ${placeholders} ON CONFLICT(id) DO UPDATE SET ${assignments} WHERE excluded.updated_at >= ${table}.updated_at`,
       params
     });
   }

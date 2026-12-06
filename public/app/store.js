@@ -1,4 +1,4 @@
-import { TABLES, readAll, readAllTables, writeRows, prune } from "./db.js";
+import { TABLES, readAll, readAllTables, writeRows, prune, onTabMessage } from "./db.js";
 import { scheduleSync, syncEvents } from "./sync.js";
 import { t, dayStart, daysBetween } from "./i18n.js";
 
@@ -47,15 +47,21 @@ const pendingWrites = new Map();
 
 async function save(entries) {
   const seq = ++writeSeq;
-  for (const entry of entries) {
+  const stamp = now();
+  const stamped = entries.map((entry) => {
+    const existing = cache[entry.table].get(entry.row.id);
+    const updated_at = Math.max(stamp, (existing?.updated_at || 0) + 1);
+    return { table: entry.table, row: { ...entry.row, updated_at } };
+  });
+  for (const entry of stamped) {
     cache[entry.table].set(entry.row.id, entry.row);
     pendingWrites.set(`${entry.table}:${entry.row.id}`, { seq, table: entry.table, row: entry.row });
   }
   indexes = null;
   try {
-    await writeRows(entries);
+    await writeRows(stamped);
   } finally {
-    for (const entry of entries) {
+    for (const entry of stamped) {
       const key = `${entry.table}:${entry.row.id}`;
       if (pendingWrites.get(key)?.seq === seq) pendingWrites.delete(key);
     }
@@ -84,8 +90,12 @@ export async function initStore() {
   prune().catch(() => {});
   if (bound) return;
   bound = true;
-  syncEvents.addEventListener("changed", () => {
-    hydrating = hydrate().then(() => storeEvents.dispatchEvent(new CustomEvent("changed")));
+  const reload = () => {
+    hydrating = hydrating.catch(() => {}).then(hydrate).then(() => storeEvents.dispatchEvent(new CustomEvent("changed")));
+  };
+  syncEvents.addEventListener("changed", reload);
+  onTabMessage((kind) => {
+    if (kind === "write" || kind === "sync") reload();
   });
   syncEvents.addEventListener("synced", async () => {
     await hydrating;

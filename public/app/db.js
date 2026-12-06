@@ -88,6 +88,26 @@ export async function readAllTables() {
   });
 }
 
+const channel = typeof BroadcastChannel === "function" ? new BroadcastChannel("gymtracker") : null;
+
+export function notifyTabs(kind) {
+  channel?.postMessage(kind);
+}
+
+export function onTabMessage(handler) {
+  if (!channel) return;
+  channel.addEventListener("message", (event) => handler(event.data));
+}
+
+function sameRow(current, incoming) {
+  if (!current || current.deleted_at) return false;
+  for (const key of Object.keys(incoming)) {
+    if (key === "rev") continue;
+    if ((current[key] ?? null) !== (incoming[key] ?? null)) return false;
+  }
+  return true;
+}
+
 export async function writeRows(entries) {
   if (entries.length === 0) return;
   const stamp = Date.now();
@@ -99,6 +119,7 @@ export async function writeRows(entries) {
       outbox.put({ table: entry.table, id: entry.row.id, queued_at: stamp });
     }
   });
+  notifyTabs("write");
 }
 
 export async function applyRemote(changes) {
@@ -112,6 +133,8 @@ export async function applyRemote(changes) {
       for (const row of changes[table]) {
         const pending = await promisify(outbox.get([table, row.id]));
         if (pending) continue;
+        const current = await promisify(store.get(row.id));
+        if (sameRow(current, row)) continue;
         store.put(row);
         applied += 1;
       }
