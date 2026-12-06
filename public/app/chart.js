@@ -32,7 +32,7 @@ export function sparkline(series) {
   ]);
 }
 
-export function scale(values, whole) {
+function scale(values, whole) {
   const min = Math.min(...values);
   const max = Math.max(...values);
   const raw = (max - min || Math.max(1, max * 0.1)) / 3;
