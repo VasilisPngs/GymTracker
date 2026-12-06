@@ -1,4 +1,4 @@
-import { listOutbox, clearOutbox, applyRemote, prune, getMeta, setMeta, countOutbox } from "./db.js";
+import { listOutbox, clearOutbox, applyRemote, prune, getMeta, setMeta, countOutbox, notifyTabs, onTabMessage } from "./db.js";
 import { report } from "./report.js";
 
 const ENDPOINT = "/api/sync";
@@ -90,9 +90,9 @@ async function cycle() {
       mutations: items.map((item) => ({ table: item.table, row: item.row }))
     };
     const result = await postSync(payload);
+    await clearOutbox(items);
     const applied = await applyRemote(result.changes || {});
     await setMeta("cursors", result.cursors || cursors);
-    await clearOutbox(items);
     if (result.live) {
       lastLive = result.live;
     } else if (lastLive) {
@@ -103,7 +103,12 @@ async function cycle() {
     if (result.deletions !== undefined) knownDeletions = result.deletions;
     const live = result.live || (!result.hasMore ? lastLive : null);
     const pruned = live || items.some((item) => item.row.deleted_at) ? await prune(live) : { removed: 0, missing: [] };
-    if (applied > 0 || pruned.removed > 0) syncEvents.dispatchEvent(new CustomEvent("changed"));
+    if (applied > 0 || pruned.removed > 0) {
+      syncEvents.dispatchEvent(new CustomEvent("changed"));
+      notifyTabs("sync");
+    } else if (items.length > 0) {
+      notifyTabs("outbox");
+    }
     if (pruned.missing.length > 0 && !result.hasMore) {
       const next = { ...(result.cursors || cursors) };
       for (const table of pruned.missing) next[table] = { rev: 0, id: "" };
@@ -130,7 +135,8 @@ export async function requestSync(quiet = false) {
   running = true;
   if (!quiet) setStatus("syncing");
   try {
-    await cycle();
+    if (navigator.locks) await navigator.locks.request("gymtracker-sync", cycle);
+    else await cycle();
     failures = 0;
     syncEvents.dispatchEvent(new CustomEvent("synced"));
     await refreshPending();
@@ -165,6 +171,7 @@ export function scheduleSync() {
 
 export async function startSync() {
   await refreshPending();
+  onTabMessage(() => refreshPending());
   requestSync();
   addEventListener("online", () => {
     failures = 0;

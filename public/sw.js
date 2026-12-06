@@ -97,7 +97,11 @@ self.addEventListener("notificationclick", (event) => {
     (async () => {
       const windows = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
       const open = windows.find((client) => new URL(client.url).origin === target.origin);
-      if (open) return open.focus();
+      if (open) {
+        await open.focus().catch(() => {});
+        if (open.url !== target.href) await open.navigate(target.href).catch(() => {});
+        return;
+      }
       return self.clients.openWindow(target.href);
     })()
   );
