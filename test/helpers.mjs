@@ -3,7 +3,7 @@ import { readdirSync, readFileSync } from "node:fs";
 
 export const HOST = "gymtracker.example";
 
-export function database() {
+function database() {
   const db = new DatabaseSync(":memory:");
   const dir = new URL("../migrations/", import.meta.url);
   for (const file of readdirSync(dir).sort()) db.exec(readFileSync(new URL(file, dir), "utf8"));
@@ -111,23 +111,6 @@ export function setRow(exerciseId, overrides = {}) {
     deleted_at: null,
     ...overrides
   };
-}
-
-export function programRow(overrides = {}) {
-  return { id: uid("program"), title: "Chest day", position: 0, created_at: 1700000000000, deleted_at: null, ...overrides };
-}
-
-export function workoutRow(overrides = {}) {
-  return { id: uid("workout"), program_id: null, title: null, started_at: 1700000000000, finished_at: 1700000003600, created_at: 1700000000000, deleted_at: null, ...overrides };
-}
-
-export function linkRow(table, parent, exerciseId, overrides = {}) {
-  const key = table === "program_exercises" ? "program_id" : "workout_id";
-  return { id: uid("link"), [key]: parent, exercise_id: exerciseId, position: 0, created_at: 1700000000000, deleted_at: null, ...overrides };
-}
-
-export function loggedSet(itemId, overrides = {}) {
-  return { id: uid("logged"), workout_exercise_id: itemId, position: 0, weight_kg: 60, reps: 10, done_at: 1700000001000, created_at: 1700000000000, deleted_at: null, ...overrides };
 }
 
 export const mutation = (table, row) => ({ table, row });

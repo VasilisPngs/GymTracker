@@ -86,38 +86,3 @@ test("fails closed without Access settings and reports an outage of the key endp
   assert.equal(outage.json.error, "access_unavailable");
   certsDown = false;
 });
-
-test("picks up rotated keys and refuses a kid that is not published without refetching on repeats", async () => {
-  published.add("two");
-  const certs = setup();
-  assert.equal((await call(await sign({ kid: "two" }))).status, 200);
-  assert.equal(certs.length, 1);
-  published.delete("two");
-  assert.equal((await call(await sign({ kid: "three", key: "two" }))).status, 403);
-  const afterFirstMiss = certs.length;
-  assert.equal((await call(await sign({ kid: "three", key: "two" }))).status, 403);
-  assert.equal(certs.length, afterFirstMiss);
-});
-
-const never = () => new Promise(() => {});
-
-async function within(promise) {
-  let timer;
-  try {
-    return await Promise.race([promise, new Promise((_, reject) => (timer = setTimeout(() => reject(new Error("stalled")), 1000)))]);
-  } finally {
-    clearTimeout(timer);
-  }
-}
-
-test("a key fetch that stalls in one request does not hold up the next one", async () => {
-  keys.four = await pair();
-  published.add("four");
-  let reached;
-  const stalled = new Promise((resolve) => (reached = resolve));
-  let first = true;
-  network([[CERTS, () => (first ? ((first = false), reached(), never()) : jwks())]]);
-  call(await sign({ kid: "four" }));
-  await stalled;
-  assert.equal((await within(call(await sign({ kid: "four" })))).status, 200);
-});

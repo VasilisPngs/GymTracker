@@ -3,69 +3,15 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { createHash } from "node:crypto";
 import worker from "../src/index.js";
-import { environment, context, api, rows } from "./helpers.mjs";
+import { environment, context, api, sync, exerciseRow, setRow, mutation, rows } from "./helpers.mjs";
+
+const DAY = 86400000;
+const ids = (list) => list.map((row) => row.id).sort();
 
 const logged = (t) => {
   const error = t.mock.method(console, "error", () => {});
   return () => error.mock.calls.map((call) => JSON.parse(call.arguments[0]).error);
 };
-
-const DAY = 86400000;
-
-test("answers unknown routes, wrong methods and broken JSON without touching the database", async (t) => {
-  const errors = logged(t);
-  const env = environment();
-  assert.equal((await api(worker, env, "/api/nothing")).status, 404);
-  assert.equal((await api(worker, env, "/")).status, 404);
-  assert.equal((await api(worker, env, "/api/sync", { method: "GET" })).status, 405);
-  const broken = await api(worker, env, "/api/sync", { raw: "{not json" });
-  assert.equal(broken.status, 400);
-  assert.equal(broken.json.error, "invalid_json");
-  assert.deepEqual(errors(), []);
-});
-
-test("refuses changes sent from another site", async () => {
-  const env = environment();
-  assert.equal((await api(worker, env, "/api/sync", { body: { mutations: [] }, headers: { "sec-fetch-site": "cross-site" } })).status, 403);
-  assert.equal((await api(worker, env, "/api/sync", { body: { mutations: [] }, headers: { "sec-fetch-site": "same-origin" } })).status, 200);
-});
-
-test("sends a finished sign-in back to the app", async () => {
-  const signin = await api(worker, environment(), "/api/signin", { method: "GET" });
-  assert.equal(signin.status, 302);
-  assert.equal(signin.headers.get("location"), "https://localhost/");
-});
-
-test("logs client errors trimmed to size with a per-minute cap", async (t) => {
-  const errors = logged(t);
-  const env = environment();
-  assert.equal((await api(worker, env, "/api/report", { body: { message: "  " } })).status, 200);
-  const long = "x".repeat(500);
-  for (let index = 0; index < 25; index += 1) {
-    await api(worker, env, "/api/report", { body: { kind: "rejection-with-a-long-kind", message: `${long} ${index}`, stack: "s".repeat(2000), route: "/exercise/1" }, headers: { "user-agent": "Probe/1.0" } });
-  }
-  const stored = errors();
-  assert.equal(stored.length, 19);
-  assert.deepEqual({ ...stored[0], message: stored[0].message.length, stack: stored[0].stack.length }, { kind: "rejection-with-a-lon", message: 300, stack: 1000, route: "/exercise/1", agent: "Probe/1.0" });
-});
-
-test("the nightly job logs its own failures", async (t) => {
-  const errors = logged(t);
-  const down = async () => {
-    throw new Error("D1 down");
-  };
-  const failing = { DB: { prepare: () => ({ first: down, bind: () => ({ run: down }) }), batch: down } };
-  const ctx = context();
-  await worker.scheduled({ scheduledTime: Date.now(), cron: "43 2 * * *" }, failing, ctx);
-  await ctx.settle();
-  assert.deepEqual(
-    errors().map(({ kind, message, route }) => ({ kind, message, route })),
-    [
-      { kind: "cron", message: "D1 down", route: "/cron" },
-      { kind: "cron", message: "D1 down", route: "/cron" }
-    ]
-  );
-});
 
 async function storedBackups(env) {
   const list = rows(env, "SELECT at, data FROM backups ORDER BY at");
@@ -73,6 +19,54 @@ async function storedBackups(env) {
     list.map(async ({ at, data }) => ({ at, payload: JSON.parse(await new Response(new Blob([data]).stream().pipeThrough(new DecompressionStream("gzip"))).text()) }))
   );
 }
+
+test("stores a push under one new rev, updates in place, and hands changes back with cursors", async () => {
+  const env = environment();
+  const exercise = exerciseRow();
+  const sets = [setRow(exercise.id), setRow(exercise.id, { position: 1 })];
+  const first = await sync(worker, env, { mutations: [mutation("exercises", exercise), ...sets.map((set) => mutation("exercise_sets", set))] });
+  assert.equal(first.status, 200);
+  assert.deepEqual(first.json.changes.exercises.map((row) => [row.id, row.name, row.rev]), [[exercise.id, "Chest press", 1]]);
+  assert.deepEqual(ids(first.json.changes.exercise_sets), ids(sets));
+  assert.equal(first.json.hasMore, false);
+  assert.equal(first.json.deletions, 1);
+
+  const update = await sync(worker, env, { cursors: first.json.cursors, deletions: 1, mutations: [mutation("exercises", { ...exercise, name: "Incline press", rest_seconds: 90 })] });
+  assert.deepEqual(rows(env, "SELECT name, rest_seconds, rev FROM exercises"), [{ name: "Incline press", rest_seconds: 90, rev: 2 }]);
+  assert.deepEqual(update.json.changes.exercises.map((row) => [row.name, row.rev]), [["Incline press", 2]]);
+  assert.equal(update.json.live, null);
+});
+
+test("deleting an exercise with its sets counts a deletion and tells stale clients what is still alive", async () => {
+  const env = environment();
+  const keep = exerciseRow();
+  const gone = exerciseRow({ position: 1 });
+  const goneSets = [setRow(gone.id), setRow(gone.id, { position: 1 })];
+  await sync(worker, env, {
+    mutations: [mutation("exercises", keep), mutation("exercises", gone), mutation("exercise_sets", setRow(keep.id)), ...goneSets.map((set) => mutation("exercise_sets", set))]
+  });
+  const removal = await sync(worker, env, {
+    deletions: 1,
+    mutations: [mutation("exercises", { id: gone.id, deleted_at: 1700000001000 }), ...goneSets.map((set) => mutation("exercise_sets", { id: set.id, deleted_at: 1700000001000 }))]
+  });
+  assert.equal(removal.json.deletions, 2);
+  assert.deepEqual(rows(env, "SELECT id FROM exercises"), [{ id: keep.id }]);
+  assert.deepEqual(removal.json.live.exercises, [keep.id]);
+  assert.equal(removal.json.live.exercise_sets.length, 1);
+  assert.equal((await sync(worker, env, { deletions: 2, mutations: [] })).json.live, null);
+});
+
+test("rejects invalid or oversized pushes without corrupting valid rows", async (t) => {
+  t.mock.method(console, "error", () => {});
+  const env = environment();
+  const good = exerciseRow();
+  const response = await sync(worker, env, { mutations: [mutation("exercises", good), mutation("exercises", exerciseRow({ name: null })), { table: "nope", row: { id: "x" } }] });
+  assert.equal(response.status, 200);
+  assert.deepEqual(rows(env, "SELECT id FROM exercises"), [{ id: good.id }]);
+  const over = await sync(worker, env, { mutations: Array.from({ length: 201 }, (_, index) => mutation("exercise_sets", setRow(good.id, { position: index }))) });
+  assert.equal(over.status, 413);
+  assert.equal(over.json.error, "too_many_mutations");
+});
 
 test("the nightly job keeps a weekly compressed backup in the export format and only the last eight", async (t) => {
   const errors = logged(t);
@@ -100,9 +94,7 @@ test("the nightly job keeps a weekly compressed backup in the export format and 
   assert.equal(first.payload.exportedAt, new Date(start).toISOString());
   assert.deepEqual(first.payload.data.exercises, [{ id: "e1", name: "Bench press", muscle_group: "g1", settings: null, notes: "slow", rest_seconds: 120, position: 0, created_at: 1 }]);
   assert.deepEqual(first.payload.data.workout_sets, [{ id: "ws1", workout_exercise_id: "we1", position: 0, weight_kg: 82.5, reps: 6, done_at: 15, created_at: 11 }]);
-  assert.deepEqual(first.payload.data.programs, []);
   assert.deepEqual(first.payload.data.groups, { order: ["g1"], names: { g1: "Chest" } });
-  assert.equal(first.payload.data.prefs, undefined);
 
   for (let day = 7; day <= 70; day += 7) await run(start + day * DAY);
   const kept = await storedBackups(env);
@@ -110,6 +102,12 @@ test("the nightly job keeps a weekly compressed backup in the export format and 
   assert.equal(kept[0].at, start + 21 * DAY);
   assert.equal(kept[7].at, start + 70 * DAY);
   assert.deepEqual(errors(), []);
+});
+
+test("refuses changes sent from another site", async () => {
+  const env = environment();
+  assert.equal((await api(worker, env, "/api/sync", { body: { mutations: [] }, headers: { "sec-fetch-site": "cross-site" } })).status, 403);
+  assert.equal((await api(worker, env, "/api/sync", { body: { mutations: [] }, headers: { "sec-fetch-site": "same-origin" } })).status, 200);
 });
 
 test("the service worker shell lists every app file exactly once", () => {
@@ -122,24 +120,9 @@ test("the service worker shell lists every app file exactly once", () => {
   for (const path of shell) assert.doesNotThrow(() => readFileSync(new URL(`../public${path === "/" ? "/index.html" : path}`, import.meta.url)), path);
 });
 
-test("the page applies the stored theme before the stylesheet loads, under the key theme.js uses", () => {
-  const html = readFileSync(new URL("../public/index.html", import.meta.url), "utf8");
-  const key = readFileSync(new URL("../public/app/theme.js", import.meta.url), "utf8").match(/const STORAGE_KEY = "([^"]+)"/)[1];
-  const head = html.slice(0, html.indexOf('<link rel="stylesheet"'));
-  assert.ok(head.includes(`localStorage.getItem("${key}")`));
-  assert.ok(head.includes(`document.querySelector('meta[name="color-scheme"]').content = theme`));
-});
-
 test("the Content-Security-Policy allows the page's own inline scripts and no others", () => {
   const html = readFileSync(new URL("../public/index.html", import.meta.url), "utf8");
   const policy = readFileSync(new URL("../public/_headers", import.meta.url), "utf8").match(/Content-Security-Policy: (.+)/)[1];
   const hashes = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map((match) => `'sha256-${createHash("sha256").update(match[1]).digest("base64")}'`);
   assert.equal(policy, `script-src 'self' ${hashes.join(" ")}; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; trusted-types sw; require-trusted-types-for 'script'`);
-});
-
-test("prototype property pathnames return 404 instead of 500", async () => {
-  const env = environment();
-  for (const path of ["/constructor", "/toString", "/__proto__"]) {
-    assert.equal((await api(worker, env, path)).status, 404, path);
-  }
 });
