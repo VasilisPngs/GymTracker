@@ -124,7 +124,7 @@ export function keepFocus(scope, work) {
 let ids = 0;
 const uid = () => `id-${++ids}`;
 
-export function announce(message) {
+function announce(message) {
   ([...document.querySelectorAll("dialog:modal")].pop() || document).ariaNotify(message);
 }
 
