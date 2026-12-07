@@ -27,10 +27,26 @@ export async function enablePush() {
   subscription = await (await manager()).subscribe({ userVisibleOnly: true, applicationServerKey: Uint8Array.fromBase64(SERVER_KEY, { alphabet: "base64url" }) });
 }
 
-export async function disablePush() {
+const REQUEST_TIMEOUT_MS = 10000;
+
+export async function disablePush(active = false) {
   const current = subscription;
+  if (active && current) await post("/api/push/cancel", { endpoint: current.endpoint });
   subscription = null;
   if (current) await current.unsubscribe();
+}
+
+async function resubscribe() {
+  const current = subscription;
+  subscription = null;
+  if (current) await current.unsubscribe().catch(() => {});
+  if (Notification.permission !== "granted") return false;
+  try {
+    await enablePush();
+    return pushEnabled();
+  } catch {
+    return false;
+  }
 }
 
 async function post(path, body) {
@@ -40,28 +56,44 @@ async function post(path, body) {
       headers: { "content-type": "application/json" },
       body: JSON.stringify(body),
       redirect: "manual",
-      keepalive: true
+      keepalive: true,
+      signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS)
     });
-    if (response.type === "opaqueredirect" || response.status === 401 || response.status === 403) return false;
+    if (response.type === "opaqueredirect" || response.status === 401 || response.status === 403) return "auth";
+    if (response.status === 410) return "gone";
+    if (response.status === 400) return "invalid";
     if (!response.ok) {
       report("api", `${response.status} ${path}`, "");
-      return false;
+      return "error";
     }
-    return true;
+    return "ok";
   } catch (error) {
     report("network", `${path} unreachable`, error.message);
-    return false;
+    return "error";
   }
 }
 
-export async function scheduleRest(at, body, navigate) {
+export async function scheduleRest(delayMs, body, navigate) {
   await loadPush();
-  if (!pushEnabled()) return true;
-  return post("/api/push/schedule", { subscription: subscription.toJSON(), at, title: t("restOver"), body, navigate });
+  if (!pushEnabled()) return "ok";
+  const send = () => post("/api/push/schedule", { subscription: subscription.toJSON(), delayMs, title: t("restOver"), body, navigate });
+  const result = await send();
+  if (result !== "gone") return result;
+  return (await resubscribe()) ? send() : "gone";
 }
 
 export async function cancelRest() {
   await loadPush();
-  if (!subscription) return true;
-  return post("/api/push/cancel", { endpoint: subscription.endpoint });
+  if (!subscription) return "ok";
+  const result = await post("/api/push/cancel", { endpoint: subscription.endpoint });
+  return result === "gone" ? "ok" : result;
+}
+
+export async function clearRestNotification() {
+  if (!("serviceWorker" in navigator)) return;
+  try {
+    const registration = await navigator.serviceWorker.getRegistration();
+    if (!registration || !registration.getNotifications) return;
+    for (const item of await registration.getNotifications({ tag: "rest" })) item.close();
+  } catch {}
 }

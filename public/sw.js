@@ -79,14 +79,18 @@ self.addEventListener("push", (event) => {
   const notification = data && data.notification;
   if (!notification || !notification.title) return;
   event.waitUntil(
-    self.registration.showNotification(notification.title, {
-      body: notification.body,
-      lang: notification.lang,
-      ...(notification.tag ? { tag: notification.tag, renotify: true } : {}),
-      icon: "/icons/icon-192.png",
-      silent: Boolean(notification.silent),
-      data: { navigate: notification.navigate || "/" }
-    })
+    (async () => {
+      const windows = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
+      if (windows.some((client) => client.focused)) return;
+      await self.registration.showNotification(notification.title, {
+        body: notification.body,
+        lang: notification.lang,
+        ...(notification.tag ? { tag: notification.tag, renotify: true } : {}),
+        icon: "/icons/icon-192.png",
+        silent: Boolean(notification.silent),
+        data: { navigate: notification.navigate || "/" }
+      });
+    })()
   );
 });
 

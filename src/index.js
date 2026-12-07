@@ -315,8 +315,8 @@ async function schedulePush(request, env) {
   const subscription = payload.subscription || {};
   const keys = subscription.keys || {};
   const endpoint = pushEndpoint(subscription.endpoint);
-  const at = Number(payload.at);
   const now = Date.now();
+  const at = payload.delayMs === undefined ? Number(payload.at) : now + Math.round(Number(payload.delayMs));
   const title = typeof payload.title === "string" ? payload.title.trim().slice(0, 120) : "";
   const body = typeof payload.body === "string" ? payload.body.trim().slice(0, 240) : "";
   if (!endpoint || keyLength(keys.p256dh) !== 65 || keyLength(keys.auth) !== 16 || !title || !(at >= now - PUSH_GRACE_MS && at <= now + PUSH_WINDOW_MS)) {
@@ -327,7 +327,7 @@ async function schedulePush(request, env) {
   try {
     target = new URL(String(payload.navigate).slice(0, 200), origin);
   } catch {}
-  await env.REST.getByName(endpoint).schedule({
+  const scheduled = await env.REST.getByName(endpoint).schedule({
     subscription: { endpoint, keys: { p256dh: keys.p256dh, auth: keys.auth } },
     at,
     title,
@@ -335,6 +335,7 @@ async function schedulePush(request, env) {
     navigate: target && target.origin === origin ? target.href : `${origin}/`,
     subject: origin
   });
+  if (scheduled === false) return json({ error: "push_gone" }, 410);
   return json({ ok: true });
 }
 

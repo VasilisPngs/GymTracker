@@ -976,6 +976,7 @@ const readDuration = (raw) => {
 export function stepper(value, step, min, onCommit, options = {}) {
   const show = (next) => (next === null || next === undefined ? "" : options.duration ? formatDuration(next) : formatter(Intl.NumberFormat, { maximumFractionDigits: 2, useGrouping: false }).format(next));
   const read = (raw) => (options.duration ? readDuration(raw) : options.decimal ? Math.round(Number(raw) * 100) / 100 : Math.round(Number(raw)));
+  const clamp = (next) => Math.max(min, options.max === undefined ? next : Math.min(options.max, next));
   let current = value === null || value === undefined ? null : value;
   let dirty = false;
   const flush = () => {
@@ -995,7 +996,7 @@ export function stepper(value, step, min, onCommit, options = {}) {
       input.value = show(current);
       return;
     }
-    const next = Math.max(min, parsed);
+    const next = clamp(parsed);
     input.value = show(next);
     if (next !== current) {
       current = next;
@@ -1018,7 +1019,7 @@ export function stepper(value, step, min, onCommit, options = {}) {
   });
   const bump = (delta) => {
     flush();
-    const next = Math.max(min, Math.round(((current || 0) + delta) * 100) / 100);
+    const next = clamp(Math.round(((current || 0) + delta) * 100) / 100);
     current = next;
     dirty = false;
     input.value = show(next);
