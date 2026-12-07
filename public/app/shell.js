@@ -10,12 +10,6 @@ function screenHeight() {
   return innerHeight >= innerWidth ? long : short;
 }
 
-function syncShell() {
-  const root = document.documentElement;
-  if (installed()) root.style.setProperty("--shell-min", `${Math.max(screenHeight(), innerHeight) + 1}px`);
-  else root.style.removeProperty("--shell-min");
-}
-
 let viewport = "";
 
 function syncViewport() {
@@ -102,9 +96,6 @@ export function startShell() {
   for (const name of ["gesturestart", "gesturechange", "gestureend"]) {
     addEventListener(name, (event) => event.preventDefault(), { passive: false });
   }
-  syncShell();
-  addEventListener("resize", syncShell);
-  addEventListener("pageshow", syncShell);
   addEventListener("scroll", watchBars, { passive: true });
   addEventListener("touchstart", trackDrag, { passive: true });
   addEventListener("touchmove", dismissOnDrag, { passive: true });
