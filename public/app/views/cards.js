@@ -122,14 +122,14 @@ export function renderExercises(container) {
   const stored = readLocal(GROUP_KEY);
   const active = groups.includes(stored) ? stored : null;
   container.dataset.title = t("exercisesTitle");
-  barActions.append(iconButton("add", t("newExercise"), () => openCreator(active)));
-  if (groups.length > 1) container.append(el("div", { class: "list-bar" }, groupChips(groups, active)));
   if (groups.length === 0) {
     const empty = emptyState("dumbbell", t("noExercises"), t("noExercisesHint"), el("button", { class: "btn", type: "button", text: t("newExercise"), onclick: () => openCreator(null) }));
     empty.classList.add("page");
     container.append(empty);
     return;
   }
+  barActions.append(iconButton("add", t("newExercise"), () => openCreator(active)));
+  if (groups.length > 1) container.append(el("div", { class: "list-bar" }, groupChips(groups, active)));
   for (const group of active ? [active] : groups) {
     container.append(
       el("section", { class: "group" }, [el("h2", { text: groupName(group) }), el("div", { class: "list" }, exercisesIn(group).map(exerciseRow))])

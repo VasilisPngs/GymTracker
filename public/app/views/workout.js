@@ -113,8 +113,6 @@ function renderPrograms(container) {
   const list = programs();
   const active = selectedProgram();
   container.dataset.title = t("workoutTitle");
-  barActions.append(iconButton("add", t("newProgram"), newProgram));
-  if (active) barActions.append(moreButton(t("moreOptions"), (event) => programMenu(active, event.currentTarget)));
   if (!active) {
     const state = emptyState(
       "dumbbell",
@@ -129,6 +127,10 @@ function renderPrograms(container) {
     container.append(state);
     return;
   }
+  barActions.append(
+    iconButton("add", t("newProgram"), newProgram),
+    moreButton(t("moreOptions"), (event) => programMenu(active, event.currentTarget))
+  );
   if (list.length > 1) container.append(el("div", { class: "list-bar" }, programChips(list, active)));
   const items = programItems(active.id);
   const taken = new Set(items.map((item) => item.exercise_id));
