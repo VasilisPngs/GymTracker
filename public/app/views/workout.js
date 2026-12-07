@@ -26,7 +26,7 @@ import {
   finishWorkout,
   discardWorkout
 } from "../store.js";
-import { startRest, stopRest, warmAudio } from "../timer.js";
+import { startRest, stopRest, stopRestForSet, stopRestForExercise, warmAudio } from "../timer.js";
 import { restButton } from "./cards.js";
 import { pickExercise } from "./picker.js";
 import { currentRoute, navigate } from "../router.js";
@@ -146,8 +146,12 @@ function renderPrograms(container) {
 }
 
 function loggedRow(owner, set, index) {
+  const dropSet = () => {
+    stopRestForSet(set.id);
+    deleteWorkoutSet(set.id);
+  };
   const grid = el("div", { class: set.done_at ? "set-grid done" : "set-grid" }, [
-    setIndex(index, () => deleteWorkoutSet(set.id)),
+    setIndex(index, dropSet),
     stepper(set.weight_kg, 2.5, 0, (value) => updateWorkoutSet(set.id, { weight_kg: value }), { decimal: true, label: `${t("colWeight")}, ${t("setNumber", { n: index + 1 })}` }),
     stepper(set.reps, 1, 0, (value) => updateWorkoutSet(set.id, { reps: value }), { label: `${t("colReps")}, ${t("setNumber", { n: index + 1 })}` }),
     el(
@@ -164,13 +168,14 @@ function loggedRow(owner, set, index) {
           check.classList.toggle("on", done);
           check.ariaPressed = String(done);
           grid.classList.toggle("done", done);
-          if (done) startRest(owner);
+          if (done) startRest(owner, set.id);
+          else stopRestForSet(set.id);
         }
       },
       icon("check")
     )
   ]);
-  return swipeAction(grid, "trash", () => deleteWorkoutSet(set.id));
+  return swipeAction(grid, "trash", dropSet);
 }
 
 function itemMenu(item, owner, index, total, anchor) {
@@ -188,7 +193,10 @@ function itemMenu(item, owner, index, total, anchor) {
         icon: "trash",
         label: t("removeFromWorkout"),
         onSelect: async () => {
-          if (!ticked || (await confirmDialog(t("removeFromWorkout"), owner.name, t("remove")))) removeFromWorkout(item.id);
+          if (!ticked || (await confirmDialog(t("removeFromWorkout"), owner.name, t("remove")))) {
+            stopRestForExercise(owner.id);
+            removeFromWorkout(item.id);
+          }
         }
       }
     ]

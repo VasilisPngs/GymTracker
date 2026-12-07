@@ -1,11 +1,21 @@
-import { el, icon, formatDuration, announce } from "./dom.js";
+import { el, icon, formatDuration, snackbar } from "./dom.js";
 import { t } from "./i18n.js";
-import { scheduleRest, cancelRest } from "./push.js";
-import { readLocal, writeLocal } from "./db.js";
+import { pushEnabled, scheduleRest, cancelRest, clearRestNotification } from "./push.js";
+import { readLocal, writeLocal, notifyTabs, onTabMessage } from "./db.js";
 import { exercise, updateExercise } from "./store.js";
+import { requestSync } from "./sync.js";
+
+const STORAGE_KEY = "gymtracker.rest";
+const MAX_REST_S = 3600;
+const MAX_REST_MS = MAX_REST_S * 1000;
+const RETRY_BASE_MS = 4000;
+const CANCEL_WINDOW_MS = 60000;
 
 let deadline = null;
 let ticker = null;
+let retryTimer = null;
+let retryCount = 0;
+let warned = false;
 let audioContext = null;
 let chime = null;
 let wakeLock = null;
@@ -13,40 +23,115 @@ let wakeRequest = null;
 let wakeWanted = false;
 let restLabel = "";
 let restExercise = null;
+let restSet = null;
 let restPath = "/";
+let cancelBefore = 0;
 let unsent = false;
 let line = Promise.resolve();
 
-const STORAGE_KEY = "gymtracker.rest";
+function readSaved() {
+  try {
+    const saved = JSON.parse(readLocal(STORAGE_KEY));
+    return saved && typeof saved === "object" ? saved : null;
+  } catch {
+    return null;
+  }
+}
 
-function save() {
+function save(broadcast = true) {
+  const empty = deadline === null && (!unsent || cancelBefore <= Date.now() - CANCEL_WINDOW_MS);
   writeLocal(
     STORAGE_KEY,
-    deadline === null && !unsent ? null : JSON.stringify({ deadline, label: restLabel, exercise: restExercise, path: restPath, unsent })
+    empty
+      ? null
+      : JSON.stringify({
+          deadline,
+          label: restLabel,
+          exercise: restExercise,
+          set: restSet,
+          path: restPath,
+          cancelBefore,
+          unsent
+        })
   );
+  if (broadcast) notifyTabs("rest");
+}
+
+function scheduleRetry() {
+  if (retryTimer || !unsent || document.visibilityState !== "visible") return;
+  if (deadline !== null && deadline <= Date.now()) return;
+  if (deadline === null && cancelBefore <= Date.now() - CANCEL_WINDOW_MS) return;
+  const delay = RETRY_BASE_MS * 2 ** Math.min(retryCount, 2);
+  retryTimer = setTimeout(() => {
+    retryTimer = null;
+    if (unsent) tell();
+  }, delay);
 }
 
 function tell() {
+  clearTimeout(retryTimer);
+  retryTimer = null;
   const at = deadline;
+  const cancel = at === null || at <= Date.now();
+  if (cancel && cancelBefore <= Date.now() - CANCEL_WINDOW_MS) {
+    unsent = false;
+    cancelBefore = 0;
+    save();
+    return;
+  }
   unsent = true;
   save();
   line = line
     .then(async () => {
-      const sent = at === null || at <= Date.now() ? await cancelRest() : await scheduleRest(at, restLabel, restPath);
-      if (sent && at === deadline) {
+      if (at !== deadline) return;
+      const result = cancel
+        ? await cancelRest()
+        : await scheduleRest(Math.min(MAX_REST_MS, Math.max(0, at - Date.now())), restLabel, restPath);
+      if (at !== deadline) return;
+      if (result === "ok" || result === "invalid") {
         unsent = false;
+        cancelBefore = 0;
+        retryCount = 0;
+        warned = false;
         save();
+        return;
       }
+      if (result === "gone") {
+        unsent = false;
+        cancelBefore = 0;
+        retryCount = 0;
+        save();
+        if (!cancel) snackbar(t("notificationsExpired"));
+        return;
+      }
+      if (result === "auth") {
+        requestSync();
+        return;
+      }
+      retryCount += 1;
+      if (!cancel && !warned && (!navigator.onLine || retryCount >= 2)) {
+        warned = true;
+        snackbar(t("restAlertFailed"));
+      }
+      scheduleRetry();
     })
     .catch(() => {});
 }
 
 export function warmAudio() {
   try {
+    if ("audioSession" in navigator && navigator.audioSession.type !== "transient") navigator.audioSession.type = "transient";
+    if (audioContext && audioContext.state === "closed") {
+      audioContext = null;
+      chime = null;
+    }
     audioContext ??= new AudioContext();
     if (audioContext.state !== "running") audioContext.resume().catch(() => {});
     chime ??= fetch("/sounds/timer.mp3")
-      .then((response) => response.arrayBuffer())
+      .then((response) => {
+        if (!response.ok) throw new Error(String(response.status));
+        return response.arrayBuffer();
+      })
       .then((data) => audioContext.decodeAudioData(data))
       .catch(() => (chime = null));
   } catch {}
@@ -56,9 +141,11 @@ async function beep() {
   warmAudio();
   if (!audioContext || !chime) return;
   try {
-    if (audioContext.state !== "running") await audioContext.resume();
+    if (audioContext.state !== "running") {
+      await Promise.race([audioContext.resume(), new Promise((resolve) => setTimeout(resolve, 1000))]);
+    }
     const buffer = await chime;
-    if (!buffer) return;
+    if (!buffer || audioContext.state !== "running") return;
     const source = audioContext.createBufferSource();
     source.buffer = buffer;
     source.connect(audioContext.destination);
@@ -93,11 +180,13 @@ function paint(fromVisibility = false) {
   }
   const left = deadline - Date.now();
   if (left <= 0) {
-    if (left > (fromVisibility ? -1000 : -5000)) {
-      beep();
-      announce(t("restOver"));
-    }
+    const saved = readSaved();
+    const first = Boolean(saved && saved.deadline === deadline);
     end();
+    if (first && left > (fromVisibility ? -1000 : -5000)) {
+      if (!fromVisibility || !pushEnabled()) beep();
+      snackbar(t("restOver"));
+    }
     return;
   }
   if (!value || !bar.contains(value)) build(bar);
@@ -109,33 +198,48 @@ function paint(fromVisibility = false) {
 function adjust(delta) {
   if (deadline === null) return;
   warmAudio();
-  const next = deadline + delta * 1000;
-  const owner = exercise(restExercise);
-  const seconds = owner && owner.rest_seconds ? owner.rest_seconds + delta : 0;
-  if (seconds > 0) updateExercise(owner.id, { rest_seconds: seconds });
-  if (next <= Date.now()) {
+  const now = Date.now();
+  const next = Math.min(deadline + delta * 1000, now + MAX_REST_MS);
+  if (next <= now) {
     stopRest();
     return;
   }
+  const owner = exercise(restExercise);
+  const seconds = owner && owner.rest_seconds ? Math.min(MAX_REST_S, owner.rest_seconds + delta) : 0;
+  if (seconds > 0 && seconds !== owner.rest_seconds) updateExercise(owner.id, { rest_seconds: seconds });
   deadline = next;
+  retryCount = 0;
+  warned = false;
   tell();
   paint();
 }
 
-export function startRest(owner) {
+export function startRest(owner, setId = null) {
   const seconds = owner.rest_seconds;
   if (!seconds || seconds <= 0) return;
   restLabel = owner.name;
   restExercise = owner.id;
+  restSet = setId;
   restPath = location.pathname;
+  cancelBefore = 0;
+  retryCount = 0;
+  warned = false;
+  clearRestNotification();
   keepAwake(true);
-  deadline = Date.now() + seconds * 1000;
+  deadline = Date.now() + Math.min(seconds, MAX_REST_S) * 1000;
   tell();
   paint();
 }
 
 function end() {
+  clearTimeout(retryTimer);
+  retryTimer = null;
   deadline = null;
+  restExercise = null;
+  restSet = null;
+  cancelBefore = 0;
+  retryCount = 0;
+  warned = false;
   unsent = false;
   save();
   keepAwake(false);
@@ -144,10 +248,31 @@ function end() {
 
 export function stopRest() {
   if (deadline === null) return;
+  cancelBefore = deadline;
   deadline = null;
+  restExercise = null;
+  restSet = null;
+  retryCount = 0;
+  warned = false;
   tell();
   keepAwake(false);
   paint();
+}
+
+export function stopRestForSet(setId) {
+  if (deadline !== null && restSet === setId) stopRest();
+}
+
+export function stopRestForExercise(exerciseId) {
+  if (deadline !== null && restExercise === exerciseId) stopRest();
+}
+
+export function syncRestPush() {
+  if (deadline !== null && deadline > Date.now()) {
+    retryCount = 0;
+    warned = false;
+    tell();
+  }
 }
 
 async function keepAwake(enabled) {
@@ -176,6 +301,34 @@ async function keepAwake(enabled) {
   }
 }
 
+function syncFromStorage() {
+  const saved = readSaved();
+  if (!saved || !(saved.deadline > Date.now())) {
+    clearTimeout(retryTimer);
+    retryTimer = null;
+    deadline = null;
+    restLabel = "";
+    restExercise = null;
+    restSet = null;
+    unsent = false;
+    keepAwake(false);
+    paint();
+    return;
+  }
+  deadline = saved.deadline;
+  restLabel = saved.label || "";
+  restExercise = saved.exercise || null;
+  restSet = saved.set || null;
+  restPath = saved.path || "/";
+  unsent = Boolean(saved.unsent);
+  keepAwake(true);
+  paint();
+}
+
+onTabMessage((kind) => {
+  if (kind === "rest") syncFromStorage();
+});
+
 document.addEventListener(
   "pointerdown",
   () => {
@@ -187,28 +340,36 @@ document.addEventListener(
 document.addEventListener("visibilitychange", () => {
   if (unsent) tell();
   if (document.visibilityState === "hidden") return;
+  clearRestNotification();
+  if (deadline !== null) warmAudio();
   if (wakeWanted) keepAwake(true);
   paint(true);
 });
 
 addEventListener("online", () => {
-  if (unsent) tell();
+  if (unsent) {
+    retryCount = 0;
+    tell();
+  }
 });
 
 function restore() {
-  let saved = null;
-  try {
-    saved = JSON.parse(readLocal(STORAGE_KEY));
-  } catch {}
-  if (!saved || typeof saved !== "object") return save();
+  if (document.visibilityState === "visible") clearRestNotification();
+  const saved = readSaved();
+  if (!saved) return save(false);
   if (!(saved.deadline > Date.now())) {
-    if (saved.deadline === null && saved.unsent) tell();
-    else save();
+    if (saved.deadline === null && saved.unsent && (saved.cancelBefore || 0) > Date.now() - CANCEL_WINDOW_MS) {
+      cancelBefore = saved.cancelBefore;
+      tell();
+    } else {
+      save(false);
+    }
     return;
   }
   deadline = saved.deadline;
   restLabel = saved.label || "";
   restExercise = saved.exercise || null;
+  restSet = saved.set || null;
   restPath = saved.path || "/";
   unsent = Boolean(saved.unsent);
   addEventListener("click", warmAudio, { once: true });

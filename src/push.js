@@ -75,8 +75,10 @@ async function sendPush(env, job) {
 
 export class RestTimer extends DurableObject {
   async schedule(job) {
+    if (await this.ctx.storage.get("gone")) return false;
     await this.ctx.storage.put("job", { ...job, token: crypto.randomUUID() });
     await this.ctx.storage.setAlarm(job.at);
+    return true;
   }
 
   async cancel() {
@@ -99,6 +101,7 @@ export class RestTimer extends DurableObject {
       console.error(JSON.stringify({ push_failed: String(error && error.message).slice(0, 200) }));
       throw error;
     });
+    if (response.status === 404 || response.status === 410) await this.ctx.storage.put("gone", true);
     if (!response.ok) console.error(JSON.stringify({ push_failed: response.status, reason: (await response.text()).slice(0, 200) }));
     if (response.status === 429 || response.status >= 500) throw new Error(`push service answered ${response.status}`);
     if (await same()) await this.ctx.storage.delete("job");

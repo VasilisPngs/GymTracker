@@ -5,6 +5,7 @@ import { goBack } from "../router.js";
 import { syncEvents, getSyncState, requestSync } from "../sync.js";
 import { themeMode, themeModes, setTheme } from "../theme.js";
 import { pushSupported, pushEnabled, enablePush, disablePush } from "../push.js";
+import { resting, syncRestPush } from "../timer.js";
 
 const barLead = document.getElementById("bar-lead");
 const barActions = document.getElementById("bar-actions");
@@ -128,7 +129,8 @@ export function renderSettings(container) {
     const alerts = switchInput(pushEnabled(), async (next) => {
       try {
         if (next) await enablePush();
-        else await disablePush();
+        else await disablePush(resting());
+        syncRestPush();
       } catch {
         snackbar(Notification.permission === "denied" ? t("notificationsBlocked") : t("notificationsFailed"));
       }

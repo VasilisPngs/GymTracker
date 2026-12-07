@@ -19,6 +19,7 @@ import {
 } from "../store.js";
 import { navigate, goBack, currentRoute } from "../router.js";
 import { readLocal, writeLocal } from "../db.js";
+import { stopRestForExercise } from "../timer.js";
 
 const barLead = document.getElementById("bar-lead");
 const barActions = document.getElementById("bar-actions");
@@ -144,7 +145,7 @@ async function editText(row, column, title) {
 function editRest(row) {
   openDialog((close) => [
     el("h2", { text: t("rest") }),
-    stepper(row.rest_seconds, 15, 0, (value) => updateExercise(row.id, { rest_seconds: value || null }), { duration: true, label: t("rest") }),
+    stepper(row.rest_seconds, 15, 0, (value) => updateExercise(row.id, { rest_seconds: value || null }), { duration: true, max: 3600, label: t("rest") }),
     el("p", { text: t("restHint") }),
     el("div", { class: "dialog-actions" }, el("button", { class: "btn text", type: "button", text: t("done"), onclick: close }))
   ]);
@@ -191,6 +192,7 @@ function openMenu(row, anchor) {
         onSelect: async () => {
           const body = sentences([t("deleteExerciseBody"), historyLoss(historyCount([row.id]))]);
           if (!(await confirmDialog(t("deleteExercise"), body, t("delete")))) return;
+          stopRestForExercise(row.id);
           await deleteExercise(row.id);
           goBack(cardParent());
         }
