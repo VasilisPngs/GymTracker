@@ -180,10 +180,10 @@ export function renderGroups(container) {
     if (name) await addGroup(name);
   };
   barLead.append(iconButton("back", t("back"), () => goBack("/settings")));
-  barActions.append(iconButton("add", t("addGroup"), create));
   container.dataset.title = t("muscleGroups");
   const groups = groupOrder();
   if (groups.length) {
+    barActions.append(iconButton("add", t("addGroup"), create));
     container.append(section(null, sortable(el("div", { class: "list" }, groups.map((id) => groupRow(id, groups.length))), setGroupOrder)));
     return;
   }
