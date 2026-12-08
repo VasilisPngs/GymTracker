@@ -437,9 +437,7 @@ export function swipeAction(content, symbol, onAction) {
     let ok = false;
     try {
       ok = (await onAction()) !== false;
-    } catch {
-      ok = false;
-    }
+    } catch {}
     if (ok) return;
     dismissing = false;
     for (const animation of collapse) animation.cancel();
