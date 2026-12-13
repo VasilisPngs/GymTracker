@@ -707,7 +707,7 @@ label.list-item {
   flex: none;
   display: inline-flex;
   align-items: center;
-  gap: 8px;
+  gap: 4px;
   height: 32px;
   padding: 0 16px;
   border: 1px solid var(--md-outline-variant);
