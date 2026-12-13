@@ -51,10 +51,10 @@ function isEditing() {
 function render(force = false) {
   const route = currentRoute();
   const key = `${route.name}:${route.params.id || ""}`;
-  if (!force && isEditing()) {
+  if (!force && (isEditing() || pressing)) {
     deferredRender = true;
-    if (key !== lastRouteKey) document.activeElement.blur();
-    return;
+    if (key !== lastRouteKey && isEditing()) document.activeElement.blur();
+    if (key === lastRouteKey) return;
   }
   if (key !== lastRouteKey && isEditing()) document.activeElement.blur();
   deferredRender = false;
@@ -135,10 +135,11 @@ function swScriptUrl() {
 }
 
 function watchServiceWorker() {
-  const replacing = Boolean(navigator.serviceWorker.controller);
+  let replacing = Boolean(navigator.serviceWorker.controller);
   let updated = false;
   navigator.serviceWorker.addEventListener("controllerchange", () => {
     if (replacing) updated = true;
+    else replacing = true;
   });
   navigator.serviceWorker.ready.then((registration) => {
     let checkedAt = Date.now();

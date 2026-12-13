@@ -89,6 +89,10 @@ export class RestTimer extends DurableObject {
   async alarm() {
     const job = await this.ctx.storage.get("job");
     if (!job) return;
+    if (job.at - Date.now() > 1000) {
+      await this.ctx.storage.setAlarm(job.at);
+      return;
+    }
     const same = async () => {
       const current = await this.ctx.storage.get("job");
       return Boolean(current && current.token === job.token && current.at === job.at);
@@ -97,13 +101,20 @@ export class RestTimer extends DurableObject {
       if (await same()) await this.ctx.storage.delete("job");
       return;
     }
-    const response = await sendPush(this.env, job).catch((error) => {
+    let response;
+    try {
+      response = await sendPush(this.env, job);
+    } catch (error) {
       console.error(JSON.stringify({ push_failed: String(error && error.message).slice(0, 200) }));
-      throw error;
-    });
+      if (await same()) throw error;
+      return;
+    }
     if (response.status === 404 || response.status === 410) await this.ctx.storage.put("gone", true);
     if (!response.ok) console.error(JSON.stringify({ push_failed: response.status, reason: (await response.text()).slice(0, 200) }));
-    if (response.status === 429 || response.status >= 500) throw new Error(`push service answered ${response.status}`);
+    if (response.status === 429 || response.status >= 500) {
+      if (await same()) throw new Error(`push service answered ${response.status}`);
+      return;
+    }
     if (await same()) await this.ctx.storage.delete("job");
   }
 }
