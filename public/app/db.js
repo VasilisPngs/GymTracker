@@ -110,7 +110,7 @@ function sameRow(current, incoming) {
 
 export async function writeRows(entries) {
   if (entries.length === 0) return;
-  const stamp = Date.now();
+  const stamp = crypto.randomUUID();
   const stores = [...new Set(entries.map((entry) => entry.table))];
   await transact([...stores, "outbox"], "readwrite", (tx) => {
     const outbox = tx.objectStore("outbox");
