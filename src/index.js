@@ -241,8 +241,22 @@ function logError(entry) {
   );
 }
 
-async function sweep(env) {
-  const results = await env.DB.batch(ORPHANS.map((sql) => env.DB.prepare(sql)));
+const STALE_FINISHED_MS = 7 * 86400000;
+
+async function sweep(env, now = Date.now()) {
+  const cutoff = now - STALE_FINISHED_MS;
+  const results = await env.DB.batch([
+    env.DB.prepare(
+      "DELETE FROM workout_sets WHERE done_at IS NULL AND workout_exercise_id IN (SELECT we.id FROM workout_exercises we JOIN workouts w ON w.id = we.workout_id WHERE w.finished_at IS NOT NULL AND w.finished_at < ?1) RETURNING 1"
+    ).bind(cutoff),
+    env.DB.prepare(
+      "DELETE FROM workout_exercises WHERE workout_id IN (SELECT id FROM workouts WHERE finished_at IS NOT NULL AND finished_at < ?1) AND id NOT IN (SELECT workout_exercise_id FROM workout_sets) RETURNING 1"
+    ).bind(cutoff),
+    env.DB.prepare(
+      "DELETE FROM workouts WHERE finished_at IS NOT NULL AND finished_at < ?1 AND id NOT IN (SELECT workout_id FROM workout_exercises) RETURNING 1"
+    ).bind(cutoff),
+    ...ORPHANS.map((sql) => env.DB.prepare(sql))
+  ]);
   if (results.some((item) => item.results && item.results.length > 0)) {
     await env.DB.prepare("UPDATE sync_rev SET deletions = deletions + 1 WHERE id = 1").run();
   }
@@ -377,7 +391,7 @@ export default {
   async scheduled(controller, env, ctx) {
     ctx.waitUntil(
       (async () => {
-        await sweep(env).catch(reportCron);
+        await sweep(env, controller.scheduledTime).catch(reportCron);
         await backup(env, controller.scheduledTime).catch(reportCron);
       })()
     );
