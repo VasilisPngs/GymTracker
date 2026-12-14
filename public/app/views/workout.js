@@ -147,7 +147,7 @@ function renderPrograms(container) {
   );
 }
 
-function loggedRow(owner, set, index) {
+function loggedRow(owner, set, index, onProgress) {
   const dropSet = () => {
     stopRestForSet(set.id);
     deleteWorkoutSet(set.id);
@@ -170,6 +170,7 @@ function loggedRow(owner, set, index) {
           check.classList.toggle("on", done);
           check.ariaPressed = String(done);
           grid.classList.toggle("done", done);
+          onProgress();
           if (done) startRest(owner, set.id);
           else stopRestForSet(set.id);
         }
@@ -205,15 +206,16 @@ function itemMenu(item, owner, index, total, anchor) {
   ].filter(Boolean));
 }
 
-function itemBlock(item, index, total) {
+function itemBlock(item, index, total, onProgress) {
   const owner = exercise(item.exercise_id);
   const sets = workoutSets(item.id);
   const card = el("div", { class: "exercise-card" });
   if (owner.settings) card.append(el("p", { class: "set-note", text: owner.settings }));
+  if (owner.notes) card.append(el("p", { class: "set-note", text: owner.notes }));
   if (sets.length) {
     card.append(el("div", { class: "set-grid header" }, [el("span", { text: t("colSet") }), el("span", { text: t("colWeight") }), el("span", { text: t("colReps") }), el("span")]));
   }
-  sets.forEach((set, position) => card.append(loggedRow(owner, set, position)));
+  sets.forEach((set, position) => card.append(loggedRow(owner, set, position, onProgress)));
   card.append(
     el("div", { class: "exercise-foot" }, [
       el("button", { class: "btn tonal grow", type: "button", onclick: () => addWorkoutSet(item.id) }, [icon("add"), t("addSet")]),
@@ -255,6 +257,13 @@ function workoutMenu(row, anchor) {
   ]);
 }
 
+function setProgress(workoutId) {
+  const all = workoutItems(workoutId).flatMap((item) => workoutSets(item.id));
+  if (all.length === 0) return "";
+  const done = all.filter((set) => set.done_at).length;
+  return `${done}/${all.length} ${t("statSets").toLocaleLowerCase("el-GR")}`;
+}
+
 function renderActive(container, row) {
   const items = workoutItems(row.id);
   barActions.append(
@@ -263,18 +272,23 @@ function renderActive(container, row) {
   );
   container.dataset.title = row.title || t("workoutTitle");
   clearTimeout(clock);
+  const paintSubtitle = () => {
+    const elapsed = Date.now() - row.started_at;
+    const progress = setProgress(row.id);
+    container.dataset.subtitle = [formatDuration(Math.floor(elapsed / 1000)), progress].filter(Boolean).join(" · ");
+    watchBars();
+    return elapsed;
+  };
   if (items.length) {
     const tick = () => {
-      const elapsed = Date.now() - row.started_at;
-      container.dataset.subtitle = formatDuration(Math.floor(elapsed / 1000));
-      watchBars();
+      const elapsed = paintSubtitle();
       clock = setTimeout(() => {
         if (currentRoute().name === "workout" && activeWorkout()?.id === row.id) tick();
       }, 1000 - (elapsed % 1000));
     };
     tick();
   }
-  items.forEach((item, index) => container.append(itemBlock(item, index, items.length)));
+  items.forEach((item, index) => container.append(itemBlock(item, index, items.length, paintSubtitle)));
   container.append(el("button", { class: "list-item action", type: "button", onclick: () => pickExercise(t("addExercise"), (id) => addToWorkout(row.id, id), new Set(items.map((item) => item.exercise_id))) }, [icon("add"), t("addExercise")]));
 }
 

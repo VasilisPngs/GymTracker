@@ -246,6 +246,8 @@ export async function moveExercise(id, direction) {
   if (ids) await reorder("exercises", rows, ids);
 }
 
+export const setExerciseOrder = (group, ids) => reorder("exercises", exercisesIn(group), ids);
+
 export async function addSet(exerciseId) {
   const sets = setsOf(exerciseId);
   const last = sets[sets.length - 1];
@@ -486,6 +488,57 @@ export async function finishWorkout(id) {
   return "finished";
 }
 
+export async function addFinishedWorkoutSet(itemId) {
+  const item = alive(cache.workout_exercises.get(itemId));
+  const owner = item && workout(item.workout_id);
+  if (!item || !owner || !owner.finished_at) return;
+  const sets = workoutSets(itemId);
+  const done = sets.filter((set) => set.done_at);
+  const last = done[done.length - 1];
+  await commit([
+    {
+      table: "workout_sets",
+      row: {
+        id: uid(),
+        workout_exercise_id: itemId,
+        position: nextPosition(sets),
+        weight_kg: last?.weight_kg ?? null,
+        reps: last?.reps ?? null,
+        done_at: owner.finished_at,
+        created_at: now(),
+        deleted_at: null
+      }
+    }
+  ]);
+}
+
+export async function deleteFinishedWorkoutSet(workoutId, itemId, setId) {
+  const row = workout(workoutId);
+  const item = alive(cache.workout_exercises.get(itemId));
+  const set = alive(cache.workout_sets.get(setId));
+  if (!row || !item || !set) return null;
+  const stamp = now();
+  const remaining = workoutSets(itemId).filter((other) => other.done_at && other.id !== setId);
+  if (remaining.length > 0) {
+    await commit([removal("workout_sets", set, stamp)]);
+    return "set";
+  }
+  const hasOther = workoutItems(workoutId).some((other) => other.id !== itemId && workoutSets(other.id).some((entry) => entry.done_at));
+  if (hasOther) {
+    await commit(itemRemoval(item, stamp));
+    return "exercise";
+  }
+  await commit(workoutRemoval(row, stamp));
+  return "workout";
+}
+
+export async function updateWorkoutDuration(workoutId, minutes) {
+  const row = workout(workoutId);
+  if (!row || !row.finished_at) return;
+  const clamped = Math.max(1, Math.min(720, Math.round(minutes)));
+  await commit([{ table: "workouts", row: { ...row, finished_at: row.started_at + clamped * 60000 } }]);
+}
+
 function hasNewerDone(exerciseId, startedAt, exceptId) {
   for (const item of listed(index().exerciseItems, exerciseId)) {
     if (item.workout_id === exceptId) continue;
@@ -497,12 +550,25 @@ function hasNewerDone(exerciseId, startedAt, exceptId) {
 
 async function closeForgotten(row) {
   const stamp = now();
-  const entries = [{ table: "workouts", row: { ...row, finished_at: lastActivity(row) } }];
+  const done = new Map();
+  const entries = [];
   for (const item of listed(index().workoutItems, row.id)) {
-    const sets = workoutSets(item.id).filter((set) => set.done_at);
-    if (sets.length && exercise(item.exercise_id) && !hasNewerDone(item.exercise_id, row.started_at, row.id)) {
-      entries.push(...cardEntries(item.exercise_id, sets, stamp));
+    const sets = workoutSets(item.id);
+    const kept = sets.filter((set) => set.done_at);
+    if (kept.length === 0 || !exercise(item.exercise_id)) {
+      entries.push(...itemRemoval(item, stamp));
+      continue;
     }
+    sets.filter((set) => !set.done_at).forEach((set) => entries.push(removal("workout_sets", set, stamp)));
+    done.getOrInsert(item.exercise_id, []).push(...kept);
+  }
+  if (done.size === 0) {
+    await commit(workoutRemoval(row, stamp));
+    return;
+  }
+  entries.push({ table: "workouts", row: { ...row, finished_at: lastActivity(row) } });
+  for (const [exerciseId, sets] of done) {
+    if (!hasNewerDone(exerciseId, row.started_at, row.id)) entries.push(...cardEntries(exerciseId, sets, stamp));
   }
   await commit(entries);
 }
@@ -583,10 +649,7 @@ export function exerciseProgress() {
     }
   }
   return [...byExercise]
-    .map(([id, sessions]) => {
-      const weighted = (sessions[sessions.length - 1].best.weight_kg || 0) > 0;
-      return { exercise: exercise(id), sessions: sessions.filter((session) => ((session.best.weight_kg || 0) > 0) === weighted) };
-    })
+    .map(([id, sessions]) => ({ exercise: exercise(id), sessions }))
     .sort((a, b) => b.sessions[b.sessions.length - 1].at - a.sessions[a.sessions.length - 1].at);
 }
 

@@ -1,8 +1,9 @@
-import { el, icon, iconButton, moreButton, stepper, openDialog, popMenu, confirmDialog, promptDialog, chooseDialog, selectField, chipStrip, filterChip, setIndex, swipeAction, formatDuration, emptyState, notFound } from "../dom.js";
+import { el, icon, iconButton, moreButton, stepper, openDialog, popMenu, confirmDialog, promptDialog, chooseDialog, selectField, chipStrip, filterChip, setIndex, swipeAction, sortable, formatDuration, emptyState, notFound } from "../dom.js";
 import { t, tn, formatter, historyLoss, sentences, weightFormat } from "../i18n.js";
 import {
   groupOrder,
   groupName,
+  groupNameTaken,
   exercise,
   exercisesIn,
   groupsInUse,
@@ -13,6 +14,7 @@ import {
   deleteExercise,
   historyCount,
   moveExercise,
+  setExerciseOrder,
   addSet,
   updateSet,
   deleteSet
@@ -47,7 +49,7 @@ const groupOptions = () => [...groupOrder().map((group) => ({ value: group, labe
 async function chooseGroup(current) {
   const picked = await chooseDialog(t("muscleGroup"), groupOptions(), current);
   if (picked !== NEW_GROUP) return picked;
-  const name = await promptDialog(t("addGroup"), "", { label: t("namePlaceholder"), action: t("add"), required: true });
+  const name = await promptDialog(t("addGroup"), "", { label: t("namePlaceholder"), action: t("add"), required: true, invalid: (next) => groupNameTaken(next) });
   return name ? addGroup(name) : null;
 }
 
@@ -110,10 +112,16 @@ function groupChips(groups, active) {
   return chipStrip([chip(null, t("all")), ...groups.map((group) => chip(group, groupName(group)))]);
 }
 
-function exerciseRow(row) {
+function exerciseRow(row, draggable) {
   const detail = exerciseSummary(row);
-  return el("a", { class: "list-item action", href: `/exercise/${row.id}`, "data-link": "" }, [
-    el("span", { class: "grow" }, [el("div", { text: row.name }), detail ? el("div", { class: "supporting", text: detail }) : null])
+  if (!draggable) {
+    return el("a", { class: "list-item action", href: `/exercise/${row.id}`, "data-link": "" }, [
+      el("span", { class: "grow" }, [el("div", { text: row.name }), detail ? el("div", { class: "supporting", text: detail }) : null])
+    ]);
+  }
+  return el("div", { class: "list-item manage", "data-key": row.id }, [
+    el("button", { class: "drag-handle", type: "button", ariaLabel: t("moveNamed", { name: row.name }), ariaHasPopup: "menu", ariaExpanded: "false" }, icon("grip")),
+    el("a", { class: "grow", href: `/exercise/${row.id}`, "data-link": "" }, [el("div", { text: row.name }), detail ? el("div", { class: "supporting", text: detail }) : null])
   ]);
 }
 
@@ -131,8 +139,11 @@ export function renderExercises(container) {
   barActions.append(iconButton("add", t("newExercise"), () => openCreator(active)));
   if (groups.length > 1) container.append(el("div", { class: "list-bar" }, groupChips(groups, active)));
   for (const group of active ? [active] : groups) {
+    const rows = exercisesIn(group);
+    const draggable = rows.length > 1;
+    const list = el("div", { class: "list" }, rows.map((row) => exerciseRow(row, draggable)));
     container.append(
-      el("section", { class: "group" }, [el("h2", { text: groupName(group) }), el("div", { class: "list" }, exercisesIn(group).map(exerciseRow))])
+      el("section", { class: "group" }, [el("h2", { text: groupName(group) }), draggable ? sortable(list, (ids) => setExerciseOrder(group, ids)) : list])
     );
   }
 }

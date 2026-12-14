@@ -1,4 +1,4 @@
-import { el, icon, iconButton, emptyState, notFound } from "../dom.js";
+import { el, icon, iconButton, emptyState, notFound, chipStrip, filterChip } from "../dom.js";
 import { t, tn, formatter, number, weightFormat, pluralForm } from "../i18n.js";
 import { recentBreakdown, exerciseProgress, workoutHistory, groupName } from "../store.js";
 import { sparkline, progressChart } from "../chart.js";
@@ -46,9 +46,10 @@ function lifts(sessions) {
 
 function progressRow({ exercise: owner, sessions }) {
   const last = sessions[sessions.length - 1];
+  const trend = sessions.filter((session) => weighted(session.best) === weighted(last.best));
   return el("a", { class: "list-item action", href: `/stats/exercise/${owner.id}`, "data-link": "" }, [
     el("span", { class: "grow" }, [el("div", { text: `${owner.name} (${groupName(owner.muscle_group)})` }), el("div", { class: "supporting", text: `${setLabel(last.best)} · ${dayLabel(last.at)}` })]),
-    sessions.length > 1 ? sparkline(lifts(sessions.slice(-12))) : null
+    trend.length > 1 ? sparkline(lifts(trend.slice(-12))) : null
   ]);
 }
 
@@ -118,32 +119,63 @@ export function renderProgress(container, params) {
     return;
   }
   const { exercise: owner, sessions } = progress;
-  const latest = sessions[sessions.length - 1];
+  const weightedSessions = sessions.filter((session) => weighted(session.best));
+  const bodyweightSessions = sessions.filter((session) => !weighted(session.best));
+  const mixed = weightedSessions.length > 0 && bodyweightSessions.length > 0;
+  let mode = weighted(sessions[sessions.length - 1].best) ? "weighted" : "bodyweight";
   container.dataset.title = owner.name;
   container.dataset.subtitle = groupName(owner.muscle_group);
-  const label = el("span", { class: "supporting" });
-  const value = el("b");
-  const unit = el("span", { class: "supporting" });
-  const detail = el("span", { class: "supporting" });
-  const show = (session) => {
-    const parts = weightFormat().formatToParts(session.value);
-    label.textContent = weighted(session.best) ? t("heaviestSet") : t("mostReps");
-    value.textContent = weighted(session.best) ? parts.filter((part) => part.type !== "unit" && part.type !== "literal").map((part) => part.value).join("") : number(session.value);
-    unit.textContent = weighted(session.best) ? parts.find((part) => part.type === "unit").value : pluralForm(session.value, "rep");
-    detail.textContent = weighted(session.best) ? `${tn(session.best.reps || 0, "rep")} · ${dayLabel(session.at)}` : dayLabel(session.at);
-  };
-  show(latest);
   const axis = formatter(Intl.DateTimeFormat, { day: "numeric", month: "short" });
-  const chart = progressChart(lifts(sessions), {
-    format: (tick) => formatter(Intl.NumberFormat, { maximumFractionDigits: 2 }).format(tick),
-    whole: !weighted(latest.best),
-    axis: (time) => axis.format(time),
-    onSelect: (index) => show(index === null ? latest : sessions[index])
-  });
+  const chartSection = el("section", { class: "group" });
+  const paintChart = () => {
+    const active = mode === "weighted" ? weightedSessions : bodyweightSessions;
+    const latest = active[active.length - 1];
+    const label = el("span", { class: "supporting" });
+    const value = el("b");
+    const unit = el("span", { class: "supporting" });
+    const detail = el("span", { class: "supporting" });
+    const show = (session) => {
+      const parts = weightFormat().formatToParts(session.value);
+      label.textContent = weighted(session.best) ? t("heaviestSet") : t("mostReps");
+      value.textContent = weighted(session.best) ? parts.filter((part) => part.type !== "unit" && part.type !== "literal").map((part) => part.value).join("") : number(session.value);
+      unit.textContent = weighted(session.best) ? parts.find((part) => part.type === "unit").value : pluralForm(session.value, "rep");
+      detail.textContent = weighted(session.best) ? `${tn(session.best.reps || 0, "rep")} · ${dayLabel(session.at)}` : dayLabel(session.at);
+    };
+    show(latest);
+    const chart = progressChart(lifts(active), {
+      format: (tick) => formatter(Intl.NumberFormat, { maximumFractionDigits: 2 }).format(tick),
+      whole: mode !== "weighted",
+      axis: (time) => axis.format(time),
+      onSelect: (index) => show(index === null ? latest : active[index])
+    });
+    const chips = mixed
+      ? chipStrip([
+          filterChip(t("colWeight"), mode === "weighted", () => {
+            if (mode === "weighted") return;
+            mode = "weighted";
+            paintChart();
+          }),
+          filterChip(t("modeBodyweight"), mode === "bodyweight", () => {
+            if (mode === "bodyweight") return;
+            mode = "bodyweight";
+            paintChart();
+          })
+        ])
+      : null;
+    chartSection.replaceChildren(
+      ...[
+        chips,
+        el("div", { class: "chart-card" }, [
+          el("div", { class: "chart-head" }, [label, el("div", { class: "chart-value" }, [value, unit]), detail]),
+          chart,
+          el("div", { class: "supporting", text: mode === "weighted" ? t("progressNote") : t("repsNote") })
+        ])
+      ].filter(Boolean)
+    );
+  };
+  paintChart();
   container.append(
-    el("section", { class: "group" }, [
-      el("div", { class: "chart-card" }, [el("div", { class: "chart-head" }, [label, el("div", { class: "chart-value" }, [value, unit]), detail]), chart, el("div", { class: "supporting", text: weighted(latest.best) ? t("progressNote") : t("repsNote") })])
-    ]),
+    chartSection,
     el("section", { class: "group" }, [
       el("h2", { text: t("statWorkouts") }),
       el(
