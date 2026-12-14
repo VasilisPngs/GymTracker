@@ -1,6 +1,6 @@
-import { el, icon, iconButton, moreButton, stepper, popMenu, confirmDialog, emptyState, notFound, setIndex } from "../dom.js";
+import { el, icon, iconButton, moreButton, stepper, openDialog, popMenu, confirmDialog, emptyState, notFound, setIndex, swipeAction } from "../dom.js";
 import { t, tn, LOCALE, formatter, relativeDay, daysBetween } from "../i18n.js";
-import { workoutHistory, finishedWorkout, updateWorkoutSet, discardWorkout, groupName } from "../store.js";
+import { workoutHistory, finishedWorkout, updateWorkoutSet, addFinishedWorkoutSet, deleteFinishedWorkoutSet, updateWorkoutDuration, discardWorkout, groupName } from "../store.js";
 import { goBack, previousPath } from "../router.js";
 
 const barLead = document.getElementById("bar-lead");
@@ -57,8 +57,19 @@ function parentPath() {
   return previous && previous.startsWith("/stats") ? previous : "/stats/history";
 }
 
+function editDuration(row) {
+  const current = Math.max(1, Math.round((row.finished_at - row.started_at) / 60000));
+  openDialog((close) => [
+    el("h2", { text: t("duration") }),
+    stepper(current, 5, 1, (value) => value && updateWorkoutDuration(row.id, value), { max: 720, label: t("duration") }),
+    el("p", { text: t("durationHint") }),
+    el("div", { class: "dialog-actions" }, el("button", { class: "btn text", type: "button", text: t("done"), onclick: close }))
+  ]);
+}
+
 function recordMenu(row, anchor, parent) {
   popMenu(anchor, [
+    [{ icon: "timer", label: t("duration"), onSelect: () => editDuration(row) }],
     [
       {
         icon: "trash",
@@ -73,12 +84,19 @@ function recordMenu(row, anchor, parent) {
   ]);
 }
 
-function recordSet(set, index) {
-  return el("div", { class: "set-grid plan" }, [
-    setIndex(index),
+function recordSet(row, item, set, index, totalSets, parent) {
+  const dropSet = async () => {
+    if (totalSets <= 1 && !(await confirmDialog(t("deleteWorkout"), t("deleteWorkoutBody"), t("delete")))) return false;
+    const removed = await deleteFinishedWorkoutSet(row.id, item.id, set.id);
+    if (removed === "workout") goBack(parent);
+    return Boolean(removed);
+  };
+  const grid = el("div", { class: "set-grid plan" }, [
+    setIndex(index, dropSet),
     stepper(set.weight_kg, 2.5, 0, (value) => updateWorkoutSet(set.id, { weight_kg: value }), { decimal: true, label: `${t("colWeight")}, ${t("setNumber", { n: index + 1 })}` }),
     stepper(set.reps, 1, 0, (value) => updateWorkoutSet(set.id, { reps: value }), { label: `${t("colReps")}, ${t("setNumber", { n: index + 1 })}` })
   ]);
+  return swipeAction(grid, "trash", dropSet);
 }
 
 export function renderRecord(container, params) {
@@ -90,18 +108,20 @@ export function renderRecord(container, params) {
     return;
   }
   const row = session.workout;
+  const totalSets = setCount(session);
   barActions.append(moreButton(t("moreOptions"), (event) => recordMenu(row, event.currentTarget, parent)));
   const thisYear = new Date(row.started_at).getFullYear() === new Date().getFullYear();
   const when = formatter(Intl.DateTimeFormat, { weekday: "long", day: "numeric", month: "long", year: thisYear ? undefined : "numeric", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(row.started_at);
   container.dataset.title = workoutName(session);
-  container.dataset.subtitle = [duration(row), tn(setCount(session), "set")].join(" · ");
+  container.dataset.subtitle = [duration(row), tn(totalSets, "set")].join(" · ");
   container.append(el("p", { class: "note", text: when }));
-  const sections = session.entries.map(({ exercise: owner, sets }) =>
+  const sections = session.entries.map(({ item, exercise: owner, sets }) =>
     el("section", { class: "group" }, [
       el("h2", { text: `${owner.name} (${groupName(owner.muscle_group)})` }),
       el("div", { class: "exercise-card" }, [
         el("div", { class: "set-grid plan header" }, [el("span", { text: t("colSet") }), el("span", { text: t("colWeight") }), el("span", { text: t("colReps") })]),
-        ...sets.map(recordSet)
+        ...sets.map((set, index) => recordSet(row, item, set, index, totalSets, parent)),
+        el("div", { class: "exercise-foot" }, [el("button", { class: "btn tonal grow", type: "button", onclick: () => addFinishedWorkoutSet(item.id) }, [icon("add"), t("addSet")])])
       ])
     ])
   );

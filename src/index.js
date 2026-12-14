@@ -143,6 +143,35 @@ function buildDeletes(table, ids) {
   return statements;
 }
 
+function buildTombstones(table, gone) {
+  const perStatement = Math.max(1, Math.floor(MAX_BOUND_PARAMS / 3));
+  const statements = [];
+  for (let i = 0; i < gone.length; i += perStatement) {
+    const chunk = gone.slice(i, i + perStatement);
+    const placeholders = chunk.map(() => "(?, ?, ?)").join(", ");
+    const params = [];
+    for (const entry of chunk) params.push(table, entry.id, entry.deleted_at);
+    statements.push({
+      sql: `INSERT INTO tombstones (table_name, id, deleted_at) VALUES ${placeholders} ON CONFLICT(table_name, id) DO UPDATE SET deleted_at = MAX(tombstones.deleted_at, excluded.deleted_at)`,
+      params
+    });
+  }
+  return statements;
+}
+
+function buildTombstoneClears(table, ids) {
+  const perStatement = Math.max(1, MAX_BOUND_PARAMS - 1);
+  const statements = [];
+  for (let i = 0; i < ids.length; i += perStatement) {
+    const chunk = ids.slice(i, i + perStatement);
+    statements.push({
+      sql: `DELETE FROM tombstones WHERE table_name = ? AND id IN (${chunk.map(() => "?").join(", ")})`,
+      params: [table, ...chunk]
+    });
+  }
+  return statements;
+}
+
 async function sync(request, env) {
   let payload;
   try {
@@ -154,6 +183,7 @@ async function sync(request, env) {
   const mutations = Array.isArray(payload.mutations) ? payload.mutations : [];
   if (mutations.length > MAX_MUTATIONS) return json({ error: "too_many_mutations" }, 413);
 
+  const now = Date.now();
   const grouped = new Map(TABLES.map((table) => [table, new Map()]));
   const rejected = [];
   for (const mutation of mutations) {
@@ -163,7 +193,7 @@ async function sync(request, env) {
     const id = text(input.id);
     if (!id) continue;
     if (input.deleted_at) {
-      grouped.get(table).set(id, null);
+      grouped.get(table).set(id, { deleted: true, id, deleted_at: Math.max(0, int(input.deleted_at) ?? now) });
       continue;
     }
     try {
@@ -174,19 +204,62 @@ async function sync(request, env) {
   }
   if (rejected.length > 0) logError({ kind: "sync", message: `${rejected.length} rows rejected`, stack: rejected.slice(0, 5).join("\n"), route: "/api/sync" });
 
+  const lookupQueries = [];
+  const lookupTables = [];
+  for (const [table, rows] of grouped) {
+    const keptIds = [...rows.values()].filter((row) => !row.deleted).map((row) => row.id);
+    const perQuery = Math.max(1, MAX_BOUND_PARAMS - 1);
+    for (let i = 0; i < keptIds.length; i += perQuery) {
+      const chunk = keptIds.slice(i, i + perQuery);
+      lookupTables.push(table);
+      lookupQueries.push(env.DB.prepare(`SELECT id, deleted_at FROM tombstones WHERE table_name = ? AND id IN (${chunk.map(() => "?").join(", ")})`).bind(table, ...chunk));
+    }
+  }
+  const tombstones = new Map(TABLES.map((table) => [table, new Map()]));
+  if (lookupQueries.length > 0) {
+    const found = await env.DB.batch(lookupQueries);
+    found.forEach((result, index) => {
+      const map = tombstones.get(lookupTables[index]);
+      for (const row of result.results || []) map.set(row.id, row.deleted_at);
+    });
+  }
+
   const upserts = [];
   const deletes = [];
+  const tombstoneOps = [];
+  let blocked = false;
   for (const [table, rows] of grouped) {
-    const kept = [...rows.values()].filter(Boolean);
-    const gone = [...rows].filter(([, row]) => row === null).map(([id]) => id);
+    const tableTombstones = tombstones.get(table);
+    const kept = [];
+    const cleared = [];
+    const gone = [];
+    for (const row of rows.values()) {
+      if (row.deleted) {
+        gone.push(row);
+        continue;
+      }
+      const deletedAt = tableTombstones.get(row.id);
+      if (deletedAt !== undefined) {
+        if (deletedAt >= row.updated_at) {
+          blocked = true;
+          continue;
+        }
+        cleared.push(row.id);
+      }
+      kept.push(row);
+    }
     if (kept.length > 0) upserts.push(...buildUpserts(table, kept));
-    if (gone.length > 0) deletes.push(...buildDeletes(table, gone));
+    if (cleared.length > 0) tombstoneOps.push(...buildTombstoneClears(table, cleared));
+    if (gone.length > 0) {
+      deletes.push(...buildDeletes(table, gone.map((entry) => entry.id)));
+      tombstoneOps.push(...buildTombstones(table, gone));
+    }
   }
 
   if (upserts.length + deletes.length > 0) {
     await env.DB.batch([
       env.DB.prepare("UPDATE sync_rev SET value = value + 1, deletions = deletions + ?1 WHERE id = 1").bind(deletes.length > 0 ? 1 : 0),
-      ...[...upserts, ...deletes].map((s) => env.DB.prepare(s.sql).bind(...s.params))
+      ...[...upserts, ...deletes, ...tombstoneOps].map((s) => env.DB.prepare(s.sql).bind(...s.params))
     ]);
   }
 
@@ -214,7 +287,7 @@ async function sync(request, env) {
 
   const deletions = results[TABLES.length].results[0].deletions;
   let live = null;
-  if (payload.deletions !== deletions) {
+  if (payload.deletions !== deletions || blocked) {
     const ids = await env.DB.batch(TABLES.map((table) => env.DB.prepare(`SELECT id FROM ${table}`)));
     live = Object.fromEntries(TABLES.map((table, index) => [table, (ids[index].results || []).map((row) => row.id)]));
   }
@@ -242,6 +315,7 @@ function logError(entry) {
 }
 
 const STALE_FINISHED_MS = 7 * 86400000;
+const TOMBSTONE_TTL_MS = 30 * 86400000;
 
 async function sweep(env, now = Date.now()) {
   const cutoff = now - STALE_FINISHED_MS;
@@ -255,9 +329,10 @@ async function sweep(env, now = Date.now()) {
     env.DB.prepare(
       "DELETE FROM workouts WHERE finished_at IS NOT NULL AND finished_at < ?1 AND id NOT IN (SELECT workout_id FROM workout_exercises) RETURNING 1"
     ).bind(cutoff),
-    ...ORPHANS.map((sql) => env.DB.prepare(sql))
+    ...ORPHANS.map((sql) => env.DB.prepare(sql)),
+    env.DB.prepare("DELETE FROM tombstones WHERE deleted_at < ?1").bind(now - TOMBSTONE_TTL_MS)
   ]);
-  if (results.some((item) => item.results && item.results.length > 0)) {
+  if (results.slice(0, -1).some((item) => item.results && item.results.length > 0)) {
     await env.DB.prepare("UPDATE sync_rev SET deletions = deletions + 1 WHERE id = 1").run();
   }
 }

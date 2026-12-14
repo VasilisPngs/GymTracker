@@ -176,7 +176,7 @@ function groupRow(id, count) {
 
 export function renderGroups(container) {
   const create = async () => {
-    const name = await promptDialog(t("addGroup"), "", { label: t("namePlaceholder"), action: t("add"), required: true });
+    const name = await promptDialog(t("addGroup"), "", { label: t("namePlaceholder"), action: t("add"), required: true, invalid: (next) => groupNameTaken(next) });
     if (name) await addGroup(name);
   };
   barLead.append(iconButton("back", t("back"), () => goBack("/settings")));

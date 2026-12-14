@@ -602,13 +602,19 @@ label.list-item {
   padding: 4px 4px 4px 16px;
 }
 
+.manage:not(:has(> .icon-btn)) {
+  padding-inline-end: 16px;
+}
+
 .manage .grow {
   display: block;
   padding: 0;
   border: 0;
   background: none;
+  color: inherit;
   font: inherit;
   text-align: start;
+  text-decoration: none;
   cursor: pointer;
 }
 
