@@ -65,11 +65,13 @@ export function network(routes) {
   return calls;
 }
 
-export async function api(worker, env, path, { method = "POST", body, raw, ctx = context(), host = "localhost", headers = {} } = {}) {
-  const init = { method, headers: { ...headers } };
-  if (raw !== undefined) init.body = raw;
-  else if (body !== undefined) init.body = JSON.stringify(body);
-  if (init.body !== undefined) init.headers["content-type"] = "application/json";
+export async function api(worker, env, path, { body, host = "localhost", headers = {} } = {}) {
+  const ctx = context();
+  const init = { method: "POST", headers: { ...headers } };
+  if (body !== undefined) {
+    init.body = JSON.stringify(body);
+    init.headers["content-type"] = "application/json";
+  }
   const response = await worker.fetch(new Request(`https://${host}${path}`, init), env, ctx);
   await ctx.settle();
   const text = await response.text();

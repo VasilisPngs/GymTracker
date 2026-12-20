@@ -88,14 +88,13 @@ export async function readAllTables() {
   });
 }
 
-const channel = typeof BroadcastChannel === "function" ? new BroadcastChannel("gymtracker") : null;
+const channel = new BroadcastChannel("gymtracker");
 
 export function notifyTabs(kind) {
-  channel?.postMessage(kind);
+  channel.postMessage(kind);
 }
 
 export function onTabMessage(handler) {
-  if (!channel) return;
   channel.addEventListener("message", (event) => handler(event.data));
 }
 

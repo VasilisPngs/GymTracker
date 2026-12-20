@@ -90,7 +90,6 @@ export async function cancelRest() {
 }
 
 export async function clearRestNotification() {
-  if (!("serviceWorker" in navigator)) return;
   try {
     const registration = await navigator.serviceWorker.getRegistration();
     if (!registration || !registration.getNotifications) return;

@@ -45,7 +45,7 @@ const positions = new Map();
 function isEditing() {
   const active = document.activeElement;
   if (view.querySelector(".swiping, .sorting")) return true;
-  return Boolean(active) && view.contains(active) && ["INPUT", "TEXTAREA", "SELECT"].includes(active.tagName);
+  return Boolean(active) && view.contains(active) && ["INPUT", "TEXTAREA"].includes(active.tagName);
 }
 
 function render(force = false) {
@@ -123,7 +123,6 @@ function signIn() {
 const UPDATE_CHECK_MS = 60000;
 
 function swScriptUrl() {
-  if (!window.trustedTypes) return "/sw.js";
   return trustedTypes
     .createPolicy("sw", {
       createScriptURL: (url) => {
