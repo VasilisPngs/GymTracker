@@ -1,4 +1,4 @@
-import { el, icon, iconButton, emptyState, notFound, chipStrip, filterChip } from "../dom.js";
+import { el, icon, iconButton, emptyState, notFound, chipStrip, filterChip, keepFocus } from "../dom.js";
 import { t, tn, formatter, number, weightFormat, pluralForm } from "../i18n.js";
 import { recentBreakdown, exerciseProgress, workoutHistory, groupName } from "../store.js";
 import { sparkline, progressChart } from "../chart.js";
@@ -162,15 +162,17 @@ export function renderProgress(container, params) {
           })
         ])
       : null;
-    chartSection.replaceChildren(
-      ...[
-        chips,
-        el("div", { class: "chart-card" }, [
-          el("div", { class: "chart-head" }, [label, el("div", { class: "chart-value" }, [value, unit]), detail]),
-          chart,
-          el("div", { class: "supporting", text: mode === "weighted" ? t("progressNote") : t("repsNote") })
-        ])
-      ].filter(Boolean)
+    keepFocus(chartSection, () =>
+      chartSection.replaceChildren(
+        ...[
+          chips,
+          el("div", { class: "chart-card" }, [
+            el("div", { class: "chart-head" }, [label, el("div", { class: "chart-value" }, [value, unit]), detail]),
+            chart,
+            el("div", { class: "supporting", text: mode === "weighted" ? t("progressNote") : t("repsNote") })
+          ])
+        ].filter(Boolean)
+      )
     );
   };
   paintChart();
