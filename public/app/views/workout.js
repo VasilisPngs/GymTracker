@@ -38,6 +38,12 @@ const barActions = document.getElementById("bar-actions");
 const PROGRAM_KEY = "gymtracker.program";
 
 let clock = 0;
+let resumeClock = null;
+
+document.addEventListener("visibilitychange", () => {
+  if (document.visibilityState === "visible") resumeClock?.();
+  else clearTimeout(clock);
+});
 
 function selectedProgram() {
   const list = programs();
@@ -272,8 +278,9 @@ function renderActive(container, row) {
   );
   container.dataset.title = row.title || t("workoutTitle");
   clearTimeout(clock);
+  resumeClock = null;
   const paintSubtitle = () => {
-    const elapsed = Date.now() - row.started_at;
+    const elapsed = Math.max(0, Date.now() - row.started_at);
     const progress = setProgress(row.id);
     container.dataset.subtitle = [formatDuration(Math.floor(elapsed / 1000)), progress].filter(Boolean).join(" · ");
     watchBars();
@@ -281,11 +288,16 @@ function renderActive(container, row) {
   };
   if (items.length) {
     const tick = () => {
+      clearTimeout(clock);
+      if (currentRoute().name !== "workout" || activeWorkout()?.id !== row.id) {
+        resumeClock = null;
+        return;
+      }
       const elapsed = paintSubtitle();
-      clock = setTimeout(() => {
-        if (currentRoute().name === "workout" && activeWorkout()?.id === row.id) tick();
-      }, 1000 - (elapsed % 1000));
+      if (document.visibilityState !== "visible") return;
+      clock = setTimeout(tick, 1000 - (elapsed % 1000));
     };
+    resumeClock = tick;
     tick();
   }
   items.forEach((item, index) => container.append(itemBlock(item, index, items.length, paintSubtitle)));
@@ -294,6 +306,11 @@ function renderActive(container, row) {
 
 export function renderWorkout(container) {
   const row = activeWorkout();
-  if (row) renderActive(container, row);
-  else renderPrograms(container);
+  if (row) {
+    renderActive(container, row);
+  } else {
+    clearTimeout(clock);
+    resumeClock = null;
+    renderPrograms(container);
+  }
 }

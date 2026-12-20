@@ -74,6 +74,7 @@ export function openCreator(group, onCreated) {
         onsubmit: async (event) => {
           event.preventDefault();
           if (create.disabled) return;
+          create.disabled = true;
           close();
           const row = await createExercise(name.trim(), muscle);
           if (onCreated) onCreated(row.id);

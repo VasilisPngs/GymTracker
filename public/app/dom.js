@@ -640,6 +640,8 @@ function modal(dialog, surface, onClose, ready) {
   const close = () => {
     if (closed) return;
     closed = true;
+    const active = document.activeElement;
+    if (active && dialog.contains(active) && ["INPUT", "TEXTAREA"].includes(active.tagName)) active.blur();
     dialog.classList.add("closing");
     const finish = () => {
       if (!dialog.isConnected) return;
@@ -1023,6 +1025,9 @@ export function stepper(value, step, min, onCommit, options = {}) {
     value: show(current),
     oninput: () => {
       dirty = true;
+    },
+    onkeydown: (event) => {
+      if (event.key === "Enter") input.blur();
     },
     onchange: flush,
     onblur: flush,
