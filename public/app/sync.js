@@ -68,11 +68,11 @@ async function postSync(body) {
 }
 
 function scheduleRetry() {
-  if (retryTimer) return;
+  if (retryTimer || document.visibilityState !== "visible") return;
   const delay = Math.min(RETRY_BASE_MS * 2 ** Math.min(failures, 5), RETRY_MAX_MS);
   retryTimer = setTimeout(() => {
     retryTimer = null;
-    requestSync();
+    if (document.visibilityState === "visible") requestSync();
   }, delay);
 }
 
