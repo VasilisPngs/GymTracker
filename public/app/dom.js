@@ -140,9 +140,21 @@ function hideTip() {
 function showTip(target) {
   hideTip();
   if (!target.isConnected) return;
-  tip = el("div", { class: "tooltip", popover: "manual", ariaHidden: "true", text: target.ariaLabel });
-  document.body.append(tip);
-  tip.showPopover({ source: target });
+  const node = el("div", {
+    class: "tooltip",
+    popover: "hint",
+    ariaHidden: "true",
+    text: target.ariaLabel,
+    ontoggle: (event) => {
+      if (event.newState === "closed") {
+        node.remove();
+        if (tip === node) tip = null;
+      }
+    }
+  });
+  tip = node;
+  document.body.append(node);
+  node.showPopover({ source: target });
 }
 
 export function startTooltips() {
@@ -161,9 +173,6 @@ export function startTooltips() {
   });
   document.addEventListener("focusout", hideTip);
   document.addEventListener("pointerdown", hideTip, true);
-  document.addEventListener("keydown", (event) => {
-    if (event.key === "Escape") hideTip();
-  });
   addEventListener("scroll", hideTip, { capture: true, passive: true });
 }
 
@@ -654,11 +663,16 @@ function modal(dialog, surface, onClose, ready) {
     close();
   });
   dialog.addEventListener("close", close);
-  dialog.addEventListener("click", (event) => {
-    if (event.target !== dialog) return;
-    const box = surface.getBoundingClientRect();
-    if (event.clientX < box.left || event.clientX > box.right || event.clientY < box.top || event.clientY > box.bottom) close();
-  });
+  if (dialog !== surface) {
+    let outside = false;
+    dialog.addEventListener("pointerdown", (event) => {
+      outside = event.target === dialog;
+    });
+    dialog.addEventListener("click", (event) => {
+      if (outside && event.target === dialog) close();
+      outside = false;
+    });
+  }
   ready(close);
   const heading = surface.querySelector("h2");
   if (heading) {
@@ -740,7 +754,7 @@ export function openSheet(build, onClose) {
 }
 
 export function openDialog(build, onClose, role = null) {
-  const dialog = el("dialog", { class: "dialog", tabIndex: -1, role });
+  const dialog = el("dialog", { class: "dialog", tabIndex: -1, role, closedBy: "any" });
   return modal(dialog, dialog, onClose, (close) => append(dialog, build(close)));
 }
 
