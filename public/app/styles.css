@@ -324,7 +324,7 @@ input:focus-visible {
   background: none;
   color: var(--md-on-surface-variant);
   cursor: pointer;
-  transition: border-radius var(--md-fast-spatial);
+  transition: border-radius var(--md-default-effects);
 }
 
 .icon-btn:not(:disabled):active {
@@ -381,7 +381,7 @@ input:focus-visible {
   background: var(--md-secondary-container);
   opacity: 0;
   transform: scaleX(0.32);
-  transition: transform var(--md-fast-spatial), opacity var(--md-fast-effects);
+  transition: transform var(--md-fast-spatial), opacity var(--md-default-effects);
 }
 
 .nav-indicator .icon {
@@ -776,7 +776,7 @@ label.list-item {
   white-space: nowrap;
   text-decoration: none;
   cursor: pointer;
-  transition: border-radius var(--md-fast-spatial);
+  transition: border-radius var(--md-default-effects);
 }
 
 .btn:not(.medium, .wide)::before {
@@ -1141,7 +1141,7 @@ html.locked {
   border: 2px solid var(--md-on-surface-variant);
   border-radius: 50%;
   cursor: pointer;
-  transition: border-color var(--md-fast-effects);
+  transition: border-color var(--md-default-effects);
 }
 
 .radio::before {
@@ -1625,7 +1625,7 @@ button.set-index::before,
   background: var(--md-surface-container-highest);
   color: var(--md-on-surface-variant);
   cursor: pointer;
-  transition: border-radius var(--md-fast-spatial), background-color var(--md-fast-effects), color var(--md-fast-effects);
+  transition: border-radius var(--md-default-effects), background-color var(--md-fast-effects), color var(--md-fast-effects);
 }
 
 .check.on {
@@ -1730,7 +1730,7 @@ button.set-index::before,
   color: var(--md-on-primary-container);
   box-shadow: var(--md-shadow-3);
   transform: translateX(-50%);
-  animation: toolbar-in var(--md-default-spatial), fade-in var(--md-default-effects);
+  animation: toolbar-in var(--md-fast-spatial), fade-in var(--md-fast-effects);
 }
 
 .timer-bar[hidden] {
@@ -2331,7 +2331,7 @@ body:has(.timer-bar:not([hidden])) .snackbar-host {
   letter-spacing: 0.025rem;
   text-align: center;
   pointer-events: none;
-  animation: fade-in var(--md-fast-effects);
+  animation: scale-in var(--md-fast-spatial), fade-in var(--md-fast-effects);
 }
 
 @media (prefers-reduced-motion: reduce) {
