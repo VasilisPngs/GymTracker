@@ -135,8 +135,7 @@ export async function requestSync(quiet = false) {
   running = true;
   if (!quiet) setStatus("syncing");
   try {
-    if (navigator.locks) await navigator.locks.request("gymtracker-sync", cycle);
-    else await cycle();
+    await navigator.locks.request("gymtracker-sync", cycle);
     failures = 0;
     syncEvents.dispatchEvent(new CustomEvent("synced"));
     await refreshPending();

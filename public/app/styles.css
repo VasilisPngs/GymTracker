@@ -569,15 +569,6 @@ label.list-item {
   padding-block: 12px;
 }
 
-.list-item:has(.supporting ~ .supporting) {
-  min-height: 88px;
-  align-items: flex-start;
-}
-
-.list-item:has(.supporting ~ .supporting) > .icon-btn {
-  margin-top: -12px;
-}
-
 .grow {
   flex: 1;
   min-width: 0;
