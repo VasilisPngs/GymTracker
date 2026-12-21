@@ -195,18 +195,19 @@ export async function setMeta(key, value) {
   });
 }
 
-export async function prune(live = null) {
+export async function prune(live = null, removed = null) {
   return transact([...TABLES, "outbox"], "readwrite", async (tx) => {
     const outbox = tx.objectStore("outbox");
-    let removed = 0;
+    let count = 0;
     const missing = [];
     for (const table of TABLES) {
       const keep = live && Array.isArray(live[table]) ? new Set(live[table]) : null;
+      const drop = removed && Array.isArray(removed[table]) ? new Set(removed[table]) : null;
       const store = tx.objectStore(table);
       const rows = await promisify(store.getAll());
       const present = new Set();
       for (const row of rows) {
-        if (!row.deleted_at && (!keep || keep.has(row.id))) {
+        if (!row.deleted_at && (!keep || keep.has(row.id)) && (!drop || !drop.has(row.id))) {
           present.add(row.id);
           continue;
         }
@@ -215,10 +216,10 @@ export async function prune(live = null) {
           continue;
         }
         store.delete(row.id);
-        removed += 1;
+        count += 1;
       }
       if (keep && keep.size > 0 && [...keep].some((id) => !present.has(id))) missing.push(table);
     }
-    return { removed, missing };
+    return { removed: count, missing };
   });
 }

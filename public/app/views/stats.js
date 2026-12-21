@@ -1,6 +1,7 @@
 import { el, icon, iconButton, emptyState, notFound, chipStrip, filterChip, keepFocus } from "../dom.js";
 import { t, tn, formatter, number, weightFormat, pluralForm } from "../i18n.js";
-import { recentBreakdown, exerciseProgress, workoutHistory, groupName } from "../store.js";
+import { recentBreakdown, exerciseProgress, workoutHistory, groupOrder, groupName } from "../store.js";
+import { readLocal, writeLocal } from "../db.js";
 import { sparkline, progressChart } from "../chart.js";
 import { historyRow, dayLabel } from "./history.js";
 import { navigate, goBack } from "../router.js";
@@ -8,6 +9,7 @@ import { navigate, goBack } from "../router.js";
 const barLead = document.getElementById("bar-lead");
 
 const RECENT = 3;
+const GROUP_KEY = "gymtracker.statsGroup";
 
 const tenths = (value) => Math.round(value * 10) / 10;
 
@@ -103,12 +105,30 @@ export function renderStats(container) {
       ])
     );
   }
-  container.append(
-    el("section", { class: "group" }, [
-      el("h2", { text: t("progressPerExercise") }),
-      el("div", { class: "list" }, progress.map(progressRow))
-    ])
-  );
+  const used = new Set(progress.map((entry) => entry.exercise.muscle_group));
+  const order = groupOrder();
+  const progressGroups = [...order.filter((id) => used.has(id)), ...[...used].filter((id) => !order.includes(id))];
+  const stored = readLocal(GROUP_KEY);
+  let active = progressGroups.includes(stored) ? stored : null;
+  const progressSection = el("section", { class: "group" });
+  const paintProgress = () => {
+    const chip = (group, label) =>
+      filterChip(label, group === active, () => {
+        if (group === active) return;
+        active = group;
+        writeLocal(GROUP_KEY, group);
+        paintProgress();
+      });
+    const chips = progressGroups.length > 1 ? chipStrip([chip(null, t("all")), ...progressGroups.map((group) => chip(group, groupName(group)))]) : null;
+    const shown = active ? progress.filter((entry) => entry.exercise.muscle_group === active) : progress;
+    keepFocus(progressSection, () =>
+      progressSection.replaceChildren(
+        ...[el("h2", { text: t("progressPerExercise") }), chips, el("div", { class: "list" }, shown.map(progressRow))].filter(Boolean)
+      )
+    );
+  };
+  paintProgress();
+  container.append(progressSection);
 }
 
 export function renderProgress(container, params) {

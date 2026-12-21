@@ -79,30 +79,51 @@ function scheduleRetry() {
 async function cycle() {
   let guard = 0;
   let lastLive = null;
+  let lastRemoved = null;
+  let knownRev = await getMeta("rev", null);
   let knownDeletions = await getMeta("deletions", null);
+  let knownSyncedAt = await getMeta("syncedAt", null);
   while (guard < 25) {
     guard += 1;
     const { total, items } = await listOutbox(PUSH_BATCH);
     const cursors = await getMeta("cursors", {});
     const payload = {
       cursors,
+      rev: knownRev,
       deletions: knownDeletions,
+      syncedAt: knownSyncedAt,
       mutations: items.map((item) => ({ table: item.table, row: item.row }))
     };
     const result = await postSync(payload);
+    if (result.upToDate) {
+      if (result.syncedAt && (!knownSyncedAt || result.syncedAt - knownSyncedAt > 86400000)) {
+        knownSyncedAt = result.syncedAt;
+        await setMeta("syncedAt", knownSyncedAt);
+      }
+      return;
+    }
     await clearOutbox(items);
     const applied = await applyRemote(result.changes || {});
     await setMeta("cursors", result.cursors || cursors);
     if (result.live) {
       lastLive = result.live;
+      lastRemoved = null;
     } else if (lastLive) {
       for (const item of items) {
         if (!item.row.deleted_at && Array.isArray(lastLive[item.table])) lastLive[item.table].push(item.row.id);
       }
     }
+    if (result.removed && !lastLive) {
+      lastRemoved ??= {};
+      for (const [table, ids] of Object.entries(result.removed)) {
+        lastRemoved[table] = [...new Set([...(lastRemoved[table] || []), ...ids])];
+      }
+    }
     if (result.deletions !== undefined) knownDeletions = result.deletions;
     const live = result.live || (!result.hasMore ? lastLive : null);
-    const pruned = live || items.some((item) => item.row.deleted_at) ? await prune(live) : { removed: 0, missing: [] };
+    const removed = !live && !result.hasMore ? lastRemoved : null;
+    const hasRemoved = Boolean(removed && Object.keys(removed).length > 0);
+    const pruned = live || hasRemoved || items.some((item) => item.row.deleted_at) ? await prune(live, removed) : { removed: 0, missing: [] };
     if (applied > 0 || pruned.removed > 0) {
       syncEvents.dispatchEvent(new CustomEvent("changed"));
       notifyTabs("sync");
@@ -113,10 +134,25 @@ async function cycle() {
       const next = { ...(result.cursors || cursors) };
       for (const table of pruned.missing) next[table] = { rev: 0, id: "" };
       await setMeta("cursors", next);
+      knownRev = null;
+      await setMeta("rev", null);
       lastLive = null;
+      lastRemoved = null;
       continue;
     }
-    if (!result.hasMore && knownDeletions !== null) await setMeta("deletions", knownDeletions);
+    if (!result.hasMore) {
+      lastLive = null;
+      lastRemoved = null;
+      if (knownDeletions !== null) await setMeta("deletions", knownDeletions);
+      if (result.rev !== undefined) {
+        knownRev = result.rev;
+        await setMeta("rev", knownRev);
+      }
+      if (result.syncedAt !== undefined) {
+        knownSyncedAt = result.syncedAt;
+        await setMeta("syncedAt", knownSyncedAt);
+      }
+    }
     const remaining = total - items.length;
     if (remaining <= 0 && !result.hasMore) return;
   }
