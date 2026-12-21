@@ -1,5 +1,5 @@
 import { el, icon, iconButton, moreButton, stepper, popMenu, confirmDialog, promptDialog, chipStrip, filterChip, setIndex, swipeAction, sortable, formatDuration, emptyState, snackbar } from "../dom.js";
-import { t } from "../i18n.js";
+import { t, tc, sentences } from "../i18n.js";
 import {
   groupName,
   exercise,
@@ -233,15 +233,18 @@ function itemBlock(item, index, total, onProgress) {
 }
 
 async function finish(row) {
-  const ticked = workoutItems(row.id).some((item) => workoutSets(item.id).some((set) => set.done_at));
-  if (!ticked) {
+  const all = workoutItems(row.id).flatMap((item) => workoutSets(item.id));
+  const done = all.filter((set) => set.done_at).length;
+  if (done === 0) {
     if (await confirmDialog(t("discardWorkout"), t("nothingTicked"), t("discard"))) {
       await discardWorkout(row.id);
       stopRest();
     }
     return;
   }
-  if (!(await confirmDialog(t("finishWorkout"), t("finishWorkoutBody"), t("finishAction")))) return;
+  const unticked = all.length - done;
+  const body = sentences([unticked ? tc(unticked, "finishUnticked") : "", t("finishWorkoutBody")]);
+  if (!(await confirmDialog(t("finishWorkout"), body, t("finishAction")))) return;
   await finishWorkout(row.id);
   stopRest();
   snackbar(t("workoutFinished"));

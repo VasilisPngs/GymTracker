@@ -42,9 +42,11 @@ test("deleting an exercise with its sets counts a deletion and tells stale clien
   const keep = exerciseRow();
   const gone = exerciseRow({ position: 1 });
   const goneSets = [setRow(gone.id), setRow(gone.id, { position: 1 })];
-  await sync(worker, env, {
+  const initial = await sync(worker, env, {
     mutations: [mutation("exercises", keep), mutation("exercises", gone), mutation("exercise_sets", setRow(keep.id)), ...goneSets.map((set) => mutation("exercise_sets", set))]
   });
+  const idle = await sync(worker, env, { rev: initial.json.rev, deletions: initial.json.deletions, syncedAt: initial.json.syncedAt, mutations: [] });
+  assert.equal(idle.json.upToDate, true);
   const removal = await sync(worker, env, {
     deletions: 1,
     mutations: [mutation("exercises", { id: gone.id, deleted_at: 1700000001000 }), ...goneSets.map((set) => mutation("exercise_sets", { id: set.id, deleted_at: 1700000001000 }))]
@@ -53,6 +55,10 @@ test("deleting an exercise with its sets counts a deletion and tells stale clien
   assert.deepEqual(rows(env, "SELECT id FROM exercises"), [{ id: keep.id }]);
   assert.deepEqual(removal.json.live.exercises, [keep.id]);
   assert.equal(removal.json.live.exercise_sets.length, 1);
+  const incremental = await sync(worker, env, { rev: initial.json.rev, deletions: initial.json.deletions, syncedAt: initial.json.syncedAt, mutations: [] });
+  assert.equal(incremental.json.live, null);
+  assert.deepEqual(incremental.json.removed.exercises, [gone.id]);
+  assert.deepEqual(incremental.json.removed.exercise_sets.toSorted(), ids(goneSets));
   assert.equal((await sync(worker, env, { deletions: 2, mutations: [] })).json.live, null);
 });
 
