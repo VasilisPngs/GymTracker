@@ -44,14 +44,23 @@ function openDatabase() {
     };
     request.onsuccess = () => {
       const db = request.result;
+      db.onclose = () => {
+        dbPromise = null;
+      };
       db.onversionchange = () => {
         db.close();
         location.reload();
       };
       resolve(db);
     };
-    request.onerror = () => reject(request.error);
-    request.onblocked = () => reject(new Error("database_blocked"));
+    request.onerror = () => {
+      dbPromise = null;
+      reject(request.error);
+    };
+    request.onblocked = () => {
+      dbPromise = null;
+      reject(new Error("database_blocked"));
+    };
   });
   return dbPromise;
 }

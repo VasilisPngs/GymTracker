@@ -111,6 +111,7 @@ export class RestTimer extends DurableObject {
     }
     if (response.status === 404 || response.status === 410) await this.ctx.storage.put("gone", true);
     if (!response.ok) console.error(JSON.stringify({ push_failed: response.status, reason: (await response.text()).slice(0, 200) }));
+    else await response.body?.cancel();
     if (response.status === 429 || response.status >= 500) {
       if (await same()) throw new Error(`push service answered ${response.status}`);
       return;
