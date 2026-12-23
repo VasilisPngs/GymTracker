@@ -633,7 +633,7 @@ export function closeDialogs() {
   }
 }
 
-function modal(dialog, surface, onClose, ready) {
+function modal(dialog, onClose, ready) {
   const host = document.getElementById("dialog-host");
   const keyboard = document.activeElement.matches(":focus-visible:not(input, textarea)");
   let closed = false;
@@ -652,8 +652,8 @@ function modal(dialog, surface, onClose, ready) {
     if (matchMedia("(prefers-reduced-motion: reduce)").matches) {
       finish();
     } else {
-      surface.addEventListener("transitionend", (event) => {
-        if (event.target === surface && !event.pseudoElement) finish();
+      dialog.addEventListener("transitionend", (event) => {
+        if (event.target === dialog && !event.pseudoElement) finish();
       });
       setTimeout(finish, 500);
     }
@@ -665,18 +665,8 @@ function modal(dialog, surface, onClose, ready) {
     close();
   });
   dialog.addEventListener("close", close);
-  if (dialog !== surface) {
-    let outside = false;
-    dialog.addEventListener("pointerdown", (event) => {
-      outside = event.target === dialog;
-    });
-    dialog.addEventListener("click", (event) => {
-      if (outside && event.target === dialog) close();
-      outside = false;
-    });
-  }
   ready(close);
-  const heading = surface.querySelector("h2");
+  const heading = dialog.querySelector("h2");
   if (heading) {
     heading.id ||= uid();
     dialog.setAttribute("aria-labelledby", heading.id);
@@ -746,18 +736,17 @@ function dragToClose(sheet, close) {
 
 export function openSheet(build, onClose) {
   const handle = el("button", { class: "sheet-handle", type: "button", ariaLabel: t("close") });
-  const sheet = el("div", { class: "sheet" }, handle);
-  const dialog = el("dialog", { class: "sheet-backdrop", tabIndex: -1 }, sheet);
-  return modal(dialog, sheet, onClose, (close) => {
-    dragToClose(sheet, close);
+  const dialog = el("dialog", { class: "sheet", tabIndex: -1, closedBy: "any" }, handle);
+  return modal(dialog, onClose, (close) => {
+    dragToClose(dialog, close);
     handle.addEventListener("click", close);
-    append(sheet, build(close));
+    append(dialog, build(close));
   });
 }
 
 export function openDialog(build, onClose, role = null) {
   const dialog = el("dialog", { class: "dialog", tabIndex: -1, role, closedBy: "any" });
-  return modal(dialog, dialog, onClose, (close) => append(dialog, build(close)));
+  return modal(dialog, onClose, (close) => append(dialog, build(close)));
 }
 
 const dialogActions = (buttons) => el("div", { class: "dialog-actions" }, buttons);

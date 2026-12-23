@@ -97,9 +97,8 @@ export async function initStore() {
   onTabMessage((kind) => {
     if (kind === "write" || kind === "sync") reload();
   });
-  syncEvents.addEventListener("synced", async () => {
-    await hydrating;
-    await settleStale();
+  syncEvents.addEventListener("synced", () => {
+    hydrating.catch(() => {}).then(settleStale).catch(() => {});
   });
 }
 
@@ -336,7 +335,7 @@ export async function removeFromProgram(itemId) {
 
 export const setProgramOrder = (programId, ids) => reorder("program_exercises", listed(index().programItems, programId), ids);
 
-export const workout = (id) => alive(cache.workouts.get(id));
+const workout = (id) => alive(cache.workouts.get(id));
 
 export const workoutItems = (workoutId) => listed(index().workoutItems, workoutId).filter((item) => exercise(item.exercise_id));
 

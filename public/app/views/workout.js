@@ -245,9 +245,9 @@ async function finish(row) {
   const unticked = all.length - done;
   const body = sentences([unticked ? tc(unticked, "finishUnticked") : "", t("finishWorkoutBody")]);
   if (!(await confirmDialog(t("finishWorkout"), body, t("finishAction")))) return;
-  await finishWorkout(row.id);
-  stopRest();
-  snackbar(t("workoutFinished"));
+  const result = await finishWorkout(row.id);
+  if (result) stopRest();
+  if (result === "finished") snackbar(t("workoutFinished"));
 }
 
 function workoutMenu(row, anchor) {
