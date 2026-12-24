@@ -1645,7 +1645,9 @@ button.set-index::before,
   transition: box-shadow var(--md-fast-effects), background-color var(--md-fast-effects);
 }
 
+.set-grid.done .stepper button,
 .set-grid.done .stepper input,
+.dialog .stepper button,
 .dialog .stepper input {
   background: var(--md-surface-container-low);
 }
