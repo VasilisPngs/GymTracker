@@ -58,16 +58,14 @@ export function progressChart(points, { format, axis, onSelect, whole }) {
   const ys = values.map((value) => 1 - (value - low) / (high - low));
   const coords = xs.map((x, index) => `${(x * 100).toFixed(3)} ${(ys[index] * 100).toFixed(3)}`);
   const line = `M${coords.join(" L")}`;
-  const shapes = [];
-  if (points.length > 1) {
-    shapes.push(svg("path", { class: "area", d: `${line} L${(xs[xs.length - 1] * 100).toFixed(3)} 100 L${(xs[0] * 100).toFixed(3)} 100 Z` }));
-    shapes.push(svg("path", { class: "line", d: line, "vector-effect": "non-scaling-stroke" }));
-  }
+  const area = points.length > 1 ? svg("svg", { viewBox: "0 0 100 100", preserveAspectRatio: "none" }, svg("path", { class: "area", d: `${line} L${(xs[xs.length - 1] * 100).toFixed(3)} 100 L${(xs[0] * 100).toFixed(3)} 100 Z` })) : null;
+  const stroke = points.length > 1 ? svg("svg", { viewBox: "0 0 100 100", preserveAspectRatio: "none" }, svg("path", { class: "line", d: line, "vector-effect": "non-scaling-stroke" })) : null;
   const dots = points.map((_, index) => el("span", { class: "chart-dot", style: `left: ${xs[index] * 100}%; top: ${ys[index] * 100}%` }));
   const rule = el("span", { class: "chart-rule" });
   const plot = el("div", { class: "chart-plot" }, [
+    area,
     ...ticks.map((value) => el("span", { class: "chart-tick", style: `top: ${(1 - (value - low) / (high - low)) * 100}%` }, el("span", { class: "num", text: format(value) }))),
-    svg("svg", { viewBox: "0 0 100 100", preserveAspectRatio: "none" }, shapes),
+    stroke,
     rule,
     ...dots
   ]);
