@@ -55,7 +55,6 @@
   --md-default-spatial: 434ms linear(0, 0.0243, 0.0858, 0.1698, 0.2656, 0.365, 0.4623, 0.5538, 0.6371, 0.7108, 0.7748, 0.829, 0.874, 0.9107, 0.94, 0.9629, 0.9803, 0.9931, 1.0023, 1.0084, 1.0123, 1.0144, 1.0151, 1.015, 1.0142, 1.013, 1.0116, 1.0101, 1.0086, 1.0071, 1.0058, 1.0047, 1.0037, 1.0028, 1.0021, 1.0015, 1);
   --md-fast-effects: 149ms linear(0, 0.1788, 0.4524, 0.6683, 0.8099, 0.8949, 0.9434, 0.97, 0.9844, 0.992, 0.9959, 0.9979, 1);
   --md-default-effects: 230ms linear(0, 0.0855, 0.2526, 0.4262, 0.5766, 0.6961, 0.7862, 0.852, 0.8987, 0.9314, 0.9539, 0.9692, 0.9796, 0.9865, 0.9912, 0.9942, 0.9962, 0.9975, 0.9984, 1);
-  --spring-medium-low: 461ms linear(0, 0.0239, 0.0821, 0.159, 0.2443, 0.3309, 0.4145, 0.4926, 0.5638, 0.6275, 0.6837, 0.7327, 0.7751, 0.8115, 0.8426, 0.8689, 0.8911, 0.9098, 0.9254, 0.9385, 0.9493, 0.9584, 0.9658, 0.972, 0.9771, 0.9813, 0.9847, 0.9875, 0.9898, 0.9917, 0.9933, 0.9945, 0.9956, 0.9964, 0.9971, 0.9976, 0.9981, 0.9985, 0.9987, 1);
   --md-shadow-3: 0 1px 3px rgb(0 0 0 / 0.3), 0 4px 8px 3px rgb(0 0 0 / 0.15);
   --md-shadow-4: 0 2px 3px rgb(0 0 0 / 0.3), 0 6px 10px 4px rgb(0 0 0 / 0.15);
   --margin: 16px;
@@ -1046,8 +1045,8 @@ html.locked {
 
 .dialog::backdrop {
   background: rgb(0 0 0 / 0.32);
-  animation: fade-in 70ms linear;
-  transition: opacity 48ms linear;
+  animation: fade-in 220ms linear;
+  transition: opacity 150ms linear;
 }
 
 .dialog.closing {
@@ -1325,11 +1324,11 @@ html.locked {
 }
 
 :root:active-view-transition-type(push, pop)::view-transition-old(root) {
-  animation: shared-axis-out var(--spring-medium-low) both, fade-out 90ms linear 50ms both;
+  animation: shared-axis-out 450ms cubic-bezier(0.2, 0, 0, 1) both, fade-out 158ms linear both;
 }
 
 :root:active-view-transition-type(push, pop)::view-transition-new(root) {
-  animation: shared-axis-in var(--spring-medium-low) both, fade-in 90ms linear 50ms both;
+  animation: shared-axis-in 450ms cubic-bezier(0.2, 0, 0, 1) both, fade-in 292ms linear 158ms both;
 }
 
 :root:active-view-transition-type(pop)::view-transition-old(root) {
@@ -1342,11 +1341,11 @@ html.locked {
 }
 
 :root:active-view-transition-type(tab)::view-transition-old(root) {
-  animation: fade-out 90ms linear both, scale-out var(--spring-medium-low) both;
+  animation: fade-out 158ms linear both;
 }
 
 :root:active-view-transition-type(tab)::view-transition-new(root) {
-  animation: fade-in 210ms linear 90ms both, scale-in var(--spring-medium-low) both;
+  animation: fade-in 292ms linear 158ms both, fade-through-in 450ms cubic-bezier(0.2, 0, 0, 1) both;
 }
 
 :root:active-view-transition-type(tab)::view-transition-old(navbar) {
@@ -1359,25 +1358,25 @@ html.locked {
 
 @keyframes shared-axis-out {
   to {
-    transform: translateX(-20%);
+    transform: translateX(-30px);
   }
 }
 
 @keyframes shared-axis-in {
   from {
-    transform: translateX(20%);
+    transform: translateX(30px);
   }
 }
 
 @keyframes shared-axis-back-out {
   to {
-    transform: translateX(20%);
+    transform: translateX(30px);
   }
 }
 
 @keyframes shared-axis-back-in {
   from {
-    transform: translateX(-20%);
+    transform: translateX(-30px);
   }
 }
 
@@ -1387,9 +1386,9 @@ html.locked {
   }
 }
 
-@keyframes scale-out {
-  to {
-    transform: scale(1.05);
+@keyframes fade-through-in {
+  from {
+    transform: scale(0.92);
   }
 }
 
@@ -1494,8 +1493,9 @@ html.locked {
   flex-direction: column;
   gap: 4px;
   padding: 8px;
-  border-radius: 16px;
-  background: var(--md-surface-container);
+  border: 1px solid var(--md-outline-variant);
+  border-radius: 12px;
+  background: var(--md-surface);
 }
 
 .set-note {
@@ -1508,8 +1508,8 @@ html.locked {
 }
 
 :root {
-  --set-columns: 36px minmax(0, 1.15fr) minmax(0, 1fr) 36px;
-  --plan-columns: 36px minmax(0, 1.15fr) minmax(0, 1fr);
+  --set-columns: 32px minmax(0, 1.15fr) minmax(0, 1fr) 32px;
+  --plan-columns: 32px minmax(0, 1.15fr) minmax(0, 1fr);
 }
 
 .set-grid {
@@ -1519,7 +1519,7 @@ html.locked {
   align-items: center;
   padding: 4px 8px;
   border-radius: 12px;
-  background: var(--md-surface-container);
+  background: var(--md-surface);
   transition: background-color var(--md-default-effects);
 }
 
@@ -1551,12 +1551,12 @@ html.locked {
   position: relative;
   display: grid;
   place-items: center;
-  width: 36px;
-  height: 36px;
+  width: 32px;
+  height: 32px;
   padding: 0;
   border: 0;
   border-radius: 50%;
-  background: var(--md-surface-container-highest);
+  background: var(--md-surface-container);
   color: var(--md-on-surface);
   font: 500 0.875rem/1.25rem var(--md-font);
   letter-spacing: 0.006rem;
@@ -1571,22 +1571,15 @@ button.set-index::before,
 .check::before {
   content: "";
   position: absolute;
-  inset: -6px;
+  inset: -8px;
 }
 
 .stepper {
   display: flex;
   align-items: center;
+  gap: 2px;
   min-width: 0;
-  height: 48px;
-  border-radius: 24px;
-  background: var(--md-surface-container-highest);
-  overflow: hidden;
-  transition: box-shadow var(--md-fast-effects);
-}
-
-.stepper:focus-within {
-  box-shadow: inset 0 0 0 2px var(--md-primary);
+  height: 40px;
 }
 
 .stepper button {
@@ -1595,27 +1588,39 @@ button.set-index::before,
   display: grid;
   place-items: center;
   width: 32px;
-  height: 48px;
+  height: 40px;
   padding: 0;
   border: 0;
-  border-radius: 24px;
-  background: none;
+  background: var(--md-surface-container-highest);
   color: var(--md-on-surface-variant);
   cursor: pointer;
+  transition: border-radius var(--md-default-effects);
 }
 
-.stepper button::after,
-.stepper button > .ripple {
-  inset: 4px 2px;
+.stepper button::before {
+  content: "";
+  position: absolute;
+  inset: -4px 0;
+}
+
+.stepper button:first-child {
+  border-radius: 20px 8px 8px 20px;
+}
+
+.stepper button:last-child {
+  border-radius: 8px 20px 20px 8px;
+}
+
+.stepper button:first-child:not(:disabled):active {
+  border-radius: 20px 4px 4px 20px;
+}
+
+.stepper button:last-child:not(:disabled):active {
+  border-radius: 4px 20px 20px 4px;
 }
 
 .dialog .stepper button {
   width: 48px;
-}
-
-.dialog .stepper button::after,
-.dialog .stepper button > .ripple {
-  inset: 4px;
 }
 
 .stepper .icon {
@@ -1626,16 +1631,27 @@ button.set-index::before,
 .stepper input {
   flex: 1;
   min-width: 0;
-  height: 48px;
+  height: 40px;
   padding: 0;
   border: 0;
-  background: none;
+  border-radius: 8px;
+  background: var(--md-surface-container);
   color: var(--md-on-surface);
   font: 500 1rem/1.5rem var(--md-font);
   letter-spacing: 0.0094rem;
   font-variant-numeric: tabular-nums;
   text-align: center;
   outline: none;
+  transition: box-shadow var(--md-fast-effects), background-color var(--md-fast-effects);
+}
+
+.set-grid.done .stepper input,
+.dialog .stepper input {
+  background: var(--md-surface-container-low);
+}
+
+.stepper input:focus {
+  box-shadow: inset 0 0 0 2px var(--md-primary);
 }
 
 .stepper input::placeholder {
@@ -1651,15 +1667,20 @@ button.set-index::before,
   position: relative;
   display: grid;
   place-items: center;
-  width: 36px;
-  height: 36px;
+  width: 32px;
+  height: 32px;
   padding: 0;
   border: 0;
-  border-radius: 20px;
-  background: var(--md-surface-container-highest);
+  border-radius: 50%;
+  background: var(--md-surface-container);
   color: var(--md-on-surface-variant);
   cursor: pointer;
   transition: border-radius var(--md-default-effects), background-color var(--md-fast-effects), color var(--md-fast-effects);
+}
+
+.check .icon {
+  width: 20px;
+  height: 20px;
 }
 
 .check.on {
@@ -1699,8 +1720,8 @@ button.set-index::before,
 
 @media (max-width: 375px) {
   :root {
-    --set-columns: 36px minmax(0, 1.25fr) minmax(0, 1fr) 36px;
-    --plan-columns: 36px minmax(0, 1.25fr) minmax(0, 1fr);
+    --set-columns: 32px minmax(0, 1.25fr) minmax(0, 1fr) 32px;
+    --plan-columns: 32px minmax(0, 1.25fr) minmax(0, 1fr);
   }
 
   .stepper button {
@@ -1733,6 +1754,11 @@ button.set-index::before,
     height: 40px;
   }
 
+  .check .icon {
+    width: 24px;
+    height: 24px;
+  }
+
   button.set-index::before,
   .check::before {
     inset: -4px;
@@ -1740,11 +1766,6 @@ button.set-index::before,
 
   .stepper button {
     width: 40px;
-  }
-
-  .stepper button::after,
-  .stepper button > .ripple {
-    inset: 4px;
   }
 }
 
@@ -1786,7 +1807,7 @@ button.set-index::before,
 
 @keyframes toolbar-in {
   from {
-    transform: translate(-50%, 24px);
+    transform: translate(-50%, calc(100% + 16px));
   }
 }
 
@@ -1826,8 +1847,8 @@ body:has(.timer-bar:not([hidden])) .snackbar-host {
   flex-direction: column;
   gap: 4px;
   padding: 16px;
-  border-radius: 16px;
-  background: var(--md-surface-container);
+  border-radius: 12px;
+  background: var(--md-surface-container-highest);
 }
 
 .stat-value {
@@ -1877,7 +1898,7 @@ body:has(.timer-bar:not([hidden])) .snackbar-host {
 }
 
 .spark .area {
-  fill: color-mix(in srgb, var(--md-primary) 16%, transparent);
+  fill: var(--md-primary-container);
   stroke: none;
 }
 
@@ -1886,8 +1907,8 @@ body:has(.timer-bar:not([hidden])) .snackbar-host {
   flex-direction: column;
   gap: 8px;
   padding: 16px;
-  border-radius: 16px;
-  background: var(--md-surface-container);
+  border-radius: 12px;
+  background: var(--md-surface-container-highest);
 }
 
 .chart-head {
@@ -1933,13 +1954,13 @@ body:has(.timer-bar:not([hidden])) .snackbar-host {
 .chart-plot .line {
   fill: none;
   stroke: var(--md-primary);
-  stroke-width: 3;
+  stroke-width: 2;
   stroke-linejoin: round;
   stroke-linecap: round;
 }
 
 .chart-plot .area {
-  fill: color-mix(in srgb, var(--md-primary) 16%, transparent);
+  fill: var(--md-primary-container);
   stroke: none;
 }
 
@@ -1968,7 +1989,7 @@ body:has(.timer-bar:not([hidden])) .snackbar-host {
   margin: -4px 0 0 -4px;
   border-radius: 50%;
   background: var(--md-primary);
-  box-shadow: 0 0 0 2px var(--md-surface-container);
+  box-shadow: 0 0 0 2px var(--md-surface-container-highest);
   transition: transform var(--md-fast-spatial), opacity var(--md-fast-effects);
 }
 
@@ -2062,7 +2083,7 @@ body:has(.timer-bar:not([hidden])) .snackbar-host {
   display: flex;
   flex-direction: column;
   gap: 2px;
-  min-width: 200px;
+  min-width: 112px;
   max-width: min(280px, calc(100% - 32px));
   margin: 4px 0 calc(var(--navbar) + 8px);
   transform-origin: top left;
@@ -2339,7 +2360,7 @@ body:has(.timer-bar:not([hidden])) .snackbar-host {
   position-area: block-start;
   position-try-fallbacks: flip-block;
   min-width: 40px;
-  max-width: 200px;
+  max-width: 320px;
   min-height: 24px;
   margin: 4px 8px;
   padding: 4px 8px;
@@ -2375,6 +2396,8 @@ body:has(.timer-bar:not([hidden])) .snackbar-host {
   .radio::before,
   .radio::after,
   .check,
+  .stepper button,
+  .stepper input,
   .list-item,
   .swipe > :last-child,
   .list.sorting > * {
@@ -2394,11 +2417,13 @@ body:has(.timer-bar:not([hidden])) .snackbar-host {
   .stat,
   .chart-card,
   .timer-bar,
-  .check {
+  .check,
+  .stepper input {
     border: 1px solid CanvasText;
   }
 
-  .btn:not(.text) {
+  .btn:not(.text),
+  .stepper button {
     border: 1px solid ButtonText;
   }
 

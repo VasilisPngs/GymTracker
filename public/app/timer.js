@@ -2,7 +2,6 @@ import { el, icon, formatDuration, snackbar } from "./dom.js";
 import { t } from "./i18n.js";
 import { pushEnabled, scheduleRest, cancelRest, clearRestNotification } from "./push.js";
 import { readLocal, writeLocal, notifyTabs, onTabMessage } from "./db.js";
-import { exercise, updateExercise } from "./store.js";
 import { requestSync } from "./sync.js";
 
 const STORAGE_KEY = "gymtracker.rest";
@@ -204,9 +203,6 @@ function adjust(delta) {
     stopRest();
     return;
   }
-  const owner = exercise(restExercise);
-  const seconds = owner && owner.rest_seconds ? Math.min(MAX_REST_S, owner.rest_seconds + delta) : 0;
-  if (seconds > 0 && seconds !== owner.rest_seconds) updateExercise(owner.id, { rest_seconds: seconds });
   deadline = next;
   retryCount = 0;
   warned = false;
