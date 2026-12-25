@@ -63,6 +63,8 @@
   --rail: 0px;
   --inset-left: env(safe-area-inset-left);
   --column: 840px;
+  --set-columns: 32px minmax(0, 1.15fr) minmax(0, 1fr) 32px;
+  --plan-columns: 32px minmax(0, 1.15fr) minmax(0, 1fr);
 }
 
 @media (prefers-contrast: more) {
@@ -95,7 +97,7 @@
   color-scheme: dark;
 }
 
-@media (min-width: 600px) {
+@media (width >= 600px) {
   :root {
     --margin: 24px;
     --navbar: 0px;
@@ -104,7 +106,7 @@
   }
 }
 
-@media (min-width: 1600px) {
+@media (width >= 1600px) {
   :root {
     --rail: calc(220px + env(safe-area-inset-left));
   }
@@ -249,7 +251,9 @@ input:focus-visible {
   height: var(--topbar);
   padding: env(safe-area-inset-top) max(calc(var(--margin) - 12px), calc(env(safe-area-inset-right) - 12px), calc((100% - var(--rail) - var(--column)) / 2 - 12px)) 0 max(calc(var(--margin) - 12px), calc(var(--inset-left) - 12px), calc((100% - var(--rail) - var(--column)) / 2 - 12px));
   background: var(--md-surface);
-  transition: background-color var(--md-default-effects);
+  animation: topbar-fill linear both;
+  animation-timeline: scroll(root);
+  animation-range: 0px 48px;
 }
 
 .list-bar.stuck {
@@ -276,11 +280,13 @@ input:focus-visible {
   display: flex;
   flex-direction: column;
   margin-left: 12px;
-  transition: opacity var(--md-fast-effects);
 }
 
 :root:has(.page-head) .bar-heading {
   opacity: 0;
+  animation: bar-title-in linear both;
+  animation-timeline: scroll(root);
+  animation-range: 16px 48px;
 }
 
 .bar-lead:not(:empty) + .bar-heading {
@@ -325,6 +331,9 @@ input:focus-visible {
   min-height: 48px;
   padding: 4px 0 8px;
   margin-bottom: -8px;
+  animation: page-head-out linear both;
+  animation-timeline: scroll(root);
+  animation-range: 0px 36px;
 }
 
 .page-head:has(.page-subtitle) {
@@ -372,44 +381,6 @@ input:focus-visible {
     opacity: 1;
   }
   to {
-    opacity: 0;
-  }
-}
-
-@supports (animation-timeline: scroll()) {
-  @media (prefers-reduced-motion: no-preference) {
-    .topbar {
-      transition: none;
-      animation: topbar-fill linear both;
-      animation-timeline: scroll(root);
-      animation-range: 0px 48px;
-    }
-
-    :root:has(.page-head) .bar-heading {
-      transition: none;
-      animation: bar-title-in linear both;
-      animation-timeline: scroll(root);
-      animation-range: 16px 48px;
-    }
-
-    .page-head {
-      animation: page-head-out linear both;
-      animation-timeline: scroll(root);
-      animation-range: 0px 36px;
-    }
-  }
-}
-
-@supports not (animation-timeline: scroll()) {
-  .scrolled .topbar {
-    background: var(--md-surface-container);
-  }
-
-  .collapsed:has(.page-head) .bar-heading {
-    opacity: 1;
-  }
-
-  .collapsed .page-head {
     opacity: 0;
   }
 }
@@ -580,7 +551,7 @@ input:focus-visible {
   text-overflow: ellipsis;
 }
 
-@media (min-width: 600px) {
+@media (width >= 600px) {
   .navbar {
     top: 0;
     right: auto;
@@ -607,19 +578,17 @@ input:focus-visible {
     justify-content: center;
   }
 
-  .fab,
-  .fab.extended {
+  .fab {
     width: 56px;
     padding: 0;
   }
 
-  .fab .fab-label,
-  .fab.extended .fab-label {
+  .fab-label {
     display: none;
   }
 }
 
-@media (min-width: 1600px) {
+@media (width >= 1600px) {
   .navbar {
     align-items: flex-start;
     gap: 0;
@@ -667,15 +636,13 @@ input:focus-visible {
     padding-inline: 20px;
   }
 
-  .fab,
-  .fab.extended {
+  .fab {
     width: auto;
     max-width: 100%;
     padding: 0 16px;
   }
 
-  .fab .fab-label,
-  .fab.extended .fab-label {
+  .fab-label {
     display: inline;
     overflow: hidden;
     text-overflow: ellipsis;
@@ -719,7 +686,7 @@ input:focus-visible {
   transition: background-color var(--md-default-effects), box-shadow var(--md-default-effects);
 }
 
-@media (min-width: 984px) {
+@media (width >= 984px) {
   .list-bar {
     margin-inline: 0;
     padding-inline: 0;
@@ -1279,12 +1246,6 @@ html.locked {
   transition: opacity 150ms linear, backdrop-filter 150ms linear;
 }
 
-@media (prefers-reduced-transparency: reduce) {
-  .dialog::backdrop {
-    backdrop-filter: none;
-  }
-}
-
 .dialog.closing {
   opacity: 0;
   transform: translateY(-10px);
@@ -1545,7 +1506,7 @@ html.locked {
   }
 }
 
-@media (min-width: 600px) {
+@media (width >= 600px) {
   .snackbar-host {
     left: var(--rail);
     bottom: 24px;
@@ -1722,7 +1683,7 @@ html.locked {
   gap: 8px;
 }
 
-@media (min-width: 600px) {
+@media (width >= 600px) {
   .btn.wide {
     width: auto;
   }
@@ -1750,11 +1711,6 @@ html.locked {
   font: 400 0.875rem/1.25rem var(--md-font);
   letter-spacing: 0.0156rem;
   white-space: pre-wrap;
-}
-
-:root {
-  --set-columns: 32px minmax(0, 1.15fr) minmax(0, 1fr) 32px;
-  --plan-columns: 32px minmax(0, 1.15fr) minmax(0, 1fr);
 }
 
 .set-grid {
@@ -1955,7 +1911,7 @@ button.set-index::before,
   margin-inline-end: -12px;
 }
 
-@media (max-width: 390px) {
+@media (width <= 390px) {
   .exercise-foot {
     gap: 4px;
   }
@@ -1965,7 +1921,7 @@ button.set-index::before,
   }
 }
 
-@media (max-width: 375px) {
+@media (width <= 375px) {
   :root {
     --set-columns: 32px minmax(0, 1.25fr) minmax(0, 1fr) 32px;
     --plan-columns: 32px minmax(0, 1.25fr) minmax(0, 1fr);
@@ -1976,7 +1932,7 @@ button.set-index::before,
   }
 }
 
-@media (min-width: 600px) {
+@media (width >= 600px) {
   .exercise-foot .grow {
     flex: none;
   }
@@ -2087,7 +2043,7 @@ body:has(.timer-bar:not([hidden])) .snackbar-host {
   }
 }
 
-@media (min-width: 600px) {
+@media (width >= 600px) {
   .timer-bar {
     bottom: 24px;
   }
@@ -2472,6 +2428,7 @@ body:has(.timer-bar:not([hidden])) .snackbar-host {
 }
 
 @media (prefers-reduced-transparency: reduce) {
+  .dialog::backdrop,
   .sheet::backdrop {
     backdrop-filter: none;
   }
@@ -2630,16 +2587,19 @@ body:has(.timer-bar:not([hidden])) .snackbar-host {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .scrolled .topbar {
-    background: var(--md-surface-container);
+  .topbar {
+    animation-timing-function: steps(1, end);
+    animation-range: 0px 1px;
   }
 
-  .collapsed:has(.page-head) .bar-heading {
-    opacity: 1;
+  :root:has(.page-head) .bar-heading {
+    animation-timing-function: steps(1, end);
+    animation-range: 0px 40px;
   }
 
-  .collapsed .page-head {
-    opacity: 0;
+  .page-head {
+    animation-timing-function: steps(1, end);
+    animation-range: 0px 40px;
   }
 
   .dialog,
