@@ -37,12 +37,12 @@ const ICONS = {
   minus: "M240-440q-17 0-28.5-11.5T200-480q0-17 11.5-28.5T240-520h480q17 0 28.5 11.5T760-480q0 17-11.5 28.5T720-440H240Z",
   timer: "M400-840q-17 0-28.5-11.5T360-880q0-17 11.5-28.5T400-920h160q17 0 28.5 11.5T600-880q0 17-11.5 28.5T560-840H400Zm108.5 428.5Q520-423 520-440v-160q0-17-11.5-28.5T480-640q-17 0-28.5 11.5T440-600v160q0 17 11.5 28.5T480-400q17 0 28.5-11.5Zm-168 303Q275-137 226-186t-77.5-114.5Q120-366 120-440t28.5-139.5Q177-645 226-694t114.5-77.5Q406-800 480-800q62 0 119 20t107 58l28-28q11-11 28-11t28 11q11 11 11 28t-11 28l-28 28q38 50 58 107t20 119q0 74-28.5 139.5T734-186q-49 49-114.5 77.5T480-80q-74 0-139.5-28.5ZM678-242q82-82 82-198t-82-198q-82-82-198-82t-198 82q-82 82-82 198t82 198q82 82 198 82t198-82ZM480-440Z",
   back: "m313-440 196 196q12 12 11.5 28T508-188q-12 11-28 11.5T452-188L188-452q-6-6-8.5-13t-2.5-15q0-8 2.5-15t8.5-13l264-264q11-11 27.5-11t28.5 11q12 12 12 28.5T508-715L313-520h447q17 0 28.5 11.5T800-480q0 17-11.5 28.5T760-440H313Z",
-  pencil: "M200-200h57l391-391-57-57-391 391v57Zm-40 80q-17 0-28.5-11.5T120-160v-97q0-16 6-30.5t17-25.5l505-504q12-11 26.5-17t30.5-6q16 0 31 6t26 18l55 56q12 11 17.5 26t5.5 30q0 16-5.5 30.5T817-647L313-143q-11 11-25.5 17t-30.5 6h-97Zm600-584-56-56 56 56Zm-141 85-28-29 57 57-29-28Z",
+  pencil: "M160-120q-17 0-28.5-11.5T120-160v-97q0-16 6-30.5t17-25.5l505-504q12-11 26.5-17t30.5-6q16 0 31 6t26 18l55 56q12 11 17.5 26t5.5 30q0 16-5.5 30.5T817-647L313-143q-11 11-25.5 17t-30.5 6h-97Zm544-528 56-56-56-56-56 56 56 56Z",
   tag: "M160-160q-33 0-56.5-23.5T80-240v-480q0-33 23.5-56.5T160-800h440q19 0 36 8.5t28 23.5l180 240q16 21 16 48t-16 48L664-192q-11 15-28 23.5t-36 8.5H160Zm0-80h440l180-240-180-240H160v480Zm310-240Z",
   arrowUp: "M440-647 244-451q-12 12-28 11.5T188-452q-11-12-11.5-28t11.5-28l264-264q6-6 13-8.5t15-2.5q8 0 15 2.5t13 8.5l264 264q11 11 11 27.5T772-452q-12 12-28.5 12T715-452L520-647v447q0 17-11.5 28.5T480-160q-17 0-28.5-11.5T440-200v-447Z",
   arrowDown: "M440-313v-447q0-17 11.5-28.5T480-800q17 0 28.5 11.5T520-760v447l196-196q12-12 28-11.5t28 12.5q11 12 11.5 28T772-452L508-188q-6 6-13 8.5t-15 2.5q-8 0-15-2.5t-13-8.5L188-452q-11-11-11-27.5t11-28.5q12-12 28.5-12t28.5 12l195 195Z",
   arrowRight: "M647-440H200q-17 0-28.5-11.5T160-480q0-17 11.5-28.5T200-520h447L451-716q-12-12-11.5-28t12.5-28q12-11 28-11.5t28 11.5l264 264q6 6 8.5 13t2.5 15q0 8-2.5 15t-8.5 13L508-188q-11 11-27.5 11T452-188q-12-12-12-28.5t12-28.5l195-195Z",
-  trash: "M280-120q-33 0-56.5-23.5T200-200v-520q-17 0-28.5-11.5T160-760q0-17 11.5-28.5T200-800h160q0-17 11.5-28.5T400-840h160q17 0 28.5 11.5T600-800h160q17 0 28.5 11.5T800-760q0 17-11.5 28.5T760-720v520q0 33-23.5 56.5T680-120H280Zm400-600H280v520h400v-520ZM428.5-291.5Q440-303 440-320v-280q0-17-11.5-28.5T400-640q-17 0-28.5 11.5T360-600v280q0 17 11.5 28.5T400-280q17 0 28.5-11.5Zm160 0Q600-303 600-320v-280q0-17-11.5-28.5T560-640q-17 0-28.5 11.5T520-600v280q0 17 11.5 28.5T560-280q17 0 28.5-11.5ZM280-720v520-520Z",
+  trash: "M280-120q-33 0-56.5-23.5T200-200v-520q-17 0-28.5-11.5T160-760q0-17 11.5-28.5T200-800h160q0-17 11.5-28.5T400-840h160q17 0 28.5 11.5T600-800h160q17 0 28.5 11.5T800-760q0 17-11.5 28.5T760-720v520q0 33-23.5 56.5T680-120H280Zm148.5-171.5Q440-303 440-320v-280q0-17-11.5-28.5T400-640q-17 0-28.5 11.5T360-600v280q0 17 11.5 28.5T400-280q17 0 28.5-11.5Zm160 0Q600-303 600-320v-280q0-17-11.5-28.5T560-640q-17 0-28.5 11.5T520-600v280q0 17 11.5 28.5T560-280q17 0 28.5-11.5Z",
   dumbbell: "m826-585-56-56 30-31-128-128-31 30-57-57 30-31q23-23 57-22.5t57 23.5l129 129q23 23 23 56.5T857-615l-31 30ZM346-104q-23 23-56.5 23T233-104L104-233q-23-23-23-56.5t23-56.5l30-30 57 57-31 30 129 129 30-31 57 57-30 30Zm397-336 57-57-303-303-57 57 303 303ZM463-160l57-58-302-302-58 57 303 303Zm-6-234 110-109-64-64-109 110 63 63Zm63 290q-23 23-57 23t-57-23L104-406q-23-23-23-57t23-57l57-57q23-23 56.5-23t56.5 23l63 63 110-110-63-62q-23-23-23-57t23-57l57-57q23-23 56.5-23t56.5 23l303 303q23 23 23 56.5T857-441l-57 57q-23 23-57 23t-57-23l-62-63-110 110 63 63q23 23 23 56.5T577-161l-57 57Z",
   chart: "M160-200h160v-320H160v320Zm240 0h160v-560H400v560Zm240 0h160v-240H640v240Zm-560 0v-320q0-33 23.5-56.5T160-600h160v-160q0-33 23.5-56.5T400-840h160q33 0 56.5 23.5T640-760v240h160q33 0 56.5 23.5T880-440v240q0 33-23.5 56.5T800-120H160q-33 0-56.5-23.5T80-200Z",
   grip: "M200-360q-17 0-28.5-11.5T160-400q0-17 11.5-28.5T200-440h560q17 0 28.5 11.5T800-400q0 17-11.5 28.5T760-360H200Zm0-160q-17 0-28.5-11.5T160-560q0-17 11.5-28.5T200-600h560q17 0 28.5 11.5T800-560q0 17-11.5 28.5T760-520H200Z",
@@ -75,7 +75,9 @@ function ripple(host, x, y) {
   const timing = (duration, easing = "linear") => ({ duration: matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : duration, easing, fill: "forwards" });
   const wave = layer.appendChild(el("span", { style: `width: ${radius * 2}px; height: ${radius * 2}px` }));
   const grow = wave.animate({ scale: [(Math.max(box.width, box.height) * 0.3) / radius, 1] }, timing(225, "cubic-bezier(0.4, 0, 0.2, 1)"));
-  wave.animate({ translate: [`${x - box.left - radius}px ${y - box.top - radius}px`, `${box.width / 2 - radius}px ${box.height / 2 - radius}px`] }, timing(225));
+  const cx = Math.min(Math.max(x - box.left, 0), box.width);
+  const cy = Math.min(Math.max(y - box.top, 0), box.height);
+  wave.animate({ translate: [`${cx - radius}px ${cy - radius}px`, `${box.width / 2 - radius}px ${box.height / 2 - radius}px`] }, timing(225));
   const appear = wave.animate({ opacity: [0, 0.1] }, timing(75));
   return () => {
     appear.finish();
@@ -810,71 +812,47 @@ export function confirmDialog(title, message, action) {
   });
 }
 
-export function chooseDialog(title, options, current) {
+export function chooseDialog(title, options, current, { onSelect, action = t("ok"), cancel = t("cancel") } = {}) {
   return new Promise((resolve) => {
+    let selected = current === undefined ? null : current;
     let answer = null;
-    let timer = 0;
-    let arrowing = false;
     const heading = el("h2", { id: uid(), text: title });
     openDialog(
       (close) => {
-        const pick = (value) => {
-          clearTimeout(timer);
-          answer = value;
-          timer = setTimeout(close, matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 150);
-        };
-        return [
-          heading,
-          el(
-            "div",
-            {
-              class: "choices",
-              role: "radiogroup",
-              "aria-labelledby": heading.id,
-              onkeydown: (event) => {
-                if (event.key === "Escape") {
-                  clearTimeout(timer);
-                  answer = null;
-                } else if (ARROWS[event.key]) {
-                  arrowing = true;
-                  queueMicrotask(() => (arrowing = false));
+        const confirm = onSelect ? null : textButton(action, { disabled: selected === null || selected === current, onclick: () => { answer = selected; close(); } });
+        const list = el(
+          "div",
+          {
+            class: "choices",
+            role: "radiogroup",
+            "aria-labelledby": heading.id,
+            onkeydown: onSelect
+              ? null
+              : (event) => {
+                  if (event.key !== "Enter" || confirm.disabled) return;
+                  event.preventDefault();
+                  answer = selected;
+                  close();
                 }
+          },
+          options.map((option) => {
+            const input = el("input", {
+              type: "radio",
+              class: "radio",
+              name: "choice",
+              checked: option.value === selected,
+              onchange: () => {
+                selected = option.value;
+                if (onSelect) onSelect(selected);
+                else confirm.disabled = selected === null || selected === current;
               }
-            },
-            options.map((option) => {
-              const input = el("input", {
-                type: "radio",
-                class: "radio",
-                name: "choice",
-                checked: option.value === current,
-                onkeydown: (event) => {
-                  if (event.key === "Enter" || event.key === " ") {
-                    event.preventDefault();
-                    input.checked = true;
-                    pick(option.value);
-                  }
-                }
-              });
-              return el(
-                "label",
-                {
-                  class: "choice",
-                  onclick: () => {
-                    if (arrowing) return;
-                    input.checked = true;
-                    pick(option.value);
-                  }
-                },
-                [input, el("span", { text: option.label })]
-              );
-            })
-          )
-        ];
+            });
+            return el("label", { class: "choice" }, [input, el("span", { text: option.label })]);
+          })
+        );
+        return [heading, list, dialogActions(onSelect ? [textButton(action, { onclick: close })] : [textButton(cancel, { onclick: close }), confirm])];
       },
-      () => {
-        clearTimeout(timer);
-        resolve(answer);
-      }
+      () => resolve(answer)
     );
   });
 }

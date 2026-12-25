@@ -118,7 +118,7 @@ function programRow(item, count) {
 function renderPrograms(container) {
   const list = programs();
   const active = selectedProgram();
-  container.dataset.title = t("workoutTitle");
+  container.dataset.title = "GymTracker";
   if (!active) {
     const state = emptyState(
       "dumbbell",
