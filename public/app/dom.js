@@ -679,7 +679,6 @@ function modal(dialog, onClose, ready) {
   const field = dialog.querySelector("input:not([type=radio]), textarea");
   const first = keyboard && dialog.querySelector("input[type=radio]:checked, button:not(:disabled), [href]");
   (field ? (matchMedia("(pointer: fine)").matches ? field : dialog) : first || dialog).focus();
-  return close;
 }
 
 function dragToClose(sheet, close) {
@@ -736,10 +735,10 @@ function dragToClose(sheet, close) {
   });
 }
 
-export function openSheet(build, onClose) {
+export function openSheet(build) {
   const handle = el("button", { class: "sheet-handle", type: "button", ariaLabel: t("close") });
   const dialog = el("dialog", { class: "sheet", tabIndex: -1, closedBy: "any" }, handle);
-  return modal(dialog, onClose, (close) => {
+  modal(dialog, null, (close) => {
     dragToClose(dialog, close);
     handle.addEventListener("click", close);
     append(dialog, build(close));
@@ -748,7 +747,7 @@ export function openSheet(build, onClose) {
 
 export function openDialog(build, onClose, role = null) {
   const dialog = el("dialog", { class: "dialog", tabIndex: -1, role, closedBy: "any" });
-  return modal(dialog, onClose, (close) => append(dialog, build(close)));
+  modal(dialog, onClose, (close) => append(dialog, build(close)));
 }
 
 const dialogActions = (buttons) => el("div", { class: "dialog-actions" }, buttons);
@@ -812,14 +811,14 @@ export function confirmDialog(title, message, action) {
   });
 }
 
-export function chooseDialog(title, options, current, { onSelect, action = t("ok"), cancel = t("cancel") } = {}) {
+export function chooseDialog(title, options, current, { onSelect } = {}) {
   return new Promise((resolve) => {
     let selected = current === undefined ? null : current;
     let answer = null;
     const heading = el("h2", { id: uid(), text: title });
     openDialog(
       (close) => {
-        const confirm = onSelect ? null : textButton(action, { disabled: selected === null || selected === current, onclick: () => { answer = selected; close(); } });
+        const confirm = onSelect ? null : textButton(t("ok"), { disabled: selected === null || selected === current, onclick: () => { answer = selected; close(); } });
         const list = el(
           "div",
           {
@@ -850,7 +849,7 @@ export function chooseDialog(title, options, current, { onSelect, action = t("ok
             return el("label", { class: "choice" }, [input, el("span", { text: option.label })]);
           })
         );
-        return [heading, list, dialogActions(onSelect ? [textButton(action, { onclick: close })] : [textButton(cancel, { onclick: close }), confirm])];
+        return [heading, list, dialogActions(onSelect ? [textButton(t("ok"), { onclick: close })] : [textButton(t("cancel"), { onclick: close }), confirm])];
       },
       () => resolve(answer)
     );
