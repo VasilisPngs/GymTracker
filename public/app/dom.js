@@ -7,6 +7,7 @@ export function el(tag, props = {}, children = []) {
     if (value === false && typeof node[key] !== "boolean") continue;
     if (key === "class") node.className = value;
     else if (key === "text") node.textContent = value;
+    else if (key === "style" && typeof value === "object") Object.assign(node.style, value);
     else if (key.startsWith("on") && typeof value === "function") node.addEventListener(key.slice(2).toLowerCase(), value);
     else if (key in node) node[key] = value;
     else node.setAttribute(key, value);
@@ -34,6 +35,7 @@ const ICONS = {
   check: "m382-354 339-339q12-12 28-12t28 12q12 12 12 28.5T777-636L410-268q-12 12-28 12t-28-12L182-440q-12-12-11.5-28.5T183-497q12-12 28.5-12t28.5 12l142 143Z",
   close: "M480-424 284-228q-11 11-28 11t-28-11q-11-11-11-28t11-28l196-196-196-196q-11-11-11-28t11-28q11-11 28-11t28 11l196 196 196-196q11-11 28-11t28 11q11 11 11 28t-11 28L536-480l196 196q11 11 11 28t-11 28q-11 11-28 11t-28-11L480-424Z",
   add: "M440-440H240q-17 0-28.5-11.5T200-480q0-17 11.5-28.5T240-520h200v-200q0-17 11.5-28.5T480-760q17 0 28.5 11.5T520-720v200h200q17 0 28.5 11.5T760-480q0 17-11.5 28.5T720-440H520v200q0 17-11.5 28.5T480-200q-17 0-28.5-11.5T440-240v-200Z",
+  play: "M320-273v-414q0-17 12-28.5t28-11.5q5 0 10.5 1.5T381-721l326 207q9 6 13.5 15t4.5 19q0 10-4.5 19T707-446L381-239q-5 3-10.5 4.5T360-233q-16 0-28-11.5T320-273Z",
   minus: "M240-440q-17 0-28.5-11.5T200-480q0-17 11.5-28.5T240-520h480q17 0 28.5 11.5T760-480q0 17-11.5 28.5T720-440H240Z",
   timer: "M400-840q-17 0-28.5-11.5T360-880q0-17 11.5-28.5T400-920h160q17 0 28.5 11.5T600-880q0 17-11.5 28.5T560-840H400Zm108.5 428.5Q520-423 520-440v-160q0-17-11.5-28.5T480-640q-17 0-28.5 11.5T440-600v160q0 17 11.5 28.5T480-400q17 0 28.5-11.5Zm-168 303Q275-137 226-186t-77.5-114.5Q120-366 120-440t28.5-139.5Q177-645 226-694t114.5-77.5Q406-800 480-800q62 0 119 20t107 58l28-28q11-11 28-11t28 11q11 11 11 28t-11 28l-28 28q38 50 58 107t20 119q0 74-28.5 139.5T734-186q-49 49-114.5 77.5T480-80q-74 0-139.5-28.5ZM678-242q82-82 82-198t-82-198q-82-82-198-82t-198 82q-82 82-82 198t82 198q82 82 198 82t198-82ZM480-440Z",
   back: "m313-440 196 196q12 12 11.5 28T508-188q-12 11-28 11.5T452-188L188-452q-6-6-8.5-13t-2.5-15q0-8 2.5-15t8.5-13l264-264q11-11 27.5-11t28.5 11q12 12 12 28.5T508-715L313-520h447q17 0 28.5 11.5T800-480q0 17-11.5 28.5T760-440H313Z",
@@ -65,7 +67,7 @@ export const moreButton = (label, onOpen) => iconButton("more", label, onOpen, {
 
 export const glide = () => (matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth");
 
-const PRESSABLE = ".icon-btn, .btn, .chip, .list-item.action, label.list-item, .menu-item, button.set-index, .check, .stepper button, .nav-item, .manage > .grow";
+const PRESSABLE = ".icon-btn, .btn, .fab, .chip, .list-item.action, label.list-item, .menu-item, button.set-index, .check, .stepper button, .nav-item, .manage > .grow";
 const TOUCH_SLOP = 8;
 
 function ripple(host, x, y) {
@@ -73,7 +75,7 @@ function ripple(host, x, y) {
   const box = layer.getBoundingClientRect();
   const radius = Math.hypot(box.width, box.height) / 2 + 10;
   const timing = (duration, easing = "linear") => ({ duration: matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : duration, easing, fill: "forwards" });
-  const wave = layer.appendChild(el("span", { style: `width: ${radius * 2}px; height: ${radius * 2}px` }));
+  const wave = layer.appendChild(el("span", { style: { width: `${radius * 2}px`, height: `${radius * 2}px` } }));
   const grow = wave.animate({ scale: [(Math.max(box.width, box.height) * 0.3) / radius, 1] }, timing(225, "cubic-bezier(0.4, 0, 0.2, 1)"));
   const cx = Math.min(Math.max(x - box.left, 0), box.width);
   const cy = Math.min(Math.max(y - box.top, 0), box.height);
@@ -159,19 +161,32 @@ function showTip(target) {
   node.showPopover({ source: target });
 }
 
+function tipTarget(node) {
+  const target = node.closest(".icon-btn[aria-label], .fab[aria-label]");
+  if (!target || target.ariaExpanded === "true") return null;
+  const label = target.querySelector(".fab-label");
+  if (label && getComputedStyle(label).display !== "none") return null;
+  return target;
+}
+
 export function startTooltips() {
   document.addEventListener("pointerover", (event) => {
-    const target = event.pointerType === "mouse" ? event.target.closest(".icon-btn[aria-label]") : null;
+    const target = event.pointerType === "mouse" ? tipTarget(event.target) : null;
     if (!target || target.contains(event.relatedTarget)) return;
     clearTimeout(tipTimer);
     tipTimer = setTimeout(() => showTip(target), 500);
   });
   document.addEventListener("pointerout", (event) => {
-    const target = event.target.closest(".icon-btn");
+    const target = event.target.closest(".icon-btn, .fab");
     if (target && !target.contains(event.relatedTarget)) hideTip();
   });
   document.addEventListener("focusin", (event) => {
-    if (event.target.matches(".icon-btn[aria-label]:focus-visible")) showTip(event.target);
+    const target = event.target.matches(":focus-visible") ? tipTarget(event.target) : null;
+    if (!target) return;
+    clearTimeout(tipTimer);
+    tipTimer = setTimeout(() => {
+      if (document.activeElement === target && target.matches(":focus-visible") && tipTarget(target)) showTip(target);
+    }, 0);
   });
   document.addEventListener("focusout", hideTip);
   document.addEventListener("pointerdown", hideTip, true);
@@ -537,9 +552,37 @@ export function formatDuration(seconds) {
   return hours > 0 ? `${hours}:${String(minutes).padStart(2, "0")}:${rest}` : `${minutes}:${rest}`;
 }
 
+export function pageHead(title, subtitle) {
+  return el("header", { class: "page-head" }, [
+    el("h1", { class: "page-title", text: title }),
+    subtitle ? el("p", { class: "page-subtitle", text: subtitle }) : null
+  ]);
+}
+
+export function setFab(spec) {
+  const host = document.getElementById("fab-host");
+  if (!host) return;
+  if (!spec) return host.replaceChildren();
+  const { icon: symbol, label, onClick, extended = false, disabled = false } = spec;
+  host.replaceChildren(
+    el(
+      "button",
+      {
+        class: extended ? "fab extended" : "fab",
+        type: "button",
+        ariaLabel: label,
+        disabled,
+        onclick: onClick
+      },
+      [icon(symbol), el("span", { class: "fab-label", ariaHidden: "true", text: label })]
+    )
+  );
+}
+
 let persistentBar = null;
 let snackbarTimer = 0;
 let snackbarRun = 0;
+let snackbarActive = false;
 
 function showBar(node) {
   const host = document.getElementById("snackbar-host");
@@ -548,9 +591,9 @@ function showBar(node) {
   host.showPopover();
 }
 
-function buildBar(message, action, onAction) {
-  if (!action) return el("div", { class: "snackbar", text: message });
-  return el("div", { class: "snackbar", role: "alert" }, [el("span", { text: message }), el("button", { class: "btn text", type: "button", text: action, onclick: onAction })]);
+function buildBar(message, action, onAction, extra = {}) {
+  if (!action) return el("div", { class: "snackbar", text: message, ...extra });
+  return el("div", { class: "snackbar", role: "alert", ...extra }, [el("span", { text: message }), el("button", { class: "btn text", type: "button", text: action, onclick: onAction })]);
 }
 
 function restorePersistent() {
@@ -564,7 +607,7 @@ export function persistentSnackbar(message, action, onAction) {
   if (!message) {
     if (!persistentBar) return;
     persistentBar = null;
-    if (!snackbarTimer) {
+    if (!snackbarActive) {
       host.replaceChildren();
       if (host.matches(":popover-open")) host.hidePopover();
     }
@@ -573,28 +616,63 @@ export function persistentSnackbar(message, action, onAction) {
   const changed = !persistentBar || persistentBar.message !== message || persistentBar.action !== action;
   persistentBar = { message, action, onAction };
   if (!changed) return;
-  if (!snackbarTimer) showBar(buildBar(message, action, onAction));
+  if (!snackbarActive) showBar(buildBar(message, action, onAction));
   announce(message);
 }
 
-export function snackbar(message) {
+export function snackbar(message, action, onAction) {
   clearTimeout(snackbarTimer);
+  snackbarTimer = 0;
   const run = ++snackbarRun;
-  const node = buildBar(message);
-  showBar(node);
-  announce(message);
+  snackbarActive = true;
+  let remaining = action ? 6000 : 4000;
+  let started = 0;
+  let paused = false;
   const drop = () => {
     if (run !== snackbarRun) return;
     node.remove();
     snackbarTimer = 0;
+    snackbarActive = false;
     restorePersistent();
   };
-  snackbarTimer = setTimeout(() => {
+  const dismiss = () => {
     if (run !== snackbarRun) return;
+    clearTimeout(snackbarTimer);
+    snackbarTimer = 0;
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches) return drop();
     node.classList.add("leaving");
     node.addEventListener("transitionend", drop, { once: true });
     setTimeout(drop, 600);
-  }, 4000);
+  };
+  const schedule = () => {
+    if (paused || run !== snackbarRun) return;
+    started = Date.now();
+    snackbarTimer = setTimeout(dismiss, remaining);
+  };
+  const pause = () => {
+    if (paused || !snackbarTimer) return;
+    paused = true;
+    clearTimeout(snackbarTimer);
+    snackbarTimer = 0;
+    remaining = Math.max(800, remaining - (Date.now() - started));
+  };
+  const resume = () => {
+    if (!paused || node.classList.contains("leaving")) return;
+    paused = false;
+    schedule();
+  };
+  const node = buildBar(
+    message,
+    action,
+    () => {
+      dismiss();
+      onAction?.();
+    },
+    action ? { onpointerenter: pause, onpointerleave: resume, onfocusin: pause, onfocusout: resume } : {}
+  );
+  showBar(node);
+  announce(message);
+  schedule();
 }
 
 let lockedAt = null;
@@ -623,7 +701,7 @@ function unlockPage() {
 
 export function closeDialogs() {
   const host = document.getElementById("dialog-host");
-  releaseMenuAnchor();
+  if (openMenu && openMenu.matches(":popover-open")) openMenu.hidePopover();
   for (const trigger of document.querySelectorAll('[aria-expanded="true"]')) trigger.ariaExpanded = "false";
   for (const dialog of host.querySelectorAll("dialog")) {
     if (dialog.open) dialog.close();
@@ -877,71 +955,55 @@ function menuItem(item, close) {
   ]);
 }
 
-let menuAnchor = null;
-
-function releaseMenuAnchor(anchor = menuAnchor) {
-  if (!anchor || menuAnchor !== anchor) return;
-  anchor.style.removeProperty("anchor-name");
-  menuAnchor = null;
-}
+let openMenu = null;
 
 export function popMenu(anchor, sections) {
-  const host = document.getElementById("dialog-host");
+  if (openMenu && openMenu.matches(":popover-open")) openMenu.hidePopover();
   const keyboard = anchor.matches(":focus-visible");
-  const dialog = el("dialog", { class: "menu-backdrop", tabIndex: -1, ariaLabel: anchor.ariaLabel || anchor.textContent });
-  let closed = false;
+  let pending = null;
   const close = (after) => {
-    if (closed) return;
-    closed = true;
-    anchor.ariaExpanded = "false";
-    dialog.classList.add("closing");
-    let done = false;
-    const finish = () => {
-      if (done) return;
-      done = true;
-      releaseMenuAnchor(anchor);
-      if (dialog.open) dialog.close();
-      dialog.remove();
-      if (!document.querySelector("dialog[open]")) dispatchEvent(new Event("dialogclosed"));
-      if (after) after();
-    };
-    if (matchMedia("(prefers-reduced-motion: reduce)").matches) {
-      finish();
-    } else {
-      menu.addEventListener("transitionend", (event) => {
-        if (event.target === menu) finish();
-      });
-      setTimeout(finish, 300);
-    }
+    pending = after || null;
+    if (menu.matches(":popover-open")) menu.hidePopover();
   };
-  const menu = el("div", { class: anchor.matches(".icon-btn") ? "menu end" : "menu", role: "menu" }, sections.map((items) => el("div", { class: "menu-section", role: "none" }, items.map((item) => menuItem(item, close)))));
-  dialog.append(menu);
-  dialog.addEventListener("cancel", (event) => {
-    event.preventDefault();
-    close();
-  });
-  dialog.addEventListener("pointerdown", (event) => {
-    if (event.target === dialog) close();
-  });
-  dialog.addEventListener("keydown", (event) => {
-    if (event.key === "Tab") {
-      event.preventDefault();
-      return close();
-    }
-    const items = [...menu.querySelectorAll(".menu-item:not(:disabled)")];
-    const index = items.indexOf(document.activeElement);
-    const next = { ArrowDown: index + 1, ArrowRight: index + 1, ArrowUp: index - 1, ArrowLeft: index - 1, Home: 0, End: items.length - 1 }[event.key];
-    if (next === undefined || !items.length) return;
-    event.preventDefault();
-    items[index < 0 ? 0 : (next + items.length) % items.length].focus();
-  });
-  releaseMenuAnchor();
-  menuAnchor = anchor;
-  anchor.style.anchorName = "--menu-anchor";
-  host.append(dialog);
+  const menu = el(
+    "div",
+    {
+      class: anchor.matches(".icon-btn") ? "menu end" : "menu",
+      popover: "auto",
+      role: "menu",
+      tabIndex: -1,
+      ariaLabel: anchor.ariaLabel || anchor.textContent,
+      ontoggle: (event) => {
+        if (event.newState !== "closed") return;
+        anchor.ariaExpanded = "false";
+        if (openMenu === menu) openMenu = null;
+        menu.remove();
+        if (pending) {
+          const run = pending;
+          pending = null;
+          run();
+        }
+      },
+      onkeydown: (event) => {
+        if (event.key === "Tab") {
+          event.preventDefault();
+          return close();
+        }
+        const items = [...menu.querySelectorAll(".menu-item:not(:disabled)")];
+        const index = items.indexOf(document.activeElement);
+        const next = { ArrowDown: index + 1, ArrowRight: index + 1, ArrowUp: index - 1, ArrowLeft: index - 1, Home: 0, End: items.length - 1 }[event.key];
+        if (next === undefined || !items.length) return;
+        event.preventDefault();
+        items[index < 0 ? 0 : (next + items.length) % items.length].focus();
+      }
+    },
+    sections.map((items) => el("div", { class: "menu-section", role: "none" }, items.map((item) => menuItem(item, close))))
+  );
+  openMenu = menu;
+  document.body.append(menu);
   anchor.ariaExpanded = "true";
-  dialog.showModal();
-  ((keyboard && menu.querySelector(".menu-item:not(:disabled)")) || dialog).focus();
+  menu.showPopover({ source: anchor });
+  ((keyboard && menu.querySelector(".menu-item:not(:disabled)")) || menu).focus();
 }
 
 const readDuration = (raw) => {

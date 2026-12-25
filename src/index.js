@@ -89,7 +89,17 @@ const ORPHANS = [
 
 const TABLES = Object.keys(SCHEMA);
 
-const json = (body, status = 200) => Response.json(body, { status, headers: { "cache-control": "no-store" } });
+const API_HEADERS = {
+  "cache-control": "no-store",
+  "content-security-policy": "default-src 'none'; frame-ancestors 'none'",
+  "cross-origin-resource-policy": "same-origin",
+  "referrer-policy": "no-referrer",
+  vary: "sec-fetch-dest, sec-fetch-mode, sec-fetch-site",
+  "x-content-type-options": "nosniff",
+  "x-frame-options": "DENY"
+};
+
+const json = (body, status = 200) => Response.json(body, { status, headers: API_HEADERS });
 
 function normalizeRow(table, input) {
   const columns = SCHEMA[table];
@@ -502,7 +512,7 @@ export default {
       return await route(request, env, ctx);
     } catch (error) {
       console.error(JSON.stringify({ api_failed: url.pathname, error: String(error && error.message).slice(0, 200) }));
-      return json({ error: "request_failed", detail: String(error && error.message).slice(0, 200) }, 500);
+      return json({ error: "request_failed" }, 500);
     }
   },
 

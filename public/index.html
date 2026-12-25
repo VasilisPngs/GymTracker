@@ -2,11 +2,11 @@
 <html lang="el">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>GymTracker</title>
 <meta name="description" content="Προγράμματα, προπονήσεις με χρονόμετρο διαλείμματος, κάρτες ασκήσεων με τα τωρινά σας κιλά, ιστορικό και στατιστικά.">
-<meta name="theme-color" content="#fcf8f9" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#0e0e0f" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#faf9fe" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0d0e12" media="(prefers-color-scheme: dark)">
 <meta name="color-scheme" content="light dark">
 <script>
 try {
@@ -66,10 +66,11 @@ retint();
 <div id="app">
   <header class="topbar">
     <div id="bar-lead" class="bar-lead"></div>
-    <div class="bar-heading"><h1 id="bar-title" class="bar-title"></h1><span id="bar-subtitle" class="bar-subtitle"></span></div>
+    <div class="bar-heading"><div id="bar-title" class="bar-title"></div><span id="bar-subtitle" class="bar-subtitle"></span></div>
     <div id="bar-actions" class="bar-actions"></div>
   </header>
   <main id="view" class="view"></main>
+  <div id="fab-host" class="fab-host"></div>
   <div id="timer-bar" class="timer-bar" role="toolbar" hidden></div>
   <nav class="navbar" role="tablist">
     <a class="nav-item" role="tab" href="/" data-link data-route="workout">

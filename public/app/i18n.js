@@ -19,6 +19,9 @@ const STRINGS = {
   rename: "Μετονομασία",
   namePlaceholder: "Όνομα",
   all: "Όλες",
+  undo: "Αναίρεση",
+  setDeleted: "Το σετ διαγράφηκε",
+  exerciseRemoved: "Η άσκηση αφαιρέθηκε",
 
   exercisesTitle: "Ασκήσεις",
   newExercise: "Νέα άσκηση",

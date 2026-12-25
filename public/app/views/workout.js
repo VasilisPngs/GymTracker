@@ -1,4 +1,4 @@
-import { el, icon, iconButton, moreButton, stepper, popMenu, confirmDialog, promptDialog, chipStrip, filterChip, setIndex, swipeAction, sortable, formatDuration, emptyState, snackbar } from "../dom.js";
+import { el, icon, iconButton, moreButton, stepper, popMenu, confirmDialog, promptDialog, chipStrip, filterChip, setIndex, swipeAction, sortable, formatDuration, emptyState, snackbar, pageHead, setFab } from "../dom.js";
 import { t, tc, sentences } from "../i18n.js";
 import {
   groupName,
@@ -24,7 +24,8 @@ import {
   deleteWorkoutSet,
   toggleWorkoutSet,
   finishWorkout,
-  discardWorkout
+  discardWorkout,
+  restoreRow
 } from "../store.js";
 import { startRest, stopRest, stopRestForSet, stopRestForExercise, warmAudio } from "../timer.js";
 import { restButton } from "./cards.js";
@@ -111,7 +112,10 @@ function programRow(item, count) {
   return el("div", { class: "list-item manage", "data-key": item.id }, [
     count > 1 ? el("button", { class: "drag-handle", type: "button", ariaLabel: t("moveNamed", { name: owner.name }), ariaHasPopup: "menu", ariaExpanded: "false" }, icon("grip")) : null,
     el("span", { class: "grow" }, [el("div", { text: owner.name }), el("div", { class: "supporting", text: groupName(owner.muscle_group) })]),
-    iconButton("close", t("removeNamed", { name: owner.name }), () => removeFromProgram(item.id))
+    iconButton("close", t("removeNamed", { name: owner.name }), async () => {
+      await removeFromProgram(item.id);
+      snackbar(t("exerciseRemoved"), t("undo"), () => restoreRow("program_exercises", item.id));
+    })
   ]);
 }
 
@@ -119,6 +123,7 @@ function renderPrograms(container) {
   const list = programs();
   const active = selectedProgram();
   container.dataset.title = "GymTracker";
+  container.append(pageHead("GymTracker"));
   if (!active) {
     const state = emptyState(
       "dumbbell",
@@ -140,23 +145,22 @@ function renderPrograms(container) {
   if (list.length > 1) container.append(el("div", { class: "list-bar" }, programChips(list, active)));
   const items = programItems(active.id);
   const taken = new Set(items.map((item) => item.exercise_id));
+  setFab({ icon: "play", label: t("startWorkout"), extended: true, disabled: items.length === 0, onClick: () => begin(active.id) });
   const add = el("button", { class: "list-item action", type: "button", onclick: () => pickExercise(t("addExercise"), (id) => addToProgram(active.id, id), taken) }, [icon("add"), t("addExercise")]);
   container.append(
     el("section", { class: "group" }, [
       list.length > 1 ? null : el("h2", { text: active.title }),
       sortable(el("div", { class: "list" }, [...items.map((item) => programRow(item, items.length)), add]), (ids) => setProgramOrder(active.id, ids))
     ]),
-    el("div", { class: "actions" }, [
-      el("button", { class: "btn wide", type: "button", text: t("startWorkout"), disabled: items.length === 0, onclick: () => begin(active.id) }),
-      el("button", { class: "btn tonal wide", type: "button", text: t("startEmpty"), onclick: () => begin(null) })
-    ])
+    el("div", { class: "actions" }, el("button", { class: "btn tonal wide", type: "button", text: t("startEmpty"), onclick: () => begin(null) }))
   );
 }
 
 function loggedRow(owner, set, index, onProgress) {
-  const dropSet = () => {
+  const dropSet = async () => {
     stopRestForSet(set.id);
-    deleteWorkoutSet(set.id);
+    await deleteWorkoutSet(set.id);
+    snackbar(t("setDeleted"), t("undo"), () => restoreRow("workout_sets", set.id));
   };
   const grid = el("div", { class: set.done_at ? "set-grid done" : "set-grid" }, [
     setIndex(index, dropSet),
