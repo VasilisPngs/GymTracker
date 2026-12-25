@@ -1,4 +1,4 @@
-import { el, icon, iconButton, moreButton, stepper, openDialog, popMenu, confirmDialog, promptDialog, chooseDialog, selectField, chipStrip, filterChip, setIndex, swipeAction, sortable, formatDuration, emptyState, notFound } from "../dom.js";
+import { el, icon, iconButton, moreButton, stepper, openDialog, popMenu, confirmDialog, promptDialog, chooseDialog, selectField, chipStrip, filterChip, setIndex, swipeAction, sortable, formatDuration, emptyState, notFound, snackbar, pageHead, setFab } from "../dom.js";
 import { t, tn, formatter, historyLoss, sentences, weightFormat } from "../i18n.js";
 import {
   groupOrder,
@@ -17,7 +17,8 @@ import {
   setExerciseOrder,
   addSet,
   updateSet,
-  deleteSet
+  deleteSet,
+  restoreRow
 } from "../store.js";
 import { navigate, goBack, currentRoute } from "../router.js";
 import { readLocal, writeLocal } from "../db.js";
@@ -131,13 +132,14 @@ export function renderExercises(container) {
   const stored = readLocal(GROUP_KEY);
   const active = groups.includes(stored) ? stored : null;
   container.dataset.title = t("exercisesTitle");
+  container.append(pageHead(t("exercisesTitle")));
   if (groups.length === 0) {
     const empty = emptyState("dumbbell", t("noExercises"), t("noExercisesHint"), el("button", { class: "btn", type: "button", text: t("newExercise"), onclick: () => openCreator(null) }));
     empty.classList.add("page");
     container.append(empty);
     return;
   }
-  barActions.append(iconButton("add", t("newExercise"), () => openCreator(active)));
+  setFab({ icon: "add", label: t("newExercise"), onClick: () => openCreator(active) });
   if (groups.length > 1) container.append(el("div", { class: "list-bar" }, groupChips(groups, active)));
   for (const group of active ? [active] : groups) {
     const rows = exercisesIn(group);
@@ -214,12 +216,16 @@ function openMenu(row, anchor) {
 }
 
 function setRow(set, index) {
+  const dropSet = async () => {
+    await deleteSet(set.id);
+    snackbar(t("setDeleted"), t("undo"), () => restoreRow("exercise_sets", set.id));
+  };
   const grid = el("div", { class: "set-grid plan" }, [
-    setIndex(index, () => deleteSet(set.id)),
+    setIndex(index, dropSet),
     stepper(set.weight_kg, 2.5, 0, (value) => updateSet(set.id, { weight_kg: value }), { decimal: true, label: `${t("colWeight")}, ${t("setNumber", { n: index + 1 })}` }),
     stepper(set.reps, 1, 0, (value) => updateSet(set.id, { reps: value }), { label: `${t("colReps")}, ${t("setNumber", { n: index + 1 })}` })
   ]);
-  return swipeAction(grid, "trash", () => deleteSet(set.id));
+  return swipeAction(grid, "trash", dropSet);
 }
 
 export function renderExercise(container, params) {
@@ -230,9 +236,10 @@ export function renderExercise(container, params) {
     return;
   }
   const sets = setsOf(row.id);
+  const group = groupName(row.muscle_group);
   barActions.append(moreButton(t("moreOptions"), (event) => openMenu(row, event.currentTarget)));
   container.dataset.title = row.name;
-  container.dataset.subtitle = groupName(row.muscle_group);
+  container.dataset.subtitle = group;
 
   const card = el("div", { class: "exercise-card" });
   if (sets.length > 0) card.append(el("div", { class: "set-grid plan header" }, [el("span", { text: t("colSet") }), el("span", { text: t("colWeight") }), el("span", { text: t("colReps") })]));
@@ -249,6 +256,7 @@ export function renderExercise(container, params) {
       icon(row[column] ? "pencil" : "add")
     ]);
   container.append(
+    pageHead(row.name, group),
     el("section", { class: "group" }, [el("h2", { text: t("setsHeading") }), card]),
     el("section", { class: "group" }, [el("h2", { text: t("machineSettings") }), text("settings", t("machineSettings"), t("addSettings"))]),
     el("section", { class: "group" }, [el("h2", { text: t("notes") }), text("notes", t("notes"), t("addNotes"))])

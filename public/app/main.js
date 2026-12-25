@@ -1,4 +1,4 @@
-import { el, startTooltips, startArrowKeys, keepFocus, closeDialogs, persistentSnackbar } from "./dom.js";
+import { el, setFab, startTooltips, startArrowKeys, keepFocus, closeDialogs, persistentSnackbar } from "./dom.js";
 import { startShell, scrollViewTop, watchBars } from "./shell.js";
 import { initStore, storeEvents } from "./store.js";
 import { startSync, syncEvents, getSyncState } from "./sync.js";
@@ -84,6 +84,7 @@ function render(force = false) {
     view.replaceChildren();
     barLead.replaceChildren();
     barActions.replaceChildren();
+    setFab(null);
     delete view.dataset.title;
     delete view.dataset.subtitle;
     VIEWS[route.name](view, route.params);

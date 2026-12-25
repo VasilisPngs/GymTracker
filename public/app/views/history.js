@@ -1,6 +1,6 @@
-import { el, icon, iconButton, moreButton, stepper, openDialog, popMenu, confirmDialog, emptyState, notFound, setIndex, swipeAction } from "../dom.js";
+import { el, icon, iconButton, moreButton, stepper, openDialog, popMenu, confirmDialog, emptyState, notFound, setIndex, swipeAction, snackbar, pageHead } from "../dom.js";
 import { t, tn, LOCALE, formatter, relativeDay, daysBetween } from "../i18n.js";
-import { workoutHistory, finishedWorkout, updateWorkoutSet, addFinishedWorkoutSet, deleteFinishedWorkoutSet, updateWorkoutDuration, discardWorkout, groupName } from "../store.js";
+import { workoutHistory, finishedWorkout, updateWorkoutSet, addFinishedWorkoutSet, deleteFinishedWorkoutSet, restoreFinishedSet, updateWorkoutDuration, discardWorkout, groupName } from "../store.js";
 import { goBack, previousPath } from "../router.js";
 
 const barLead = document.getElementById("bar-lead");
@@ -39,6 +39,7 @@ export function historyRow(session) {
 export function renderHistory(container) {
   barLead.append(iconButton("back", t("back"), () => goBack("/stats")));
   container.dataset.title = t("historyTitle");
+  container.append(pageHead(t("historyTitle")));
   const sessions = workoutHistory();
   if (sessions.length === 0) {
     const state = emptyState("dumbbell", t("historyEmpty"), t("historyEmptyHint"));
@@ -89,6 +90,7 @@ function recordSet(row, item, set, index, totalSets, parent) {
     if (totalSets <= 1 && !(await confirmDialog(t("deleteWorkout"), t("deleteWorkoutBody"), t("delete")))) return false;
     const removed = await deleteFinishedWorkoutSet(row.id, item.id, set.id);
     if (removed === "workout") goBack(parent);
+    else if (removed) snackbar(t("setDeleted"), t("undo"), () => restoreFinishedSet(item.id, set.id));
     return Boolean(removed);
   };
   const grid = el("div", { class: "set-grid plan" }, [
@@ -112,9 +114,11 @@ export function renderRecord(container, params) {
   barActions.append(moreButton(t("moreOptions"), (event) => recordMenu(row, event.currentTarget, parent)));
   const thisYear = new Date(row.started_at).getFullYear() === new Date().getFullYear();
   const when = formatter(Intl.DateTimeFormat, { weekday: "long", day: "numeric", month: "long", year: thisYear ? undefined : "numeric", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(row.started_at);
-  container.dataset.title = workoutName(session);
-  container.dataset.subtitle = [duration(row), tn(totalSets, "set")].join(" · ");
-  container.append(el("p", { class: "note", text: when }));
+  const title = workoutName(session);
+  const subtitle = [duration(row), tn(totalSets, "set")].join(" · ");
+  container.dataset.title = title;
+  container.dataset.subtitle = subtitle;
+  container.append(pageHead(title, subtitle), el("p", { class: "note", text: when }));
   const sections = session.entries.map(({ item, exercise: owner, sets }) =>
     el("section", { class: "group" }, [
       el("h2", { text: `${owner.name} (${groupName(owner.muscle_group)})` }),

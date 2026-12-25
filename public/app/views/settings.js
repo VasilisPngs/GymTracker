@@ -1,4 +1,4 @@
-import { el, icon, iconButton, snackbar, confirmDialog, chooseDialog, promptDialog, switchInput, sortable, emptyState } from "../dom.js";
+import { el, icon, iconButton, snackbar, confirmDialog, chooseDialog, promptDialog, switchInput, sortable, emptyState, pageHead, setFab } from "../dom.js";
 import { exportData, planImport, applyImport, groupOrder, groupName, setGroupOrder, addGroup, renameGroup, groupNameTaken, deleteGroup, exercisesIn, historyCount } from "../store.js";
 import { t, tn, tc, historyLoss, sentences } from "../i18n.js";
 import { goBack } from "../router.js";
@@ -8,7 +8,6 @@ import { pushSupported, pushEnabled, enablePush, disablePush } from "../push.js"
 import { resting, syncRestPush } from "../timer.js";
 
 const barLead = document.getElementById("bar-lead");
-const barActions = document.getElementById("bar-actions");
 
 const section = (title, content) => el("section", { class: "group" }, [title ? el("h2", { text: title }) : null, content]);
 
@@ -118,6 +117,7 @@ export function renderSettings(container) {
   container.dataset.title = t("settingsTitle");
   const themes = themeModes().map((mode) => ({ value: mode, label: t(`theme${mode[0].toUpperCase()}${mode.slice(1)}`) }));
   container.append(
+    pageHead(t("settingsTitle")),
     section(
       t("preferences"),
       el("div", { class: "list" }, [
@@ -183,9 +183,10 @@ export function renderGroups(container) {
   };
   barLead.append(iconButton("back", t("back"), () => goBack("/settings")));
   container.dataset.title = t("muscleGroups");
+  container.append(pageHead(t("muscleGroups")));
   const groups = groupOrder();
   if (groups.length) {
-    barActions.append(iconButton("add", t("addGroup"), create));
+    setFab({ icon: "add", label: t("addGroup"), onClick: create });
     container.append(section(null, sortable(el("div", { class: "list" }, groups.map((id) => groupRow(id, groups.length))), setGroupOrder)));
     return;
   }

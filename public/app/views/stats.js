@@ -1,4 +1,4 @@
-import { el, icon, iconButton, emptyState, notFound, chipStrip, filterChip, keepFocus } from "../dom.js";
+import { el, icon, iconButton, emptyState, notFound, chipStrip, filterChip, keepFocus, pageHead } from "../dom.js";
 import { t, tn, formatter, number, weightFormat, pluralForm } from "../i18n.js";
 import { recentBreakdown, exerciseProgress, workoutHistory, groupOrder, groupName } from "../store.js";
 import { readLocal, writeLocal } from "../db.js";
@@ -68,6 +68,7 @@ function recentWorkouts() {
 
 export function renderStats(container) {
   container.dataset.title = t("statsTitle");
+  container.append(pageHead(t("statsTitle")));
   const progress = exerciseProgress();
   if (progress.length === 0) {
     const state = emptyState("chart", t("noStats"), t("noStatsHint"));
@@ -143,8 +144,9 @@ export function renderProgress(container, params) {
   const bodyweightSessions = sessions.filter((session) => !weighted(session.best));
   const mixed = weightedSessions.length > 0 && bodyweightSessions.length > 0;
   let mode = weighted(sessions[sessions.length - 1].best) ? "weighted" : "bodyweight";
+  const group = groupName(owner.muscle_group);
   container.dataset.title = owner.name;
-  container.dataset.subtitle = groupName(owner.muscle_group);
+  container.dataset.subtitle = group;
   const axis = formatter(Intl.DateTimeFormat, { day: "numeric", month: "short" });
   const chartSection = el("section", { class: "group" });
   const paintChart = () => {
@@ -197,6 +199,7 @@ export function renderProgress(container, params) {
   };
   paintChart();
   container.append(
+    pageHead(owner.name, group),
     chartSection,
     el("section", { class: "group" }, [
       el("h2", { text: t("statWorkouts") }),

@@ -33,12 +33,30 @@ function paintBars() {
   const root = document.documentElement;
   if (root.classList.contains("locked")) return;
   root.classList.toggle("scrolled", scrollY > 0);
+  root.classList.toggle("collapsed", scrollY > 40);
   const listBar = view.querySelector(".list-bar");
   if (listBar) listBar.classList.toggle("stuck", scrollY > 0 && listBar.getBoundingClientRect().top <= parseFloat(getComputedStyle(listBar).top) + 0.5);
   const title = view.dataset.title || "";
   if (barTitle.textContent !== title) barTitle.textContent = title;
   const subtitle = view.dataset.subtitle || "";
   if (barSubtitle.textContent !== subtitle) barSubtitle.textContent = subtitle;
+  const hasPageHead = Boolean(view.querySelector(":scope > .page-head"));
+  if (hasPageHead) {
+    barTitle.setAttribute("aria-hidden", "true");
+    barSubtitle.setAttribute("aria-hidden", "true");
+    barTitle.removeAttribute("role");
+    barTitle.removeAttribute("aria-level");
+  } else {
+    barTitle.removeAttribute("aria-hidden");
+    barSubtitle.removeAttribute("aria-hidden");
+    if (title) {
+      barTitle.setAttribute("role", "heading");
+      barTitle.setAttribute("aria-level", "1");
+    } else {
+      barTitle.removeAttribute("role");
+      barTitle.removeAttribute("aria-level");
+    }
+  }
 }
 
 export function watchBars() {
@@ -93,9 +111,6 @@ function restoreTop(event) {
 }
 
 export function startShell() {
-  for (const name of ["gesturestart", "gesturechange", "gestureend"]) {
-    addEventListener(name, (event) => event.preventDefault(), { passive: false });
-  }
   addEventListener("scroll", watchBars, { passive: true });
   addEventListener("touchstart", trackDrag, { passive: true });
   addEventListener("touchmove", dismissOnDrag, { passive: true });
