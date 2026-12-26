@@ -27,7 +27,7 @@ import {
   discardWorkout,
   restoreRow
 } from "../store.js";
-import { startRest, stopRest, stopRestForSet, stopRestForExercise, warmAudio } from "../timer.js";
+import { startRest, stopRest, stopRestForSet, stopRestForExercise, restoreRest, warmAudio } from "../timer.js";
 import { restButton } from "./cards.js";
 import { pickExercise } from "./picker.js";
 import { currentRoute, navigate } from "../router.js";
@@ -158,9 +158,12 @@ function renderPrograms(container) {
 
 function loggedRow(owner, set, index, onProgress) {
   const dropSet = async () => {
-    stopRestForSet(set.id);
+    const stoppedRest = stopRestForSet(set.id);
     await deleteWorkoutSet(set.id);
-    snackbar(t("setDeleted"), t("undo"), () => restoreRow("workout_sets", set.id));
+    snackbar(t("setDeleted"), t("undo"), async () => {
+      if (stoppedRest) warmAudio();
+      if ((await restoreRow("workout_sets", set.id)) && stoppedRest) restoreRest(stoppedRest);
+    });
   };
   const grid = el("div", { class: set.done_at ? "set-grid done" : "set-grid" }, [
     setIndex(index, dropSet),

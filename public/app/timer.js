@@ -210,21 +210,30 @@ function adjust(delta) {
   paint();
 }
 
-export function startRest(owner, setId = null) {
-  const seconds = owner.rest_seconds;
-  if (!seconds || seconds <= 0) return;
-  restLabel = owner.name;
-  restExercise = owner.id;
+function runRest(target, label, exerciseId, setId, path) {
+  restLabel = label;
+  restExercise = exerciseId;
   restSet = setId;
-  restPath = location.pathname;
+  restPath = path;
   cancelBefore = 0;
   retryCount = 0;
   warned = false;
   clearRestNotification();
   keepAwake(true);
-  deadline = Date.now() + Math.min(seconds, MAX_REST_S) * 1000;
+  deadline = target;
   tell();
   paint();
+}
+
+export function startRest(owner, setId = null) {
+  const seconds = owner.rest_seconds;
+  if (!seconds || seconds <= 0) return;
+  runRest(Date.now() + Math.min(seconds, MAX_REST_S) * 1000, owner.name, owner.id, setId, location.pathname);
+}
+
+export function restoreRest(saved) {
+  if (!saved || deadline !== null || !(saved.deadline > Date.now())) return;
+  runRest(saved.deadline, saved.label, saved.exercise, saved.set, saved.path);
 }
 
 function end() {
@@ -256,7 +265,10 @@ export function stopRest() {
 }
 
 export function stopRestForSet(setId) {
-  if (deadline !== null && restSet === setId) stopRest();
+  if (deadline === null || restSet !== setId) return null;
+  const saved = { deadline, label: restLabel, exercise: restExercise, set: restSet, path: restPath };
+  stopRest();
+  return saved;
 }
 
 export function stopRestForExercise(exerciseId) {
