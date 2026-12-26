@@ -513,17 +513,18 @@ export async function addFinishedWorkoutSet(itemId) {
 
 export async function restoreRow(table, id) {
   const current = cache[table]?.get(id);
-  if (!current || !current.deleted_at) return;
-  if (table === "exercise_sets" && !exercise(current.exercise_id)) return;
+  if (!current || !current.deleted_at) return false;
+  if (table === "exercise_sets" && !exercise(current.exercise_id)) return false;
   if (table === "program_exercises") {
-    if (!program(current.program_id) || !exercise(current.exercise_id)) return;
-    if (programItems(current.program_id).some((item) => item.exercise_id === current.exercise_id)) return;
+    if (!program(current.program_id) || !exercise(current.exercise_id)) return false;
+    if (programItems(current.program_id).some((item) => item.exercise_id === current.exercise_id)) return false;
   }
   if (table === "workout_sets") {
     const parent = alive(cache.workout_exercises.get(current.workout_exercise_id));
-    if (!parent || !workout(parent.workout_id) || !exercise(parent.exercise_id)) return;
+    if (!parent || !workout(parent.workout_id) || !exercise(parent.exercise_id)) return false;
   }
   await commit([{ table, row: { ...current, deleted_at: null } }]);
+  return true;
 }
 
 export async function restoreFinishedSet(itemId, setId) {
