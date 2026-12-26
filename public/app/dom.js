@@ -562,7 +562,7 @@ export function pageHead(title, subtitle) {
 export function setFab(spec) {
   const host = document.getElementById("fab-host");
   if (!spec) return host.replaceChildren();
-  const { icon: symbol, label, onClick, extended = false, disabled = false } = spec;
+  const { icon: symbol, label, onClick, extended = false } = spec;
   host.replaceChildren(
     el(
       "button",
@@ -570,7 +570,6 @@ export function setFab(spec) {
         class: extended ? "fab extended" : "fab",
         type: "button",
         ariaLabel: label,
-        disabled,
         onclick: onClick
       },
       [icon(symbol), el("span", { class: "fab-label", ariaHidden: "true", text: label })]
@@ -627,6 +626,7 @@ export function snackbar(message, action, onAction) {
   let remaining = action ? 6000 : 4000;
   let started = 0;
   let paused = false;
+  let done = false;
   const drop = () => {
     if (run !== snackbarRun) return;
     node.remove();
@@ -635,13 +635,18 @@ export function snackbar(message, action, onAction) {
     restorePersistent();
   };
   const dismiss = () => {
-    if (run !== snackbarRun) return;
+    if (done || run !== snackbarRun) return false;
+    done = true;
     clearTimeout(snackbarTimer);
     snackbarTimer = 0;
-    if (matchMedia("(prefers-reduced-motion: reduce)").matches) return drop();
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      drop();
+      return true;
+    }
     node.classList.add("leaving");
     node.addEventListener("transitionend", drop, { once: true });
     setTimeout(drop, 600);
+    return true;
   };
   const schedule = () => {
     if (paused || run !== snackbarRun) return;
@@ -664,8 +669,7 @@ export function snackbar(message, action, onAction) {
     message,
     action,
     () => {
-      dismiss();
-      onAction?.();
+      if (dismiss()) onAction?.();
     },
     action ? { onpointerenter: pause, onpointerleave: resume, onfocusin: pause, onfocusout: resume } : {}
   );

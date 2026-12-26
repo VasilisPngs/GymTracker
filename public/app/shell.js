@@ -24,6 +24,8 @@ function syncViewport() {
 }
 
 let barFrame = 0;
+let barDirty = true;
+const topbar = document.querySelector(".topbar");
 const barTitle = document.getElementById("bar-title");
 const barSubtitle = document.getElementById("bar-subtitle");
 const view = document.getElementById("view");
@@ -32,9 +34,13 @@ function paintBars() {
   barFrame = 0;
   const root = document.documentElement;
   if (root.classList.contains("locked")) return;
-  root.classList.toggle("scrolled", scrollY > 0);
+  const scrolled = scrollY > 0;
   const listBar = view.querySelector(".list-bar");
-  if (listBar) listBar.classList.toggle("stuck", scrollY > 0 && listBar.getBoundingClientRect().top <= parseFloat(getComputedStyle(listBar).top) + 0.5);
+  const stuck = Boolean(listBar && scrolled && listBar.getBoundingClientRect().top <= topbar.getBoundingClientRect().bottom + 0.5);
+  root.classList.toggle("scrolled", scrolled);
+  if (listBar) listBar.classList.toggle("stuck", stuck);
+  if (!barDirty) return;
+  barDirty = false;
   const title = view.dataset.title || "";
   if (barTitle.textContent !== title) barTitle.textContent = title;
   const subtitle = view.dataset.subtitle || "";
@@ -58,8 +64,13 @@ function paintBars() {
   }
 }
 
-export function watchBars() {
+function scheduleBars() {
   if (!barFrame) barFrame = requestAnimationFrame(paintBars);
+}
+
+export function watchBars() {
+  barDirty = true;
+  scheduleBars();
 }
 
 export function scrollViewTop() {
@@ -110,7 +121,7 @@ function restoreTop(event) {
 }
 
 export function startShell() {
-  addEventListener("scroll", watchBars, { passive: true });
+  addEventListener("scroll", scheduleBars, { passive: true });
   addEventListener("touchstart", trackDrag, { passive: true });
   addEventListener("touchmove", dismissOnDrag, { passive: true });
   requestAnimationFrame(() => setTimeout(syncViewport));

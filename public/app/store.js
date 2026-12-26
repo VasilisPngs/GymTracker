@@ -513,13 +513,24 @@ export async function addFinishedWorkoutSet(itemId) {
 
 export async function restoreRow(table, id) {
   const current = cache[table]?.get(id);
-  if (current && current.deleted_at) await commit([{ table, row: { ...current, deleted_at: null } }]);
+  if (!current || !current.deleted_at) return;
+  if (table === "exercise_sets" && !exercise(current.exercise_id)) return;
+  if (table === "program_exercises") {
+    if (!program(current.program_id) || !exercise(current.exercise_id)) return;
+    if (programItems(current.program_id).some((item) => item.exercise_id === current.exercise_id)) return;
+  }
+  if (table === "workout_sets") {
+    const parent = alive(cache.workout_exercises.get(current.workout_exercise_id));
+    if (!parent || !workout(parent.workout_id) || !exercise(parent.exercise_id)) return;
+  }
+  await commit([{ table, row: { ...current, deleted_at: null } }]);
 }
 
 export async function restoreFinishedSet(itemId, setId) {
-  const entries = [];
   const item = cache.workout_exercises.get(itemId);
-  if (item && item.deleted_at) entries.push({ table: "workout_exercises", row: { ...item, deleted_at: null } });
+  if (!item || !workout(item.workout_id) || !exercise(item.exercise_id)) return;
+  const entries = [];
+  if (item.deleted_at) entries.push({ table: "workout_exercises", row: { ...item, deleted_at: null } });
   const set = cache.workout_sets.get(setId);
   if (set && set.deleted_at) entries.push({ table: "workout_sets", row: { ...set, deleted_at: null } });
   if (entries.length) await commit(entries);

@@ -145,7 +145,7 @@ function renderPrograms(container) {
   if (list.length > 1) container.append(el("div", { class: "list-bar" }, programChips(list, active)));
   const items = programItems(active.id);
   const taken = new Set(items.map((item) => item.exercise_id));
-  setFab({ icon: "play", label: t("startWorkout"), extended: true, disabled: items.length === 0, onClick: () => begin(active.id) });
+  if (items.length > 0) setFab({ icon: "play", label: t("startWorkout"), extended: true, onClick: () => begin(active.id) });
   const add = el("button", { class: "list-item action", type: "button", onclick: () => pickExercise(t("addExercise"), (id) => addToProgram(active.id, id), taken) }, [icon("add"), t("addExercise")]);
   container.append(
     el("section", { class: "group" }, [
