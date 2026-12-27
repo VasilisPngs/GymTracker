@@ -147,7 +147,8 @@ export function renderExercises(container) {
     const list = el("div", { class: "list" }, rows.map((row) => exerciseRow(row, draggable)));
     return el("section", { class: "group" }, [el("h2", { text: groupName(group) }), draggable ? sortable(list, (ids) => setExerciseOrder(group, ids)) : list]);
   });
-  container.append(!active && sections.length > 1 ? el("div", { class: "group-grid" }, sections) : el("div", { class: "stack" }, sections));
+  if (!active && sections.length > 1) container.append(el("div", { class: "group-grid" }, sections));
+  else container.append(...sections);
 }
 
 async function editText(row, column, title) {

@@ -148,7 +148,7 @@ function renderPrograms(container) {
   if (items.length > 0) setFab({ icon: "play", label: t("startWorkout"), extended: true, onClick: () => begin(active.id) });
   const add = el("button", { class: "list-item action", type: "button", onclick: () => pickExercise(t("addExercise"), (id) => addToProgram(active.id, id), taken) }, [icon("add"), t("addExercise")]);
   const detail = el("section", { class: "group" }, [
-    el("h2", { class: list.length > 1 ? "pane-title" : "", text: active.title }),
+    el("h2", { class: list.length > 1 ? "pane-title" : null, text: active.title }),
     sortable(el("div", { class: "list" }, [...items.map((item) => programRow(item, items.length)), add]), (ids) => setProgramOrder(active.id, ids))
   ]);
   const emptyAction = el("div", { class: "actions" }, el("button", { class: "btn tonal wide", type: "button", text: t("startEmpty"), onclick: () => begin(null) }));
@@ -176,7 +176,7 @@ function renderPrograms(container) {
         )
       )
     ]);
-    container.append(el("div", { class: "panes list-detail" }, [programsPane, el("div", { class: "pane-main" }, [detail, emptyAction])]));
+    container.append(el("div", { class: "panes" }, [programsPane, el("div", { class: "pane-main" }, [detail, emptyAction])]));
     return;
   }
   container.append(detail, emptyAction);

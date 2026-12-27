@@ -2301,7 +2301,6 @@ body:has(.timer-bar:not([hidden])) .snackbar-host {
 .panes,
 .pane-fixed,
 .pane-main,
-.stack,
 .card-grid,
 .group-grid {
   display: contents;

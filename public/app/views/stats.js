@@ -129,7 +129,7 @@ export function renderStats(container) {
     );
   };
   paintProgress();
-  container.append(el("div", { class: "panes stats-panes" }, [el("div", { class: "pane-fixed" }, lead), el("div", { class: "pane-main" }, progressSection)]));
+  container.append(el("div", { class: "panes" }, [el("div", { class: "pane-fixed" }, lead), el("div", { class: "pane-main" }, progressSection)]));
 }
 
 export function renderProgress(container, params) {
