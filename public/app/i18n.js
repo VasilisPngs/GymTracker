@@ -89,6 +89,7 @@ const STRINGS = {
   timerSkip: "Παράβλεψη",
 
   workoutTitle: "Προπόνηση",
+  programsTitle: "Προγράμματα",
   newProgram: "Νέο πρόγραμμα",
   noPrograms: "Κανένα πρόγραμμα ακόμα",
   noProgramsHint: "Φτιάξτε ένα πρόγραμμα με τις ασκήσεις μιας μέρας",

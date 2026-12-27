@@ -1,5 +1,5 @@
 import { el, icon, iconButton, moreButton, stepper, popMenu, confirmDialog, promptDialog, chipStrip, filterChip, setIndex, swipeAction, sortable, formatDuration, emptyState, snackbar, pageHead, setFab } from "../dom.js";
-import { t, tc, sentences } from "../i18n.js";
+import { t, tc, tn, sentences } from "../i18n.js";
 import {
   groupName,
   exercise,
@@ -142,18 +142,44 @@ function renderPrograms(container) {
     iconButton("add", t("newProgram"), newProgram),
     moreButton(t("moreOptions"), (event) => programMenu(active, event.currentTarget))
   );
-  if (list.length > 1) container.append(el("div", { class: "list-bar" }, programChips(list, active)));
+  if (list.length > 1) container.append(el("div", { class: "list-bar program-chips" }, programChips(list, active)));
   const items = programItems(active.id);
   const taken = new Set(items.map((item) => item.exercise_id));
   if (items.length > 0) setFab({ icon: "play", label: t("startWorkout"), extended: true, onClick: () => begin(active.id) });
   const add = el("button", { class: "list-item action", type: "button", onclick: () => pickExercise(t("addExercise"), (id) => addToProgram(active.id, id), taken) }, [icon("add"), t("addExercise")]);
-  container.append(
-    el("section", { class: "group" }, [
-      list.length > 1 ? null : el("h2", { text: active.title }),
-      sortable(el("div", { class: "list" }, [...items.map((item) => programRow(item, items.length)), add]), (ids) => setProgramOrder(active.id, ids))
-    ]),
-    el("div", { class: "actions" }, el("button", { class: "btn tonal wide", type: "button", text: t("startEmpty"), onclick: () => begin(null) }))
-  );
+  const detail = el("section", { class: "group" }, [
+    el("h2", { class: list.length > 1 ? "pane-title" : "", text: active.title }),
+    sortable(el("div", { class: "list" }, [...items.map((item) => programRow(item, items.length)), add]), (ids) => setProgramOrder(active.id, ids))
+  ]);
+  const emptyAction = el("div", { class: "actions" }, el("button", { class: "btn tonal wide", type: "button", text: t("startEmpty"), onclick: () => begin(null) }));
+  if (list.length > 1) {
+    const programsPane = el("section", { class: "group pane-fixed programs-pane" }, [
+      el("h2", { text: t("programsTitle") }),
+      el(
+        "div",
+        { class: "list" },
+        list.map((row) =>
+          el(
+            "button",
+            {
+              class: row.id === active.id ? "list-item action selected" : "list-item action",
+              type: "button",
+              ariaCurrent: row.id === active.id ? "true" : null,
+              onclick: () => {
+                if (row.id === active.id) return;
+                writeLocal(PROGRAM_KEY, row.id);
+                navigate("/");
+              }
+            },
+            el("span", { class: "grow" }, [el("div", { text: row.title }), el("div", { class: "supporting", text: tn(programItems(row.id).length, "exercise") })])
+          )
+        )
+      )
+    ]);
+    container.append(el("div", { class: "panes list-detail" }, [programsPane, el("div", { class: "pane-main" }, [detail, emptyAction])]));
+    return;
+  }
+  container.append(detail, emptyAction);
 }
 
 function loggedRow(owner, set, index, onProgress) {
@@ -310,8 +336,9 @@ function renderActive(container, row) {
     resumeClock = tick;
     tick();
   }
-  items.forEach((item, index) => container.append(itemBlock(item, index, items.length, paintSubtitle)));
-  container.append(el("button", { class: "list-item action", type: "button", onclick: () => pickExercise(t("addExercise"), (id) => addToWorkout(row.id, id), new Set(items.map((item) => item.exercise_id))) }, [icon("add"), t("addExercise")]));
+  if (items.length > 1) container.append(el("div", { class: "card-grid" }, items.map((item, index) => itemBlock(item, index, items.length, paintSubtitle))));
+  else if (items.length === 1) container.append(itemBlock(items[0], 0, 1, paintSubtitle));
+  container.append(el("button", { class: "list-item action add-row", type: "button", onclick: () => pickExercise(t("addExercise"), (id) => addToWorkout(row.id, id), new Set(items.map((item) => item.exercise_id))) }, [icon("add"), t("addExercise")]));
 }
 
 export function renderWorkout(container) {

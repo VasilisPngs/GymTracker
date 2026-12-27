@@ -92,7 +92,7 @@ self.addEventListener("push", (event) => {
         body: notification.body,
         lang: notification.lang,
         ...(notification.tag ? { tag: notification.tag, renotify: true } : {}),
-        icon: "/icons/icon-192.png",
+        icon: "/icons/icon-512.png",
         silent: Boolean(notification.silent),
         data: { navigate: notification.navigate || "/" }
       });

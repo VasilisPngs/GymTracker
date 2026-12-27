@@ -707,7 +707,7 @@ input:focus-visible {
   gap: 2px;
 }
 
-.view > .group > .list:not(.sorting) > .list-item {
+.group > .list:not(.sorting) > .list-item {
   content-visibility: auto;
   contain-intrinsic-size: auto 4.5rem;
 }
@@ -2056,22 +2056,22 @@ body:has(.timer-bar:not([hidden])) .snackbar-host {
 .stat {
   display: flex;
   flex-direction: column;
-  gap: 4px;
-  padding: 16px;
-  border-radius: 12px;
-  background: var(--md-surface-container-highest);
+  gap: 6px;
+  padding: 16px 20px;
+  border-radius: 16px;
+  background: var(--md-surface-container);
 }
 
 .stat-value {
   display: flex;
-  align-items: baseline;
+  align-items: center;
   justify-content: space-between;
   gap: 8px;
 }
 
 .stat-value b {
-  font: 500 2.25rem/2.75rem var(--md-font);
-  letter-spacing: 0;
+  font: 600 2.25rem/2.75rem var(--md-font);
+  letter-spacing: -0.015em;
   font-variant-numeric: tabular-nums;
 }
 
@@ -2087,39 +2087,73 @@ body:has(.timer-bar:not([hidden])) .snackbar-host {
   align-items: center;
   gap: 2px;
   color: var(--md-on-surface-variant);
-  font: 500 0.875rem/1.25rem var(--md-font);
-  letter-spacing: 0.006rem;
+  font: 500 0.75rem/1rem var(--md-font);
+  letter-spacing: 0.025rem;
+}
+
+.delta.up,
+.delta.down {
+  padding: 4px 8px 4px 6px;
+  border-radius: 999px;
+}
+
+.delta.up {
+  background: var(--md-secondary-container);
+  color: var(--md-on-secondary-container);
+}
+
+.delta.down {
+  background: var(--md-surface-container-highest);
+  color: var(--md-on-surface-variant);
 }
 
 .delta .icon {
-  width: 16px;
-  height: 16px;
+  width: 14px;
+  height: 14px;
+}
+
+.chart-grad-top {
+  stop-color: var(--md-primary);
+  stop-opacity: 0.24;
+}
+
+.chart-grad-bottom {
+  stop-color: var(--md-primary);
+  stop-opacity: 0;
 }
 
 .spark {
   flex: none;
-  width: 64px;
-  height: 28px;
+  width: 72px;
+  height: 32px;
+  overflow: visible;
 }
 
-.spark path {
+.spark .line {
   fill: none;
   stroke: var(--md-primary);
-  stroke-width: 2;
+  stroke-width: 2.25;
+  stroke-linecap: round;
+  stroke-linejoin: round;
 }
 
 .spark .area {
-  fill: var(--md-primary-container);
   stroke: none;
+}
+
+.spark-end {
+  fill: var(--md-primary);
+  stroke: var(--md-surface-container);
+  stroke-width: 1.5;
 }
 
 .chart-card {
   display: flex;
   flex-direction: column;
-  gap: 8px;
-  padding: 16px;
-  border-radius: 12px;
-  background: var(--md-surface-container-highest);
+  gap: 12px;
+  padding: 20px;
+  border-radius: 16px;
+  background: var(--md-surface-container);
 }
 
 .chart-head {
@@ -2128,30 +2162,47 @@ body:has(.timer-bar:not([hidden])) .snackbar-host {
   gap: 4px;
 }
 
+.chart-head > .supporting:first-child {
+  font: 500 0.875rem/1.25rem var(--md-font);
+  letter-spacing: 0.006rem;
+}
+
 .chart-value {
   display: flex;
   align-items: baseline;
-  gap: 4px;
+  gap: 6px;
 }
 
 .chart-value b {
-  font: 500 2.25rem/2.75rem var(--md-font);
-  letter-spacing: 0;
+  font: 600 2.25rem/2.75rem var(--md-font);
+  letter-spacing: -0.015em;
   font-variant-numeric: tabular-nums;
+}
+
+.chart-value .supporting {
+  font: 500 1rem/1.5rem var(--md-font);
+  letter-spacing: 0.0094rem;
 }
 
 .chart {
   position: relative;
   height: 14rem;
-  margin-top: 8px;
+  margin-top: 4px;
+  border-radius: 12px;
+  cursor: crosshair;
   touch-action: pan-y;
   user-select: none;
   -webkit-touch-callout: none;
 }
 
+.chart:focus-visible {
+  outline: 3px solid var(--md-secondary);
+  outline-offset: 6px;
+}
+
 .chart-plot {
   position: absolute;
-  inset: 8px 44px 28px 0;
+  inset: 10px 44px 28px 2px;
 }
 
 .chart-plot svg {
@@ -2165,13 +2216,12 @@ body:has(.timer-bar:not([hidden])) .snackbar-host {
 .chart-plot .line {
   fill: none;
   stroke: var(--md-primary);
-  stroke-width: 2;
+  stroke-width: 2.5;
   stroke-linejoin: round;
   stroke-linecap: round;
 }
 
 .chart-plot .area {
-  fill: var(--md-primary-container);
   stroke: none;
 }
 
@@ -2179,13 +2229,18 @@ body:has(.timer-bar:not([hidden])) .snackbar-host {
   position: absolute;
   left: 0;
   right: 0;
-  height: 1px;
-  background: var(--md-outline-variant);
+  height: 0;
+  border-top: 1px dashed color-mix(in srgb, var(--md-outline-variant) 80%, transparent);
+}
+
+.chart-tick.base {
+  border-top-style: solid;
+  border-top-color: var(--md-outline-variant);
 }
 
 .chart-tick span {
   position: absolute;
-  left: calc(100% + 8px);
+  left: calc(100% + 10px);
   top: 0;
   color: var(--md-on-surface-variant);
   font: 500 0.6875rem/1rem var(--md-font);
@@ -2200,12 +2255,13 @@ body:has(.timer-bar:not([hidden])) .snackbar-host {
   margin: -4px 0 0 -4px;
   border-radius: 50%;
   background: var(--md-primary);
-  box-shadow: 0 0 0 2px var(--md-surface-container-highest);
-  transition: transform var(--md-fast-spatial), opacity var(--md-fast-effects);
+  box-shadow: 0 0 0 2px var(--md-surface-container);
+  transition: transform var(--md-fast-spatial), box-shadow var(--md-fast-effects), opacity var(--md-fast-effects);
 }
 
 .chart-dot.on {
-  transform: scale(1.5);
+  transform: scale(1.45);
+  box-shadow: 0 0 0 2px var(--md-surface-container), 0 0 0 6px color-mix(in srgb, var(--md-primary) 22%, transparent);
 }
 
 .chart.dense .chart-dot:not(.on) {
@@ -2214,11 +2270,10 @@ body:has(.timer-bar:not([hidden])) .snackbar-host {
 
 .chart-rule {
   position: absolute;
-  top: -8px;
+  top: -10px;
   bottom: 0;
-  width: 1px;
-  margin-left: -0.5px;
-  background: var(--md-on-surface-variant);
+  width: 0;
+  border-left: 1.5px dashed color-mix(in srgb, var(--md-primary) 60%, transparent);
   opacity: 0;
   transition: opacity var(--md-fast-effects);
 }
@@ -2229,7 +2284,7 @@ body:has(.timer-bar:not([hidden])) .snackbar-host {
 
 .chart-axis {
   position: absolute;
-  left: 0;
+  left: 2px;
   right: 44px;
   bottom: 0;
   display: flex;
@@ -2241,6 +2296,148 @@ body:has(.timer-bar:not([hidden])) .snackbar-host {
 
 .chart-axis.single {
   justify-content: center;
+}
+
+.panes,
+.pane-fixed,
+.pane-main,
+.stack,
+.card-grid,
+.group-grid {
+  display: contents;
+}
+
+.programs-pane,
+.pane-title {
+  display: none;
+}
+
+@media (width >= 1200px) {
+  :root:has(.panes, .card-grid, .group-grid) {
+    --column: 1180px;
+  }
+
+  .program-chips {
+    display: none;
+  }
+
+  .programs-pane {
+    display: flex;
+    position: sticky;
+    top: calc(var(--topbar) + 8px);
+  }
+
+  .pane-title {
+    display: block;
+  }
+
+  .panes {
+    display: grid;
+    grid-template-columns: 360px minmax(0, 1fr);
+    gap: 24px;
+    align-items: start;
+  }
+
+  .panes.supporting-panes {
+    grid-template-columns: minmax(0, 1fr) 360px;
+  }
+
+  .pane-fixed,
+  .pane-main {
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
+    min-width: 0;
+  }
+
+  .card-grid,
+  .group-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 24px;
+    align-items: start;
+  }
+
+  .list > .list-item.selected,
+  .list > .list-item.selected:not(:disabled):hover {
+    border-radius: 16px;
+    background: var(--md-secondary-container);
+    color: var(--md-on-secondary-container);
+    font-weight: 500;
+  }
+
+  .list-item.selected .supporting {
+    color: var(--md-on-secondary-container);
+    font-weight: 400;
+  }
+
+  .list-item.selected::after {
+    background: var(--md-on-secondary-container);
+  }
+
+  .list-item.selected > .ripple {
+    color: var(--md-on-secondary-container);
+  }
+
+  .add-row {
+    max-width: 412px;
+  }
+
+  .chart {
+    height: 18rem;
+  }
+}
+
+@media (width >= 1600px) {
+  :root:has(.panes, .card-grid, .group-grid) {
+    --column: 1520px;
+  }
+
+  .panes {
+    grid-template-columns: 412px minmax(0, 1fr);
+  }
+
+  .panes.supporting-panes {
+    grid-template-columns: minmax(0, 1fr) 412px;
+  }
+
+  .group-grid:has(> :nth-child(3)) {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .progress-grid:has(> :nth-child(2)) {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+    align-items: stretch;
+  }
+
+  .progress-grid:has(> :nth-child(2)) > .list-item,
+  .progress-grid:has(> :nth-child(2)) > .list-item.action:not(:disabled):hover {
+    border-radius: 16px;
+  }
+
+  .chart {
+    height: 22rem;
+  }
+}
+
+@media (width >= 2200px) {
+  :root:has(.panes, .card-grid, .group-grid) {
+    --column: 1920px;
+  }
+
+  .card-grid:has(> :nth-child(3)) {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .group-grid:has(> :nth-child(4)) {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+
+  .progress-grid:has(> :nth-child(3)) {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
 }
 
 @position-try --menu-below-start {
@@ -2621,7 +2818,9 @@ body:has(.timer-bar:not([hidden])) .snackbar-host {
   .stepper input,
   .list-item,
   .swipe > :last-child,
-  .list.sorting > * {
+  .list.sorting > *,
+  .chart-dot,
+  .chart-rule {
     animation: none;
     transition: none;
   }
@@ -2637,10 +2836,17 @@ body:has(.timer-bar:not([hidden])) .snackbar-host {
   .exercise-card,
   .stat,
   .chart-card,
+  .delta.up,
+  .delta.down,
   .timer-bar,
   .check,
   .stepper input {
     border: 1px solid CanvasText;
+  }
+
+  .chart-dot {
+    background: Highlight;
+    forced-color-adjust: none;
   }
 
   .btn:not(.text),

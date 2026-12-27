@@ -48,9 +48,10 @@ export function renderHistory(container) {
     return;
   }
   const format = formatter(Intl.DateTimeFormat, { month: "long", year: "numeric" });
-  for (const [label, list] of Map.groupBy(sessions, (session) => format.format(session.workout.started_at))) {
-    container.append(el("section", { class: "group" }, [el("h2", { text: label }), el("div", { class: "list" }, list.map(historyRow))]));
-  }
+  const months = [...Map.groupBy(sessions, (session) => format.format(session.workout.started_at))].map(([label, list]) =>
+    el("section", { class: "group" }, [el("h2", { text: label }), el("div", { class: "list" }, list.map(historyRow))])
+  );
+  container.append(months.length > 1 ? el("div", { class: "group-grid" }, months) : months[0]);
 }
 
 function parentPath() {
@@ -129,5 +130,5 @@ export function renderRecord(container, params) {
       ])
     ])
   );
-  container.append(...sections, el("div", { class: "footer" }, [icon("info"), el("p", { text: t("recordNote") })]));
+  container.append(sections.length > 1 ? el("div", { class: "card-grid" }, sections) : sections[0], el("div", { class: "footer" }, [icon("info"), el("p", { text: t("recordNote") })]));
 }

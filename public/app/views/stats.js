@@ -17,7 +17,7 @@ function delta(value, before) {
   if (before === null) return null;
   const change = tenths(tenths(value) - tenths(before));
   if (change === 0) return el("span", { class: "delta", text: "–" });
-  return el("span", { class: "delta num" }, [change > 0 ? icon("arrowUp", t("increase")) : icon("arrowDown", t("decrease")), number(Math.abs(change))]);
+  return el("span", { class: `delta num ${change > 0 ? "up" : "down"}` }, [change > 0 ? icon("arrowUp", t("increase")) : icon("arrowDown", t("decrease")), number(Math.abs(change))]);
 }
 
 function stat(label, value, before) {
@@ -77,19 +77,19 @@ export function renderStats(container) {
     return;
   }
   const { current, baseline } = recentBreakdown();
-  container.append(
+  const lead = [
     el("section", { class: "group" }, [
       el("h2", { text: t("lastWeek") }),
       el("div", { class: "stat-grid" }, [stat(t("statWorkouts"), current.workouts, baseline ? baseline.workouts : null), stat(t("statSets"), current.sets, baseline ? baseline.sets : null)])
     ]),
     recentWorkouts()
-  );
+  ];
   const before = baseline ? baseline.byGroup : {};
   const groups = [...new Set([...Object.keys(current.byGroup), ...Object.keys(before)])].sort(
     (a, b) => (current.byGroup[b] || 0) - (current.byGroup[a] || 0) || (before[b] || 0) - (before[a] || 0)
   );
   if (groups.length) {
-    container.append(
+    lead.push(
       el("section", { class: "group" }, [
         el("h2", { text: t("setsPerGroup") }),
         el(
@@ -124,12 +124,12 @@ export function renderStats(container) {
     const shown = active ? progress.filter((entry) => entry.exercise.muscle_group === active) : progress;
     keepFocus(progressSection, () =>
       progressSection.replaceChildren(
-        ...[el("h2", { text: t("progressPerExercise") }), chips, el("div", { class: "list" }, shown.map(progressRow))].filter(Boolean)
+        ...[el("h2", { text: t("progressPerExercise") }), chips, el("div", { class: "list progress-grid" }, shown.map(progressRow))].filter(Boolean)
       )
     );
   };
   paintProgress();
-  container.append(progressSection);
+  container.append(el("div", { class: "panes stats-panes" }, [el("div", { class: "pane-fixed" }, lead), el("div", { class: "pane-main" }, progressSection)]));
 }
 
 export function renderProgress(container, params) {
@@ -168,6 +168,8 @@ export function renderProgress(container, params) {
       format: (tick) => formatter(Intl.NumberFormat, { maximumFractionDigits: 2 }).format(tick),
       whole: mode !== "weighted",
       axis: (time) => axis.format(time),
+      label: mode === "weighted" ? t("heaviestSet") : t("mostReps"),
+      describe: (index) => `${setLabel(active[index].best)}, ${dayLabel(active[index].at)}`,
       onSelect: (index) => show(index === null ? latest : active[index])
     });
     const chips = mixed
@@ -200,20 +202,24 @@ export function renderProgress(container, params) {
   paintChart();
   container.append(
     pageHead(owner.name, group),
-    chartSection,
-    el("section", { class: "group" }, [
-      el("h2", { text: t("statWorkouts") }),
-      el(
-        "div",
-        { class: "list" },
-        sessions
-          .toReversed()
-          .map((session) =>
-            el("a", { class: "list-item action", href: `/stats/workout/${session.workout}`, "data-link": "" }, [
-              el("span", { class: "grow" }, [el("div", { text: setLabel(session.best) }), el("div", { class: "supporting", text: dayLabel(session.at) })])
-            ])
+    el("div", { class: "panes supporting-panes" }, [
+      el("div", { class: "pane-main" }, chartSection),
+      el("div", { class: "pane-fixed" }, [
+        el("section", { class: "group" }, [
+          el("h2", { text: t("statWorkouts") }),
+          el(
+            "div",
+            { class: "list" },
+            sessions
+              .toReversed()
+              .map((session) =>
+                el("a", { class: "list-item action", href: `/stats/workout/${session.workout}`, "data-link": "" }, [
+                  el("span", { class: "grow" }, [el("div", { text: setLabel(session.best) }), el("div", { class: "supporting", text: dayLabel(session.at) })])
+                ])
+              )
           )
-      )
+        ])
+      ])
     ])
   );
 }

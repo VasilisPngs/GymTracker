@@ -141,14 +141,13 @@ export function renderExercises(container) {
   }
   setFab({ icon: "add", label: t("newExercise"), onClick: () => openCreator(active) });
   if (groups.length > 1) container.append(el("div", { class: "list-bar" }, groupChips(groups, active)));
-  for (const group of active ? [active] : groups) {
+  const sections = (active ? [active] : groups).map((group) => {
     const rows = exercisesIn(group);
     const draggable = rows.length > 1;
     const list = el("div", { class: "list" }, rows.map((row) => exerciseRow(row, draggable)));
-    container.append(
-      el("section", { class: "group" }, [el("h2", { text: groupName(group) }), draggable ? sortable(list, (ids) => setExerciseOrder(group, ids)) : list])
-    );
-  }
+    return el("section", { class: "group" }, [el("h2", { text: groupName(group) }), draggable ? sortable(list, (ids) => setExerciseOrder(group, ids)) : list]);
+  });
+  container.append(!active && sections.length > 1 ? el("div", { class: "group-grid" }, sections) : el("div", { class: "stack" }, sections));
 }
 
 async function editText(row, column, title) {
@@ -257,8 +256,12 @@ export function renderExercise(container, params) {
     ]);
   container.append(
     pageHead(row.name, group),
-    el("section", { class: "group" }, [el("h2", { text: t("setsHeading") }), card]),
-    el("section", { class: "group" }, [el("h2", { text: t("machineSettings") }), text("settings", t("machineSettings"), t("addSettings"))]),
-    el("section", { class: "group" }, [el("h2", { text: t("notes") }), text("notes", t("notes"), t("addNotes"))])
+    el("div", { class: "panes supporting-panes" }, [
+      el("div", { class: "pane-main" }, el("section", { class: "group" }, [el("h2", { text: t("setsHeading") }), card])),
+      el("div", { class: "pane-fixed" }, [
+        el("section", { class: "group" }, [el("h2", { text: t("machineSettings") }), text("settings", t("machineSettings"), t("addSettings"))]),
+        el("section", { class: "group" }, [el("h2", { text: t("notes") }), text("notes", t("notes"), t("addNotes"))])
+      ])
+    ])
   );
 }
