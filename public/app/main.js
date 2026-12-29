@@ -45,7 +45,7 @@ const positions = new Map();
 function isEditing() {
   const active = document.activeElement;
   if (view.querySelector(".swiping, .sorting")) return true;
-  return Boolean(active) && view.contains(active) && ["INPUT", "TEXTAREA"].includes(active.tagName);
+  return Boolean(active) && view.contains(active) && active.matches("input:not([type=checkbox],[type=radio]), textarea");
 }
 
 function render(force = false) {
@@ -145,13 +145,13 @@ function watchServiceWorker() {
     let checkedAt = Date.now();
     addEventListener("visibilitychange", () => {
       if (document.visibilityState !== "visible") return;
-      if (updated && !resting() && !isEditing() && !document.querySelector("dialog[open]")) return location.reload();
+      if (updated && !resting() && !isEditing() && !document.querySelector("dialog[open]:not(.retint)")) return location.reload();
       if (Date.now() - checkedAt < UPDATE_CHECK_MS) return;
       checkedAt = Date.now();
       registration.update().catch(() => {});
     });
   });
-  navigator.serviceWorker.register(swScriptUrl());
+  navigator.serviceWorker.register(swScriptUrl()).catch(() => {});
 }
 
 function renderDeferred() {

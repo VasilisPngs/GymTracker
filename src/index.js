@@ -153,16 +153,16 @@ function buildDeletes(table, ids) {
   return statements;
 }
 
-function buildTombstones(table, gone) {
-  const perStatement = Math.max(1, Math.floor(MAX_BOUND_PARAMS / 3));
+function buildTombstones(table, gone, recordedAt) {
+  const perStatement = Math.max(1, Math.floor(MAX_BOUND_PARAMS / 4));
   const statements = [];
   for (let i = 0; i < gone.length; i += perStatement) {
     const chunk = gone.slice(i, i + perStatement);
-    const placeholders = chunk.map(() => "(?, ?, ?, (SELECT value FROM sync_rev WHERE id = 1))").join(", ");
+    const placeholders = chunk.map(() => "(?, ?, ?, (SELECT value FROM sync_rev WHERE id = 1), ?)").join(", ");
     const params = [];
-    for (const entry of chunk) params.push(table, entry.id, entry.deleted_at);
+    for (const entry of chunk) params.push(table, entry.id, entry.deleted_at, recordedAt);
     statements.push({
-      sql: `INSERT INTO tombstones (table_name, id, deleted_at, rev) VALUES ${placeholders} ON CONFLICT(table_name, id) DO UPDATE SET deleted_at = MAX(tombstones.deleted_at, excluded.deleted_at), rev = excluded.rev`,
+      sql: `INSERT INTO tombstones (table_name, id, deleted_at, rev, recorded_at) VALUES ${placeholders} ON CONFLICT(table_name, id) DO UPDATE SET deleted_at = MAX(tombstones.deleted_at, excluded.deleted_at), rev = excluded.rev, recorded_at = excluded.recorded_at`,
       params
     });
   }
@@ -189,6 +189,7 @@ async function sync(request, env) {
   } catch {
     return json({ error: "invalid_json" }, 400);
   }
+  if (!payload || typeof payload !== "object" || Array.isArray(payload)) return json({ error: "invalid_json" }, 400);
 
   const mutations = Array.isArray(payload.mutations) ? payload.mutations : [];
   if (mutations.length > MAX_MUTATIONS) return json({ error: "too_many_mutations" }, 413);
@@ -225,36 +226,51 @@ async function sync(request, env) {
   if (rejected.length > 0) logError({ kind: "sync", message: `${rejected.length} rows rejected`, stack: rejected.slice(0, 5).join("\n"), route: "/api/sync" });
 
   const lookupQueries = [];
-  const lookupTables = [];
+  const lookupMeta = [];
   for (const [table, rows] of grouped) {
+    const allIds = [...rows.keys()];
+    for (let i = 0; i < allIds.length; i += MAX_BOUND_PARAMS) {
+      const chunk = allIds.slice(i, i + MAX_BOUND_PARAMS);
+      lookupMeta.push({ kind: "existing", table });
+      lookupQueries.push(env.DB.prepare(`SELECT * FROM ${table} WHERE id IN (${chunk.map(() => "?").join(", ")})`).bind(...chunk));
+    }
     const keptIds = [...rows.values()].filter((row) => !row.deleted).map((row) => row.id);
     const perQuery = Math.max(1, MAX_BOUND_PARAMS - 1);
     for (let i = 0; i < keptIds.length; i += perQuery) {
       const chunk = keptIds.slice(i, i + perQuery);
-      lookupTables.push(table);
+      lookupMeta.push({ kind: "tombstone", table });
       lookupQueries.push(env.DB.prepare(`SELECT id, deleted_at FROM tombstones WHERE table_name = ? AND id IN (${chunk.map(() => "?").join(", ")})`).bind(table, ...chunk));
     }
   }
+  const existingRows = new Map(TABLES.map((table) => [table, new Map()]));
   const tombstones = new Map(TABLES.map((table) => [table, new Map()]));
   if (lookupQueries.length > 0) {
     const found = await env.DB.batch(lookupQueries);
     found.forEach((result, index) => {
-      const map = tombstones.get(lookupTables[index]);
-      for (const row of result.results || []) map.set(row.id, row.deleted_at);
+      const { kind, table } = lookupMeta[index];
+      const map = (kind === "existing" ? existingRows : tombstones).get(table);
+      for (const row of result.results || []) map.set(row.id, kind === "existing" ? row : row.deleted_at);
     });
   }
 
   const upserts = [];
   const deletes = [];
   const tombstoneOps = [];
+  const conflicts = new Map(TABLES.map((table) => [table, []]));
   let blocked = false;
   for (const [table, rows] of grouped) {
+    const tableExisting = existingRows.get(table);
     const tableTombstones = tombstones.get(table);
     const kept = [];
     const cleared = [];
     const gone = [];
     for (const row of rows.values()) {
+      const current = tableExisting.get(row.id);
       if (row.deleted) {
+        if (current && current.updated_at > row.deleted_at) {
+          conflicts.get(table).push(current);
+          continue;
+        }
         gone.push(row);
         continue;
       }
@@ -266,13 +282,17 @@ async function sync(request, env) {
         }
         cleared.push(row.id);
       }
+      if (current && current.updated_at > row.updated_at) {
+        conflicts.get(table).push(current);
+        continue;
+      }
       kept.push(row);
     }
     if (kept.length > 0) upserts.push(...buildUpserts(table, kept));
     if (cleared.length > 0) tombstoneOps.push(...buildTombstoneClears(table, cleared));
     if (gone.length > 0) {
       deletes.push(...buildDeletes(table, gone.map((entry) => entry.id)));
-      tombstoneOps.push(...buildTombstones(table, gone));
+      tombstoneOps.push(...buildTombstones(table, gone, now));
     }
   }
 
@@ -298,7 +318,9 @@ async function sync(request, env) {
 
   TABLES.forEach((table, index) => {
     const rows = results[index].results || [];
-    changes[table] = rows;
+    const seenIds = new Set(rows.map((row) => row.id));
+    const extras = conflicts.get(table).filter((row) => !seenIds.has(row.id));
+    changes[table] = extras.length ? [...rows, ...extras] : rows;
     const cursor = readCursor(cursors, table);
     const last = rows[rows.length - 1];
     nextCursors[table] = last ? { rev: last.rev, id: last.id } : cursor;
@@ -370,7 +392,7 @@ async function sweep(env, now = Date.now()) {
     ],
     ...ORPHANS.map(([table, sql]) => [table, env.DB.prepare(sql)])
   ];
-  const results = await env.DB.batch([...checks.map(([, query]) => query), env.DB.prepare("DELETE FROM tombstones WHERE deleted_at < ?1").bind(now - TOMBSTONE_TTL_MS)]);
+  const results = await env.DB.batch([...checks.map(([, query]) => query), env.DB.prepare("DELETE FROM tombstones WHERE recorded_at < ?1").bind(now - TOMBSTONE_TTL_MS)]);
   const swept = new Map();
   checks.forEach(([table], index) => {
     const rows = results[index].results || [];
@@ -381,7 +403,7 @@ async function sweep(env, now = Date.now()) {
   if (swept.size > 0) {
     const tombstoneOps = [];
     for (const [table, ids] of swept) {
-      tombstoneOps.push(...buildTombstones(table, [...new Set(ids)].map((id) => ({ id, deleted_at: now }))));
+      tombstoneOps.push(...buildTombstones(table, [...new Set(ids)].map((id) => ({ id, deleted_at: now })), now));
     }
     await env.DB.batch([
       env.DB.prepare("UPDATE sync_rev SET value = value + 1, deletions = deletions + 1 WHERE id = 1"),
@@ -466,9 +488,11 @@ async function schedulePush(request, env) {
   }
   const origin = new URL(request.url).origin;
   let target = null;
-  try {
-    target = new URL(String(payload.navigate).slice(0, 200), origin);
-  } catch {}
+  if (typeof payload.navigate === "string" && payload.navigate) {
+    try {
+      target = new URL(payload.navigate.slice(0, 200), origin);
+    } catch {}
+  }
   const scheduled = await env.REST.getByName(endpoint).schedule({
     subscription: { endpoint, keys: { p256dh: keys.p256dh, auth: keys.auth } },
     at,

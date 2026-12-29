@@ -77,6 +77,7 @@ async function transact(stores, mode, run) {
   try {
     result = await run(tx);
   } catch (error) {
+    settled.catch(() => {});
     try {
       tx.abort();
     } catch {}

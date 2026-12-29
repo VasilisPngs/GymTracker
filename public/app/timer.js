@@ -26,6 +26,7 @@ let restSet = null;
 let restPath = "/";
 let cancelBefore = 0;
 let unsent = false;
+let inFlight = null;
 let line = Promise.resolve();
 
 function readSaved() {
@@ -78,15 +79,18 @@ function tell() {
     save();
     return;
   }
+  if (inFlight && inFlight.at === at && inFlight.cancel === cancel) return;
   unsent = true;
   save();
+  const job = { at, cancel };
+  inFlight = job;
   line = line
     .then(async () => {
-      if (at !== deadline) return;
+      if (!unsent || at !== deadline) return;
       const result = cancel
         ? await cancelRest()
         : await scheduleRest(Math.min(MAX_REST_MS, Math.max(0, at - Date.now())), restLabel, restPath);
-      if (at !== deadline) return;
+      if (!unsent || at !== deadline) return;
       if (result === "ok" || result === "invalid") {
         unsent = false;
         cancelBefore = 0;
@@ -114,7 +118,10 @@ function tell() {
       }
       scheduleRetry();
     })
-    .catch(() => {});
+    .catch(() => {})
+    .finally(() => {
+      if (inFlight === job) inFlight = null;
+    });
 }
 
 export function warmAudio() {

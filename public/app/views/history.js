@@ -63,7 +63,7 @@ function editDuration(row) {
   const current = Math.max(1, Math.round((row.finished_at - row.started_at) / 60000));
   openDialog((close) => [
     el("h2", { text: t("duration") }),
-    stepper(current, 5, 1, (value) => value && updateWorkoutDuration(row.id, value), { max: 720, label: t("duration") }),
+    stepper(current, 5, 1, (value) => value && updateWorkoutDuration(row.id, value), { max: 720, required: true, label: t("duration") }),
     el("p", { text: t("durationHint") }),
     el("div", { class: "dialog-actions" }, el("button", { class: "btn text", type: "button", text: t("done"), onclick: close }))
   ]);

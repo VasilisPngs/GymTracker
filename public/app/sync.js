@@ -112,11 +112,34 @@ async function cycle() {
       for (const item of items) {
         if (!item.row.deleted_at && Array.isArray(lastLive[item.table])) lastLive[item.table].push(item.row.id);
       }
+      for (const [table, rows] of Object.entries(result.changes || {})) {
+        if (Array.isArray(lastLive[table])) for (const row of rows) lastLive[table].push(row.id);
+      }
     }
     if (result.removed && !lastLive) {
       lastRemoved ??= {};
       for (const [table, ids] of Object.entries(result.removed)) {
         lastRemoved[table] = [...new Set([...(lastRemoved[table] || []), ...ids])];
+      }
+    }
+    if (lastRemoved && !lastLive) {
+      const aliveByTable = new Map();
+      for (const [table, rows] of Object.entries(result.changes || {})) {
+        if (rows.length) aliveByTable.set(table, new Set(rows.map((row) => row.id)));
+      }
+      for (const item of items) {
+        if (!item.row.deleted_at) {
+          let set = aliveByTable.get(item.table);
+          if (!set) aliveByTable.set(item.table, (set = new Set()));
+          set.add(item.row.id);
+        }
+      }
+      for (const [table, ids] of Object.entries(lastRemoved)) {
+        const revived = aliveByTable.get(table);
+        if (!revived) continue;
+        const kept = ids.filter((id) => !revived.has(id));
+        if (kept.length) lastRemoved[table] = kept;
+        else delete lastRemoved[table];
       }
     }
     if (result.deletions !== undefined) knownDeletions = result.deletions;

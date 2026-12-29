@@ -19,6 +19,9 @@ const byPosition = (a, b) => a.position - b.position || a.created_at - b.created
 const alive = (row) => (row && !row.deleted_at ? row : null);
 const rowsOf = (table) => [...cache[table].values()].filter((row) => !row.deleted_at);
 const nextPosition = (rows) => (rows.length ? rows[rows.length - 1].position + 1 : 0);
+const UNDO_LIMIT = 64;
+const undoSnapshots = new Map();
+
 const removal = (table, row, stamp) => ({ table, row: { ...row, deleted_at: stamp } });
 
 function groupBy(table, key) {
@@ -50,12 +53,18 @@ async function save(entries) {
   const stamp = now();
   const stamped = entries.map((entry) => {
     const existing = cache[entry.table].get(entry.row.id);
-    const updated_at = Math.max(stamp, (existing?.updated_at || 0) + 1);
+    const updated_at = Math.max(stamp, (existing?.updated_at || 0) + 1, entry.row.updated_at || 0);
     return { table: entry.table, row: { ...entry.row, updated_at } };
   });
   for (const entry of stamped) {
+    const key = `${entry.table}:${entry.row.id}`;
     cache[entry.table].set(entry.row.id, entry.row);
-    pendingWrites.set(`${entry.table}:${entry.row.id}`, { seq, table: entry.table, row: entry.row });
+    pendingWrites.set(key, { seq, table: entry.table, row: entry.row });
+    undoSnapshots.delete(key);
+    if (entry.row.deleted_at) {
+      undoSnapshots.set(key, entry.row);
+      if (undoSnapshots.size > UNDO_LIMIT) undoSnapshots.delete(undoSnapshots.keys().next().value);
+    }
   }
   indexes = null;
   try {
@@ -384,7 +393,7 @@ export async function startWorkout(programId = null) {
 export async function addToWorkout(workoutId, exerciseId) {
   const row = workout(workoutId);
   const items = workoutItems(workoutId);
-  if (!row || !exercise(exerciseId) || items.some((item) => item.exercise_id === exerciseId)) return;
+  if (!row || row.finished_at || !exercise(exerciseId) || items.some((item) => item.exercise_id === exerciseId)) return;
   const stamp = now();
   const entries = itemEntries(workoutId, exerciseId, nextPosition(listed(index().workoutItems, workoutId)), stamp);
   if (items.length === 0) entries.push({ table: "workouts", row: { ...row, started_at: stamp } });
@@ -512,7 +521,8 @@ export async function addFinishedWorkoutSet(itemId) {
 }
 
 export async function restoreRow(table, id) {
-  const current = cache[table]?.get(id);
+  const key = `${table}:${id}`;
+  const current = cache[table]?.get(id) || undoSnapshots.get(key);
   if (!current || !current.deleted_at) return false;
   if (table === "exercise_sets" && !exercise(current.exercise_id)) return false;
   if (table === "program_exercises") {
@@ -523,18 +533,32 @@ export async function restoreRow(table, id) {
     const parent = alive(cache.workout_exercises.get(current.workout_exercise_id));
     if (!parent || !workout(parent.workout_id) || !exercise(parent.exercise_id)) return false;
   }
-  await commit([{ table, row: { ...current, deleted_at: null } }]);
+  const updated_at = Math.max(now(), (current.updated_at || 0) + 1, (current.deleted_at || 0) + 1);
+  await commit([{ table, row: { ...current, deleted_at: null, updated_at } }]);
+  undoSnapshots.delete(key);
   return true;
 }
 
 export async function restoreFinishedSet(itemId, setId) {
-  const item = cache.workout_exercises.get(itemId);
+  const itemKey = `workout_exercises:${itemId}`;
+  const setKey = `workout_sets:${setId}`;
+  const item = cache.workout_exercises.get(itemId) || undoSnapshots.get(itemKey);
   if (!item || !workout(item.workout_id) || !exercise(item.exercise_id)) return;
   const entries = [];
-  if (item.deleted_at) entries.push({ table: "workout_exercises", row: { ...item, deleted_at: null } });
-  const set = cache.workout_sets.get(setId);
-  if (set && set.deleted_at) entries.push({ table: "workout_sets", row: { ...set, deleted_at: null } });
-  if (entries.length) await commit(entries);
+  if (item.deleted_at) {
+    const updated_at = Math.max(now(), (item.updated_at || 0) + 1, (item.deleted_at || 0) + 1);
+    entries.push({ table: "workout_exercises", row: { ...item, deleted_at: null, updated_at } });
+  }
+  const set = cache.workout_sets.get(setId) || undoSnapshots.get(setKey);
+  if (set && set.deleted_at) {
+    const updated_at = Math.max(now(), (set.updated_at || 0) + 1, (set.deleted_at || 0) + 1);
+    entries.push({ table: "workout_sets", row: { ...set, deleted_at: null, updated_at } });
+  }
+  if (entries.length) {
+    await commit(entries);
+    undoSnapshots.delete(itemKey);
+    undoSnapshots.delete(setKey);
+  }
 }
 
 export async function deleteFinishedWorkoutSet(workoutId, itemId, setId) {

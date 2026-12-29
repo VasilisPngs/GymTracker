@@ -128,8 +128,21 @@ export function keepFocus(scope, work) {
 let ids = 0;
 const uid = () => `id-${++ids}`;
 
+let liveRegion = null;
+
 function announce(message) {
-  ([...document.querySelectorAll("dialog:modal")].pop() || document).ariaNotify(message);
+  const target = [...document.querySelectorAll("dialog:modal")].pop() || document;
+  if (typeof target.ariaNotify === "function") return target.ariaNotify(message);
+  const host = target === document ? document.body : target;
+  if (!liveRegion || liveRegion.parentNode !== host) {
+    liveRegion?.remove();
+    liveRegion = el("div", { class: "sr-only", "aria-live": "polite", "aria-atomic": "true" });
+    host.append(liveRegion);
+  }
+  liveRegion.textContent = "";
+  requestAnimationFrame(() => {
+    if (liveRegion) liveRegion.textContent = message;
+  });
 }
 
 let tip = null;
@@ -209,8 +222,6 @@ export function startArrowKeys() {
   });
 }
 
-const rootLength = (name) => parseFloat(getComputedStyle(document.documentElement).getPropertyValue(name)) || 0;
-
 const rootMotion = (name) => {
   const [duration, easing] = getComputedStyle(document.documentElement).getPropertyValue(name).trim().split(/ (.+)/s);
   return { duration: parseFloat(duration), easing };
@@ -220,6 +231,14 @@ export function sortable(list, onSort) {
   const keyed = () => [...list.children].filter((child) => child.dataset.key);
   let dragged = null;
   let sortTimer = 0;
+  let flushSort = null;
+  let activeDrag = false;
+  const flush = () => {
+    if (!flushSort) return;
+    const run = flushSort;
+    flushSort = null;
+    run();
+  };
   list.addEventListener("click", (event) => {
     const handle = event.target.closest(".drag-handle");
     if (!handle) return;
@@ -244,14 +263,15 @@ export function sortable(list, onSort) {
   });
   list.addEventListener("pointerdown", (event) => {
     const handle = event.target.closest(".drag-handle");
-    if (!handle || event.button > 0) return;
+    if (!handle || event.button > 0 || activeDrag) return;
     event.preventDefault();
-    clearTimeout(sortTimer);
+    flush();
     dragged = null;
     const rows = keyed();
     const row = rows.find((child) => child.contains(handle));
     const from = rows.indexOf(row);
     if (from < 0) return;
+    activeDrag = true;
     const gap = parseFloat(getComputedStyle(list).rowGap || 0);
     const boxes = rows.map((item) => item.getBoundingClientRect());
     const step = boxes[from].height + gap;
@@ -289,8 +309,11 @@ export function sortable(list, onSort) {
       });
     };
     const edge = () => {
-      const top = rootLength("--topbar") + step;
-      const bottom = innerHeight - rootLength("--navbar") - step;
+      const topBar = document.querySelector(".topbar")?.getBoundingClientRect().bottom || 0;
+      const navBar = matchMedia("(width < 600px)").matches ? document.querySelector(".navbar")?.getBoundingClientRect().height || 0 : 0;
+      const band = Math.min(step, Math.max(0, (innerHeight - topBar - navBar) / 3));
+      const top = topBar + band;
+      const bottom = innerHeight - navBar - band;
       const speed = pointerY < top ? pointerY - top : pointerY > bottom ? pointerY - bottom : 0;
       if (speed) {
         scrollBy(0, speed / 4);
@@ -299,6 +322,7 @@ export function sortable(list, onSort) {
       frame = requestAnimationFrame(edge);
     };
     const move = (moveEvent) => {
+      if (!row.isConnected) return end({ type: "pointercancel" });
       pointerY = moveEvent.clientY;
       if (!started) {
         if (Math.abs(pointerY - startY) < TOUCH_SLOP) return;
@@ -310,12 +334,16 @@ export function sortable(list, onSort) {
       layout();
     };
     const end = (endEvent) => {
-      const cancelled = endEvent.type === "pointercancel";
+      if (!activeDrag) return;
+      activeDrag = false;
+      const cancelled = endEvent.type === "pointercancel" || endEvent.type === "lostpointercapture";
       dragged = started ? handle : null;
       cancelAnimationFrame(frame);
       handle.removeEventListener("pointermove", move);
       handle.removeEventListener("pointerup", end);
       handle.removeEventListener("pointercancel", end);
+      handle.removeEventListener("lostpointercapture", end);
+      if (handle.hasPointerCapture(event.pointerId)) handle.releasePointerCapture(event.pointerId);
       if (!started) return;
       const committed = !cancelled && to !== from;
       const visualTop = row.getBoundingClientRect().top;
@@ -328,17 +356,20 @@ export function sortable(list, onSort) {
       list.classList.remove("settling");
       row.classList.remove("dragging");
       row.style.removeProperty("transform");
-      clearTimeout(sortTimer);
-      sortTimer = setTimeout(() => {
+      flushSort = () => {
+        clearTimeout(sortTimer);
+        sortTimer = 0;
         list.classList.remove("sorting");
         if (committed) onSort(keyed().map((node) => node.dataset.key));
         list.dispatchEvent(new Event("swipeend", { bubbles: true }));
-      }, matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 360);
+      };
+      sortTimer = setTimeout(flush, matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 360);
     };
     handle.setPointerCapture(event.pointerId);
     handle.addEventListener("pointermove", move);
     handle.addEventListener("pointerup", end);
     handle.addEventListener("pointercancel", end);
+    handle.addEventListener("lostpointercapture", end);
   });
   return list;
 }
@@ -358,12 +389,13 @@ export function switchInput(checked, onChange) {
   let swallow = false;
   const finish = (commit) => {
     if (!drag) return;
-    const { id, moved, offset } = drag;
+    const { id, moved, offset, ac } = drag;
     drag = null;
+    ac.abort();
     if (input.hasPointerCapture(id)) input.releasePointerCapture(id);
-    if (!moved) return;
     input.classList.remove("dragging");
     input.style.removeProperty("--switch-x");
+    if (!moved) return;
     swallow = true;
     setTimeout(() => {
       swallow = false;
@@ -388,10 +420,28 @@ export function switchInput(checked, onChange) {
     onchange: (event) => onChange(event.target.checked),
     onpointerdown: (event) => {
       if (event.button !== 0 || input.disabled) return;
-      drag = { id: event.pointerId, startX: event.clientX, base: input.checked ? 20 : 0, offset: input.checked ? 20 : 0, moved: false };
+      finish(false);
+      const ac = new AbortController();
+      const base = input.checked ? 20 : 0;
+      drag = { id: event.pointerId, startX: event.clientX, base, offset: base, moved: false, ac };
+      addEventListener(
+        "pointerup",
+        (endEvent) => {
+          if (drag && endEvent.pointerId === drag.id) finish(true);
+        },
+        { signal: ac.signal }
+      );
+      addEventListener(
+        "pointercancel",
+        (endEvent) => {
+          if (drag && endEvent.pointerId === drag.id) finish(false);
+        },
+        { signal: ac.signal }
+      );
     },
     onpointermove: (event) => {
       if (!drag || event.pointerId !== drag.id) return;
+      if (event.pointerType === "mouse" && !(event.buttons & 1)) return finish(false);
       const dx = event.clientX - drag.startX;
       if (!drag.moved) {
         if (Math.abs(dx) <= 4) return;
@@ -402,12 +452,7 @@ export function switchInput(checked, onChange) {
       drag.offset = Math.min(20, Math.max(0, drag.base + dx));
       input.style.setProperty("--switch-x", `${drag.offset}px`);
     },
-    onpointerup: (event) => {
-      if (drag && event.pointerId === drag.id) finish(true);
-    },
-    onpointercancel: (event) => {
-      if (drag && event.pointerId === drag.id) finish(false);
-    }
+    onlostpointercapture: () => finish(false)
   });
   return input;
 }
@@ -459,15 +504,17 @@ export function swipeAction(content, symbol, onAction) {
       wrap.animate([{ opacity: 1 }, { opacity: 0 }], reduced ? { duration: 0, fill: "forwards" } : { ...rootMotion("--md-default-effects"), delay: 120, fill: "forwards" })
     ];
     await Promise.all(collapse.map((animation) => animation.finished));
-    wrap.classList.remove("swiping");
     let ok = false;
     try {
       ok = (await onAction()) !== false;
     } catch {}
-    if (ok) return;
+    if (ok) {
+      wrap.classList.remove("swiping");
+      wrap.dispatchEvent(new Event("swipeend", { bubbles: true }));
+      return;
+    }
     dismissing = false;
     for (const animation of collapse) animation.cancel();
-    wrap.classList.add("swiping");
     move(0, true);
   };
   const onSettle = (event) => {
@@ -710,7 +757,7 @@ export function closeDialogs() {
     dialog.remove();
   }
   unlockPage();
-  if (dialogs.length && !document.querySelector("dialog[open]")) dispatchEvent(new Event("dialogclosed"));
+  if (dialogs.length && !document.querySelector("dialog[open]:not(.retint)")) dispatchEvent(new Event("dialogclosed"));
 }
 
 function modal(dialog, onClose, ready) {
@@ -727,7 +774,7 @@ function modal(dialog, onClose, ready) {
       if (!dialog.isConnected) return;
       if (dialog.open) dialog.close();
       dialog.remove();
-      if (!document.querySelector("dialog[open]")) dispatchEvent(new Event("dialogclosed"));
+      if (!document.querySelector("dialog[open]:not(.retint)")) dispatchEvent(new Event("dialogclosed"));
     };
     if (matchMedia("(prefers-reduced-motion: reduce)").matches) {
       finish();
@@ -768,6 +815,7 @@ function dragToClose(sheet, close) {
   sheet.addEventListener(
     "touchstart",
     (event) => {
+      if (drag && drag.active) settle();
       drag = event.touches.length === 1 ? { y: event.touches[0].clientY, dy: 0, samples: [], active: false } : null;
     },
     { passive: true }
@@ -1026,6 +1074,10 @@ export function stepper(value, step, min, onCommit, options = {}) {
     dirty = false;
     const raw = input.value.replace(",", ".").trim();
     if (raw === "") {
+      if (options.required) {
+        input.value = show(current);
+        return;
+      }
       if (current !== null) {
         current = null;
         onCommit(null);
