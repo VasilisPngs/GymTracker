@@ -319,6 +319,7 @@ input:focus-visible {
   color: var(--md-on-surface-variant);
   font: 500 0.75rem/1rem var(--md-font);
   letter-spacing: 0.031rem;
+  font-variant-numeric: tabular-nums;
 }
 
 .bar-subtitle:empty {
@@ -363,6 +364,7 @@ input:focus-visible {
   color: var(--md-on-surface-variant);
   font: 500 0.875rem/1.25rem var(--md-font);
   letter-spacing: 0.006rem;
+  font-variant-numeric: tabular-nums;
 }
 
 @keyframes topbar-fill {
@@ -407,7 +409,7 @@ input:focus-visible {
   background: none;
   color: var(--md-on-surface-variant);
   cursor: pointer;
-  transition: border-radius var(--md-default-effects);
+  transition: border-radius var(--md-fast-spatial);
 }
 
 .icon-btn:not(:disabled):active {
@@ -447,7 +449,7 @@ input:focus-visible {
   color: var(--md-on-primary-container);
   box-shadow: var(--md-shadow-3);
   font: 500 1rem/1.5rem var(--md-font);
-  letter-spacing: 0.009rem;
+  letter-spacing: 0.0094rem;
   white-space: nowrap;
   cursor: pointer;
   transition: border-radius var(--md-fast-spatial), box-shadow var(--md-fast-effects);
@@ -494,7 +496,6 @@ input:focus-visible {
   align-items: center;
   justify-content: center;
   gap: 4px;
-  padding-inline: 2px;
   color: var(--md-on-surface-variant);
   font: 500 0.75rem/1rem var(--md-font);
   letter-spacing: 0.031rem;
@@ -751,7 +752,7 @@ label.list-item {
   color: var(--md-on-surface);
 }
 
-.list-item > .icon:nth-last-child(1 of :not(.ripple)) {
+.list-item:not(:disabled) > .icon:nth-last-child(1 of :not(.ripple)) {
   color: var(--md-on-surface-variant);
 }
 
@@ -819,6 +820,7 @@ label.list-item {
   color: var(--md-on-surface-variant);
   font: 500 0.6875rem/1rem var(--md-font);
   letter-spacing: 0.031rem;
+  font-variant-numeric: tabular-nums;
 }
 
 .manage {
@@ -898,10 +900,6 @@ label.list-item {
   touch-action: pan-y;
 }
 
-.swipe > .list-item {
-  transition: transform var(--md-default-spatial);
-}
-
 .swipe-background {
   position: absolute;
   inset: 0;
@@ -960,6 +958,14 @@ label.list-item {
   transition: border-radius var(--md-fast-spatial), background-color var(--md-fast-effects), border-color var(--md-fast-effects), color var(--md-fast-effects);
 }
 
+.chip:has(> .icon:first-child) {
+  padding-inline-start: 8px;
+}
+
+.chip:has(> :not(.icon) + .icon) {
+  padding-inline-end: 8px;
+}
+
 .chip::before {
   content: "";
   position: absolute;
@@ -969,7 +975,6 @@ label.list-item {
 .chip .icon {
   width: 18px;
   height: 18px;
-  margin-inline-start: -8px;
 }
 
 .chip.on {
@@ -1001,7 +1006,7 @@ label.list-item {
   white-space: nowrap;
   text-decoration: none;
   cursor: pointer;
-  transition: border-radius var(--md-default-effects);
+  transition: border-radius var(--md-fast-spatial);
 }
 
 .btn:not(.medium, .wide)::before {
@@ -1226,8 +1231,8 @@ html.locked {
   gap: 16px;
   overflow-y: auto;
   overscroll-behavior: contain;
-  animation: dialog-in 220ms cubic-bezier(0.2, 0, 0, 1);
-  transition: opacity 150ms cubic-bezier(0.3, 0, 1, 1), transform 150ms cubic-bezier(0.3, 0, 1, 1);
+  animation: dialog-in var(--md-fast-spatial), fade-in var(--md-fast-effects);
+  transition: opacity var(--md-fast-effects), transform var(--md-fast-effects);
 }
 
 .dialog:has(.field) {
@@ -1245,8 +1250,8 @@ html.locked {
 .dialog::backdrop {
   background: rgb(0 0 0 / 0.32);
   backdrop-filter: blur(4px);
-  animation: fade-in 220ms linear;
-  transition: opacity 150ms linear, backdrop-filter 150ms linear;
+  animation: fade-in var(--md-default-effects);
+  transition: opacity var(--md-fast-effects), backdrop-filter var(--md-fast-effects);
 }
 
 .dialog.closing {
@@ -1262,7 +1267,6 @@ html.locked {
 
 @keyframes dialog-in {
   from {
-    opacity: 0;
     transform: translateY(20px);
   }
 }
@@ -1300,7 +1304,7 @@ html.locked {
   height: 56px;
   padding: 24px 15px 8px;
   border: 1px solid var(--md-outline-variant);
-  border-radius: 12px;
+  border-radius: 16px;
   background: transparent;
   color: var(--md-on-surface);
   outline: none;
@@ -1341,13 +1345,17 @@ html.locked {
   pointer-events: none;
   transform: translateY(-50%);
   transform-origin: left top;
-  transition: top var(--md-fast-spatial), transform var(--md-fast-spatial);
+  transition: top var(--md-fast-spatial), transform var(--md-fast-spatial), color var(--md-fast-effects);
 }
 
 .field input:focus + span,
 .field input:not(:placeholder-shown) + span {
   top: 8px;
   transform: scale(0.75);
+}
+
+.field :is(input, textarea):focus + span {
+  color: var(--md-primary);
 }
 
 .choices {
@@ -1798,7 +1806,7 @@ button.set-index::before,
   background: var(--md-surface-container-highest);
   color: var(--md-on-surface-variant);
   cursor: pointer;
-  transition: border-radius var(--md-default-effects);
+  transition: border-radius var(--md-fast-spatial);
 }
 
 .stepper button::before {
@@ -1881,7 +1889,7 @@ button.set-index::before,
   background: var(--md-surface-container);
   color: var(--md-on-surface-variant);
   cursor: pointer;
-  transition: border-radius var(--md-default-effects), background-color var(--md-fast-effects), color var(--md-fast-effects);
+  transition: border-radius var(--md-fast-spatial), background-color var(--md-fast-effects), color var(--md-fast-effects);
 }
 
 .check .icon {
@@ -1911,7 +1919,7 @@ button.set-index::before,
 }
 
 .exercise-foot .icon-btn {
-  margin-inline-end: -12px;
+  margin-inline-end: -8px;
 }
 
 @media (width <= 390px) {
@@ -1942,6 +1950,7 @@ button.set-index::before,
 
   .exercise-foot .icon-btn {
     margin-inline-start: auto;
+    margin-inline-end: -4px;
   }
 
   :root {
@@ -2066,7 +2075,7 @@ body:has(.timer-bar:not([hidden])) .snackbar-host {
   display: flex;
   flex-direction: column;
   gap: 6px;
-  padding: 16px 20px;
+  padding: 16px;
   border-radius: 16px;
   background: var(--md-surface-container);
 }
@@ -2080,7 +2089,7 @@ body:has(.timer-bar:not([hidden])) .snackbar-host {
 
 .stat-value b {
   font: 600 2.25rem/2.75rem var(--md-font);
-  letter-spacing: -0.015em;
+  letter-spacing: 0;
   font-variant-numeric: tabular-nums;
 }
 
@@ -2088,6 +2097,7 @@ body:has(.timer-bar:not([hidden])) .snackbar-host {
   flex: none;
   font: 500 1rem/1.5rem var(--md-font);
   letter-spacing: 0.0094rem;
+  font-variant-numeric: tabular-nums;
 }
 
 .delta {
@@ -2097,7 +2107,8 @@ body:has(.timer-bar:not([hidden])) .snackbar-host {
   gap: 2px;
   color: var(--md-on-surface-variant);
   font: 500 0.75rem/1rem var(--md-font);
-  letter-spacing: 0.025rem;
+  letter-spacing: 0.031rem;
+  font-variant-numeric: tabular-nums;
 }
 
 .delta.up,
@@ -2160,7 +2171,7 @@ body:has(.timer-bar:not([hidden])) .snackbar-host {
   display: flex;
   flex-direction: column;
   gap: 12px;
-  padding: 20px;
+  padding: 20px 16px;
   border-radius: 16px;
   background: var(--md-surface-container);
 }
@@ -2184,7 +2195,7 @@ body:has(.timer-bar:not([hidden])) .snackbar-host {
 
 .chart-value b {
   font: 600 2.25rem/2.75rem var(--md-font);
-  letter-spacing: -0.015em;
+  letter-spacing: 0;
   font-variant-numeric: tabular-nums;
 }
 
@@ -2254,6 +2265,7 @@ body:has(.timer-bar:not([hidden])) .snackbar-host {
   color: var(--md-on-surface-variant);
   font: 500 0.6875rem/1rem var(--md-font);
   letter-spacing: 0.031rem;
+  font-variant-numeric: tabular-nums;
   transform: translateY(-50%);
 }
 
@@ -2301,6 +2313,7 @@ body:has(.timer-bar:not([hidden])) .snackbar-host {
   color: var(--md-on-surface-variant);
   font: 500 0.6875rem/1rem var(--md-font);
   letter-spacing: 0.031rem;
+  font-variant-numeric: tabular-nums;
 }
 
 .chart-axis.single {
@@ -2512,7 +2525,7 @@ body:has(.timer-bar:not([hidden])) .snackbar-host {
 .menu-section {
   display: flex;
   flex-direction: column;
-  padding: 2px 4px;
+  padding: 4px;
   border-radius: 8px;
   background: var(--md-surface-container-low);
   overflow: hidden;
@@ -2553,12 +2566,12 @@ body:has(.timer-bar:not([hidden])) .snackbar-host {
   cursor: pointer;
 }
 
-.menu-item:first-child:not(:only-child) {
+.menu-section:first-child > .menu-item:first-child {
   border-top-left-radius: 12px;
   border-top-right-radius: 12px;
 }
 
-.menu-item:last-child:not(:only-child) {
+.menu-section:last-child > .menu-item:last-child {
   border-bottom-left-radius: 12px;
   border-bottom-right-radius: 12px;
 }
@@ -2696,7 +2709,7 @@ body:has(.timer-bar:not([hidden])) .snackbar-host {
   min-height: 56px;
   padding: 24px 15px 8px;
   border: 1px solid var(--md-outline-variant);
-  border-radius: 12px;
+  border-radius: 16px;
   background: transparent;
   color: var(--md-on-surface);
   outline: none;
@@ -2736,12 +2749,13 @@ body:has(.timer-bar:not([hidden])) .snackbar-host {
   height: 56px;
   padding: 0 11px 0 15px;
   border: 1px solid var(--md-outline-variant);
-  border-radius: 12px;
+  border-radius: 16px;
   background: transparent;
   color: var(--md-on-surface);
   font: inherit;
   text-align: start;
   cursor: pointer;
+  transition: border-color var(--md-fast-effects);
 }
 
 .field.filled .select-value {
@@ -2760,7 +2774,7 @@ body:has(.timer-bar:not([hidden])) .snackbar-host {
   color: var(--md-on-surface-variant);
 }
 
-.list-item > .icon:first-child {
+.list-item:not(:disabled) > .icon:first-child {
   color: var(--md-on-surface-variant);
 }
 
@@ -2815,6 +2829,8 @@ body:has(.timer-bar:not([hidden])) .snackbar-host {
   .fab,
   .chip,
   .btn,
+  .field :is(input, textarea, .select-button),
+  .field > span,
   .switch,
   .switch::before,
   .switch::after,
