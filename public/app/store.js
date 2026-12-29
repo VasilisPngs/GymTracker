@@ -403,7 +403,7 @@ export async function removeFromWorkout(itemId) {
 export async function moveWorkoutItem(itemId, direction) {
   const current = alive(cache.workout_exercises.get(itemId));
   if (!current) return;
-  const rows = listed(index().workoutItems, current.workout_id);
+  const rows = workoutItems(current.workout_id);
   const ids = shift(rows, itemId, direction);
   if (ids) await reorder("workout_exercises", rows, ids);
 }

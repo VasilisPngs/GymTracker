@@ -191,6 +191,7 @@ function loggedRow(owner, set, index, onProgress) {
       if ((await restoreRow("workout_sets", set.id)) && stoppedRest) restoreRest(stoppedRest);
     });
   };
+  let toggling = false;
   const grid = el("div", { class: set.done_at ? "set-grid done" : "set-grid" }, [
     setIndex(index, dropSet),
     stepper(set.weight_kg, 2.5, 0, (value) => updateWorkoutSet(set.id, { weight_kg: value }), { decimal: true, label: `${t("colWeight")}, ${t("setNumber", { n: index + 1 })}` }),
@@ -203,15 +204,21 @@ function loggedRow(owner, set, index, onProgress) {
         ariaLabel: t("setDone", { n: index + 1 }),
         ariaPressed: String(Boolean(set.done_at)),
         onclick: async (event) => {
+          if (toggling) return;
+          toggling = true;
           warmAudio();
           const check = event.currentTarget;
-          const done = await toggleWorkoutSet(set.id);
-          check.classList.toggle("on", done);
-          check.ariaPressed = String(done);
-          grid.classList.toggle("done", done);
-          onProgress();
-          if (done) startRest(owner, set.id);
-          else stopRestForSet(set.id);
+          try {
+            const done = await toggleWorkoutSet(set.id);
+            check.classList.toggle("on", done);
+            check.ariaPressed = String(done);
+            grid.classList.toggle("done", done);
+            onProgress();
+            if (done) startRest(owner, set.id);
+            else stopRestForSet(set.id);
+          } finally {
+            toggling = false;
+          }
         }
       },
       icon("check")

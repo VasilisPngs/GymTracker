@@ -88,7 +88,7 @@ function ripple(host, x, y) {
 }
 
 addEventListener("pointerdown", (event) => {
-  const target = event.button ? null : event.target.closest(PRESSABLE);
+  const target = !event.button && event.target instanceof Element ? event.target.closest(PRESSABLE) : null;
   if (!target || target.matches(":disabled")) return;
   const host = target.matches(".nav-item") ? (matchMedia("(width >= 1600px)").matches ? target : target.querySelector(".nav-indicator")) : target.matches(".manage > .grow") ? target.parentElement : target;
   const stop = new AbortController();
@@ -115,11 +115,11 @@ const focusables = (node) => [...node.querySelectorAll(FOCUSABLE)];
 
 export function keepFocus(scope, work) {
   const active = document.activeElement;
-  const row = active.closest("[data-key]");
-  const spot = focusables(scope).indexOf(active);
+  const row = active?.closest("[data-key]") || null;
+  const spot = active ? focusables(scope).indexOf(active) : -1;
   const inner = row ? focusables(row).indexOf(active) : -1;
   work();
-  if (spot < 0 || (document.activeElement !== document.body && document.activeElement.isConnected)) return;
+  if (spot < 0 || (document.activeElement && document.activeElement !== document.body && document.activeElement.isConnected)) return;
   const twin = row && scope.querySelector(`[data-key="${CSS.escape(row.dataset.key)}"]`);
   const items = focusables(twin || scope);
   items[Math.min(twin ? inner : spot, items.length - 1)]?.focus({ preventScroll: true });
@@ -162,7 +162,7 @@ function showTip(target) {
 }
 
 function tipTarget(node) {
-  const target = node.closest(".icon-btn[aria-label], .fab[aria-label]");
+  const target = node instanceof Element ? node.closest(".icon-btn[aria-label], .fab[aria-label]") : null;
   if (!target || target.ariaExpanded === "true") return null;
   const label = target.querySelector(".fab-label");
   if (label && getComputedStyle(label).display !== "none") return null;
@@ -177,11 +177,11 @@ export function startTooltips() {
     tipTimer = setTimeout(() => showTip(target), 500);
   });
   document.addEventListener("pointerout", (event) => {
-    const target = event.target.closest(".icon-btn, .fab");
+    const target = event.target instanceof Element ? event.target.closest(".icon-btn, .fab") : null;
     if (target && !target.contains(event.relatedTarget)) hideTip();
   });
   document.addEventListener("focusin", (event) => {
-    const target = event.target.matches(":focus-visible") ? tipTarget(event.target) : null;
+    const target = event.target instanceof Element && event.target.matches(":focus-visible") ? tipTarget(event.target) : null;
     if (!target) return;
     clearTimeout(tipTimer);
     tipTimer = setTimeout(() => {
@@ -198,7 +198,7 @@ const ARROWS = { ArrowDown: 1, ArrowRight: 1, ArrowUp: -1, ArrowLeft: -1 };
 export function startArrowKeys() {
   document.addEventListener("keydown", (event) => {
     const step = ARROWS[event.key];
-    if (!step || event.altKey || event.ctrlKey || event.metaKey || event.target.matches("input[type=text], textarea")) return;
+    if (!step || event.altKey || event.ctrlKey || event.metaKey || !(event.target instanceof Element) || event.target.matches("input[type=text], textarea")) return;
     const group = event.target.closest(".list, .chips");
     if (!group) return;
     const items = [...group.querySelectorAll("button:not(:disabled), a[href], input:not(:disabled)")].filter((node) => node.closest(".list, .chips") === group);
@@ -679,10 +679,8 @@ export function snackbar(message, action, onAction) {
 }
 
 let lockedAt = null;
-let locks = 0;
 
 function lockPage() {
-  locks += 1;
   if (lockedAt !== null) return;
   const app = document.getElementById("app");
   const box = app.getBoundingClientRect();
@@ -692,33 +690,32 @@ function lockPage() {
 }
 
 function unlockPage() {
-  locks = Math.max(0, locks - 1);
-  if (locks || lockedAt === null) return;
+  if (lockedAt === null) return;
   const app = document.getElementById("app");
   const top = lockedAt;
   lockedAt = null;
   for (const property of ["position", "top", "left", "width"]) app.style.removeProperty(property);
   document.documentElement.classList.remove("locked");
   scrollTo({ top, behavior: "instant" });
+  dispatchEvent(new Event("pageunlocked"));
 }
 
 export function closeDialogs() {
   const host = document.getElementById("dialog-host");
   if (openMenu && openMenu.matches(":popover-open")) openMenu.hidePopover();
   for (const trigger of document.querySelectorAll('[aria-expanded="true"]')) trigger.ariaExpanded = "false";
-  for (const dialog of host.querySelectorAll("dialog")) {
+  const dialogs = host.querySelectorAll("dialog");
+  for (const dialog of dialogs) {
     if (dialog.open) dialog.close();
     dialog.remove();
   }
-  if (lockedAt !== null) {
-    locks = 1;
-    unlockPage();
-  }
+  unlockPage();
+  if (dialogs.length && !document.querySelector("dialog[open]")) dispatchEvent(new Event("dialogclosed"));
 }
 
 function modal(dialog, onClose, ready) {
   const host = document.getElementById("dialog-host");
-  const keyboard = document.activeElement.matches(":focus-visible:not(input, textarea)");
+  const keyboard = Boolean(document.activeElement?.matches(":focus-visible:not(input, textarea)"));
   let closed = false;
   const close = () => {
     if (closed) return;
@@ -740,7 +737,7 @@ function modal(dialog, onClose, ready) {
       });
       setTimeout(finish, 500);
     }
-    unlockPage();
+    if (!host.querySelector("dialog:not(.closing)")) unlockPage();
     if (onClose) onClose();
   };
   dialog.addEventListener("cancel", (event) => {
@@ -1068,6 +1065,7 @@ export function stepper(value, step, min, onCommit, options = {}) {
   const bump = (delta) => {
     flush();
     const next = clamp(Math.round(((current || 0) + delta) * 100) / 100);
+    if (next === current) return;
     current = next;
     dirty = false;
     input.value = show(next);

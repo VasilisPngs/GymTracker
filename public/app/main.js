@@ -53,10 +53,10 @@ function render(force = false) {
   const key = `${route.name}:${route.params.id || ""}`;
   if (!force && (isEditing() || pressing)) {
     deferredRender = true;
-    if (key !== lastRouteKey && isEditing()) document.activeElement.blur();
+    if (key !== lastRouteKey && isEditing()) document.activeElement?.blur();
     if (key === lastRouteKey) return;
   }
-  if (key !== lastRouteKey && isEditing()) document.activeElement.blur();
+  if (key !== lastRouteKey && isEditing()) document.activeElement?.blur();
   deferredRender = false;
   const { restore, animate } = navigation();
   for (const tab of tabs) {
@@ -176,6 +176,7 @@ document.addEventListener(
       active &&
       view.contains(active) &&
       ["INPUT", "TEXTAREA"].includes(active.tagName) &&
+      event.target instanceof Element &&
       event.target.closest("button, a[href]") &&
       !event.target.closest(".stepper")?.contains(active)
     ) {

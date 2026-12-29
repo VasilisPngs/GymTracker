@@ -94,12 +94,12 @@ function dismissOnDrag(event) {
   const dx = Math.abs(event.touches[0].clientX - dragStart.x);
   const dy = Math.abs(event.touches[0].clientY - dragStart.y);
   if (Math.max(dx, dy) < 10) return;
-  if (dy > dx) document.activeElement.blur();
+  if (dy > dx) document.activeElement?.blur();
   dragStart = null;
 }
 
 function rememberTop(event) {
-  if (typingTop !== null || !event.target.matches(TYPING) || event.target.closest("dialog") || !matchMedia("(pointer: coarse)").matches) return;
+  if (typingTop !== null || !(event.target instanceof Element) || !event.target.matches(TYPING) || event.target.closest("dialog") || !matchMedia("(pointer: coarse)").matches) return;
   typingTop = { top: scrollY, path: location.pathname };
 }
 
@@ -122,6 +122,7 @@ function restoreTop(event) {
 
 export function startShell() {
   addEventListener("scroll", scheduleBars, { passive: true });
+  addEventListener("pageunlocked", scheduleBars);
   addEventListener("touchstart", trackDrag, { passive: true });
   addEventListener("touchmove", dismissOnDrag, { passive: true });
   requestAnimationFrame(() => setTimeout(syncViewport));

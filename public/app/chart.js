@@ -91,7 +91,7 @@ function scale(values, whole) {
   const max = Math.max(...values);
   const raw = (max - min || Math.max(1, max * 0.1)) / 3;
   const power = 10 ** Math.floor(Math.log10(raw));
-  const step = [1, 2, 2.5, 5, 10].map((factor) => factor * power).find((value) => value >= raw && (!whole || Number.isInteger(value)));
+  const step = [1, 2, 2.5, 5, 10].map((factor) => factor * power).find((value) => value >= raw && (!whole || Number.isInteger(value))) || (whole ? 1 : raw);
   let low = Math.floor(min / step) * step;
   let high = Math.ceil(max / step) * step;
   if (low >= min) low -= step;
@@ -169,6 +169,7 @@ export function progressChart(points, { format, axis, label, describe, onSelect,
   };
   const pick = (event) => {
     const box = plot.getBoundingClientRect();
+    if (box.width <= 0) return;
     const x = (event.clientX - box.left) / box.width;
     let nearest = 0;
     xs.forEach((value, index) => {

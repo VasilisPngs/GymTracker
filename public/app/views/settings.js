@@ -129,14 +129,17 @@ export function renderSettings(container) {
 
   if (pushSupported) {
     const alerts = switchInput(pushEnabled(), async (next) => {
+      alerts.disabled = true;
       try {
         if (next) await enablePush();
         else await disablePush(resting());
         syncRestPush();
       } catch {
         snackbar(Notification.permission === "denied" ? t("notificationsBlocked") : t("notificationsFailed"));
+      } finally {
+        alerts.checked = pushEnabled();
+        alerts.disabled = false;
       }
-      alerts.checked = pushEnabled();
     });
     container.append(
       section(
