@@ -193,7 +193,7 @@ export function renderProgress(container, params) {
           el("div", { class: "chart-card" }, [
             el("div", { class: "chart-head" }, [label, el("div", { class: "chart-value" }, [value, unit]), detail]),
             chart,
-            el("div", { class: "supporting", text: mode === "weighted" ? t("progressNote") : t("repsNote") })
+            mode === "weighted" ? el("div", { class: "supporting", text: t("progressNote") }) : null
           ])
         ].filter(Boolean)
       )

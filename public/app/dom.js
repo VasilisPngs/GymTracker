@@ -375,7 +375,7 @@ export function sortable(list, onSort) {
 }
 
 export function emptyState(symbol, title, message, action) {
-  return el("div", { class: "empty" }, [icon(symbol), el("strong", { text: title }), el("p", { text: message }), action]);
+  return el("div", { class: "empty" }, [icon(symbol), el("strong", { text: title }), message ? el("p", { text: message }) : null, action]);
 }
 
 export function notFound(title) {

@@ -128,7 +128,7 @@ function renderPrograms(container) {
     const state = emptyState(
       "dumbbell",
       t("noPrograms"),
-      t("noProgramsHint"),
+      null,
       el("div", { class: "empty-actions" }, [
         el("button", { class: "btn medium", type: "button", text: t("newProgram"), onclick: newProgram }),
         el("button", { class: "btn tonal medium", type: "button", text: t("startEmpty"), onclick: () => begin(null) })

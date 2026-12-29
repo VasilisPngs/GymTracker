@@ -134,7 +134,7 @@ export function renderExercises(container) {
   container.dataset.title = t("exercisesTitle");
   container.append(pageHead(t("exercisesTitle")));
   if (groups.length === 0) {
-    const empty = emptyState("dumbbell", t("noExercises"), t("noExercisesHint"), el("button", { class: "btn", type: "button", text: t("newExercise"), onclick: () => openCreator(null) }));
+    const empty = emptyState("dumbbell", t("noExercises"), null, el("button", { class: "btn", type: "button", text: t("newExercise"), onclick: () => openCreator(null) }));
     empty.classList.add("page");
     container.append(empty);
     return;

@@ -193,7 +193,7 @@ export function renderGroups(container) {
     container.append(section(null, sortable(el("div", { class: "list" }, groups.map((id) => groupRow(id, groups.length))), setGroupOrder)));
     return;
   }
-  const state = emptyState("tag", t("noGroups"), t("noGroupsHint"), el("button", { class: "btn", type: "button", text: t("addGroup"), onclick: create }));
+  const state = emptyState("tag", t("noGroups"), null, el("button", { class: "btn", type: "button", text: t("addGroup"), onclick: create }));
   state.classList.add("page");
   container.append(state);
 }
