@@ -1,4 +1,4 @@
-import { el, icon, iconButton, snackbar, confirmDialog, chooseDialog, promptDialog, switchInput, sortable, emptyState, pageHead, setFab } from "../dom.js";
+import { el, guarded, icon, iconButton, snackbar, confirmDialog, chooseDialog, promptDialog, switchInput, sortable, emptyState, pageHead, setFab } from "../dom.js";
 import { exportData, planImport, applyImport, groupOrder, groupName, setGroupOrder, addGroup, renameGroup, groupNameTaken, deleteGroup, exercisesIn, historyCount } from "../store.js";
 import { t, tn, tc, historyLoss, sentences } from "../i18n.js";
 import { goBack } from "../router.js";
@@ -18,7 +18,7 @@ function choice(label, options, current, onPick) {
     {
       class: "list-item action",
       type: "button",
-      onclick: () =>
+      onclick: guarded(() =>
         chooseDialog(label, options, current, {
           onSelect: (next) => {
             if (next === current) return;
@@ -27,6 +27,7 @@ function choice(label, options, current, onPick) {
             onPick(next);
           }
         })
+      )
     },
     el("span", { class: "grow" }, [el("div", { text: label }), value])
   );
@@ -41,7 +42,7 @@ function save(file) {
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
-async function exportBackup() {
+const exportBackup = guarded(async () => {
   const payload = await exportData();
   const file = new File([JSON.stringify(payload, null, 2)], `gymtracker-${payload.exportedAt.slice(0, 10)}.json`, { type: "application/json" });
   if (navigator.canShare && navigator.canShare({ files: [file] })) {
@@ -54,7 +55,7 @@ async function exportBackup() {
   }
   save(file);
   snackbar(t("backupExported"));
-}
+});
 
 async function restore(file) {
   let payload = null;
@@ -164,26 +165,30 @@ async function confirmDelete(id) {
   return confirmDialog(t("deleteGroup"), body, t("delete"));
 }
 
-async function rename(id) {
+const rename = guarded(async (id) => {
   const name = await promptDialog(t("rename"), groupName(id), { label: t("namePlaceholder"), required: true, invalid: (next) => groupNameTaken(next, id) });
   if (name) await renameGroup(id, name);
-}
+});
 
 function groupRow(id, count) {
   return el("div", { class: "list-item manage", "data-key": id }, [
     count > 1 ? el("button", { class: "drag-handle", type: "button", ariaLabel: t("moveNamed", { name: groupName(id) }), ariaHasPopup: "menu", ariaExpanded: "false" }, icon("grip")) : null,
     el("button", { class: "grow", type: "button", text: groupName(id), onclick: () => rename(id) }),
-    iconButton("trash", t("deleteNamed", { name: groupName(id) }), async () => {
-      if (await confirmDelete(id)) deleteGroup(id);
-    })
+    iconButton(
+      "trash",
+      t("deleteNamed", { name: groupName(id) }),
+      guarded(async () => {
+        if (await confirmDelete(id)) await deleteGroup(id);
+      })
+    )
   ]);
 }
 
 export function renderGroups(container) {
-  const create = async () => {
+  const create = guarded(async () => {
     const name = await promptDialog(t("addGroup"), "", { label: t("namePlaceholder"), action: t("add"), required: true, invalid: (next) => groupNameTaken(next) });
     if (name) await addGroup(name);
-  };
+  });
   barLead.append(iconButton("back", t("back"), () => goBack("/settings")));
   container.dataset.title = t("muscleGroups");
   container.append(pageHead(t("muscleGroups")));

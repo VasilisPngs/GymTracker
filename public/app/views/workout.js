@@ -1,4 +1,4 @@
-import { el, icon, iconButton, moreButton, stepper, popMenu, confirmDialog, promptDialog, chipStrip, filterChip, setIndex, swipeAction, sortable, formatDuration, emptyState, snackbar, pageHead, setFab } from "../dom.js";
+import { el, guarded, icon, iconButton, moreButton, stepper, popMenu, confirmDialog, promptDialog, chipStrip, filterChip, setIndex, swipeAction, sortable, formatDuration, emptyState, snackbar, pageHead, setFab } from "../dom.js";
 import { t, tc, tn, sentences } from "../i18n.js";
 import {
   groupName,
@@ -51,18 +51,18 @@ function selectedProgram() {
   return list.find((row) => row.id === readLocal(PROGRAM_KEY)) || list[0] || null;
 }
 
-async function newProgram() {
+const newProgram = guarded(async () => {
   const title = await promptDialog(t("newProgram"), "", { label: t("namePlaceholder"), action: t("add"), required: true });
   if (!title) return;
   const row = await createProgram(title);
   writeLocal(PROGRAM_KEY, row.id);
   navigate("/");
-}
+});
 
-async function begin(programId) {
+const begin = guarded(async (programId) => {
   await startWorkout(programId);
   navigate("/");
-}
+});
 
 function programChips(list, active) {
   return chipStrip(
@@ -112,10 +112,10 @@ function programRow(item, count) {
   return el("div", { class: "list-item manage", "data-key": item.id }, [
     count > 1 ? el("button", { class: "drag-handle", type: "button", ariaLabel: t("moveNamed", { name: owner.name }), ariaHasPopup: "menu", ariaExpanded: "false" }, icon("grip")) : null,
     el("span", { class: "grow" }, [el("div", { text: owner.name }), el("div", { class: "supporting", text: groupName(owner.muscle_group) })]),
-    iconButton("close", t("removeNamed", { name: owner.name }), async () => {
+    iconButton("close", t("removeNamed", { name: owner.name }), guarded(async () => {
       await removeFromProgram(item.id);
       snackbar(t("exerciseRemoved"), t("undo"), () => restoreRow("program_exercises", item.id));
-    })
+    }))
   ]);
 }
 
@@ -183,7 +183,10 @@ function renderPrograms(container) {
 }
 
 function loggedRow(owner, set, index, onProgress) {
+  let dropped = false;
   const dropSet = async () => {
+    if (dropped) return false;
+    dropped = true;
     const stoppedRest = stopRestForSet(set.id);
     await deleteWorkoutSet(set.id);
     snackbar(t("setDeleted"), t("undo"), async () => {
@@ -214,7 +217,7 @@ function loggedRow(owner, set, index, onProgress) {
             check.ariaPressed = String(done);
             grid.classList.toggle("done", done);
             onProgress();
-            if (done) startRest(owner, set.id);
+            if (done) startRest(exercise(owner.id) || owner, set.id);
             else stopRestForSet(set.id);
           } finally {
             toggling = false;
@@ -272,7 +275,7 @@ function itemBlock(item, index, total, onProgress) {
   return el("section", { class: "group" }, [el("h2", { text: `${owner.name} (${groupName(owner.muscle_group)})` }), card]);
 }
 
-async function finish(row) {
+const finish = guarded(async (row) => {
   const all = workoutItems(row.id).flatMap((item) => workoutSets(item.id));
   const done = all.filter((set) => set.done_at).length;
   if (done === 0) {
@@ -288,7 +291,7 @@ async function finish(row) {
   const result = await finishWorkout(row.id);
   if (result) stopRest();
   if (result === "finished") snackbar(t("workoutFinished"));
-}
+});
 
 function workoutMenu(row, anchor) {
   popMenu(anchor, [

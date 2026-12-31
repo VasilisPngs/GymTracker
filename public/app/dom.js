@@ -24,6 +24,19 @@ function append(node, children) {
   return node;
 }
 
+export function guarded(action) {
+  let running = false;
+  return async (...args) => {
+    if (running) return;
+    running = true;
+    try {
+      await action(...args);
+    } finally {
+      running = false;
+    }
+  };
+}
+
 export function svg(tag, props = {}, children = []) {
   const node = document.createElementNS("http://www.w3.org/2000/svg", tag);
   for (const [key, value] of Object.entries(props)) node.setAttribute(key, value);
@@ -83,7 +96,7 @@ function ripple(host, x, y) {
   const appear = wave.animate({ opacity: [0, 0.1] }, timing(75));
   return () => {
     appear.finish();
-    grow.finished.then(() => wave.animate({ opacity: [0.1, 0] }, timing(150)).finished).then(() => wave.remove());
+    grow.finished.then(() => wave.animate({ opacity: [0.1, 0] }, timing(150)).finished).catch(() => {}).finally(() => wave.remove());
   };
 }
 
@@ -203,6 +216,9 @@ export function startTooltips() {
   });
   document.addEventListener("focusout", hideTip);
   document.addEventListener("pointerdown", hideTip, true);
+  document.addEventListener("keydown", (event) => {
+    if (event.key === "Escape") hideTip();
+  });
   addEventListener("scroll", hideTip, { capture: true, passive: true });
 }
 
@@ -249,6 +265,7 @@ export function sortable(list, onSort) {
     const rows = keyed();
     const row = rows.find((child) => child.contains(handle));
     const from = rows.indexOf(row);
+    if (from < 0) return;
     const move = (to) => {
       const keys = rows.map((node) => node.dataset.key);
       keys.splice(to, 0, keys.splice(from, 1)[0]);
@@ -338,6 +355,9 @@ export function sortable(list, onSort) {
       activeDrag = false;
       const cancelled = endEvent.type === "pointercancel" || endEvent.type === "lostpointercapture";
       dragged = started ? handle : null;
+      if (dragged) setTimeout(() => {
+        if (dragged === handle) dragged = null;
+      }, 0);
       cancelAnimationFrame(frame);
       handle.removeEventListener("pointermove", move);
       handle.removeEventListener("pointerup", end);
@@ -503,7 +523,8 @@ export function swipeAction(content, symbol, onAction) {
       wrap.animate([{ height: `${wrap.offsetHeight}px` }, { height: "0px" }], reduced ? { duration: 0, fill: "forwards" } : { ...rootMotion("--md-default-spatial"), delay: 120, fill: "forwards" }),
       wrap.animate([{ opacity: 1 }, { opacity: 0 }], reduced ? { duration: 0, fill: "forwards" } : { ...rootMotion("--md-default-effects"), delay: 120, fill: "forwards" })
     ];
-    await Promise.all(collapse.map((animation) => animation.finished));
+    await Promise.all(collapse.map((animation) => animation.finished)).catch(() => {});
+    if (!wrap.isConnected) return;
     let ok = false;
     try {
       ok = (await onAction()) !== false;
@@ -545,6 +566,7 @@ export function swipeAction(content, symbol, onAction) {
   const release = (event) => {
     if (!start || event.pointerId !== start.id) return;
     start = null;
+    if (wrap.hasPointerCapture(event.pointerId)) wrap.releasePointerCapture(event.pointerId);
     if (!dragging) return;
     dragging = false;
     swallow = true;
@@ -560,6 +582,7 @@ export function swipeAction(content, symbol, onAction) {
   };
   wrap.addEventListener("pointerup", release);
   wrap.addEventListener("pointercancel", release);
+  wrap.addEventListener("lostpointercapture", release);
   wrap.addEventListener(
     "click",
     (event) => {
@@ -733,7 +756,7 @@ function lockPage() {
   const box = app.getBoundingClientRect();
   lockedAt = scrollY;
   document.documentElement.classList.add("locked");
-  Object.assign(app.style, { position: "fixed", top: `${box.top}px`, left: `${box.left}px`, width: `${box.width}px` });
+  Object.assign(app.style, { position: "fixed", top: `${box.top}px`, left: "0", right: "0" });
 }
 
 function unlockPage() {
@@ -741,7 +764,7 @@ function unlockPage() {
   const app = document.getElementById("app");
   const top = lockedAt;
   lockedAt = null;
-  for (const property of ["position", "top", "left", "width"]) app.style.removeProperty(property);
+  for (const property of ["position", "top", "left", "right"]) app.style.removeProperty(property);
   document.documentElement.classList.remove("locked");
   scrollTo({ top, behavior: "instant" });
   dispatchEvent(new Event("pageunlocked"));
@@ -792,6 +815,21 @@ function modal(dialog, onClose, ready) {
     close();
   });
   dialog.addEventListener("close", close);
+  if (!("closedBy" in HTMLDialogElement.prototype)) {
+    const outside = (event) => {
+      if (event.target !== dialog) return false;
+      const box = dialog.getBoundingClientRect();
+      return event.clientX < box.left || event.clientX > box.right || event.clientY < box.top || event.clientY > box.bottom;
+    };
+    let backdrop = false;
+    dialog.addEventListener("pointerdown", (event) => {
+      backdrop = event.button === 0 && outside(event);
+    });
+    dialog.addEventListener("click", (event) => {
+      if (backdrop && outside(event)) close();
+      backdrop = false;
+    });
+  }
   ready(close);
   const heading = dialog.querySelector("h2");
   if (heading) {

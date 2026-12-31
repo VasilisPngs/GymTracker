@@ -60,7 +60,8 @@ function parentPath() {
 }
 
 function editDuration(row) {
-  const current = Math.max(1, Math.round((row.finished_at - row.started_at) / 60000));
+  const latest = finishedWorkout(row.id)?.workout || row;
+  const current = Math.max(1, Math.round((latest.finished_at - latest.started_at) / 60000));
   openDialog((close) => [
     el("h2", { text: t("duration") }),
     stepper(current, 5, 1, (value) => value && updateWorkoutDuration(row.id, value), { max: 720, required: true, label: t("duration") }),
@@ -87,11 +88,18 @@ function recordMenu(row, anchor, parent) {
 }
 
 function recordSet(row, item, set, index, totalSets, parent) {
+  let dropped = false;
   const dropSet = async () => {
-    if (totalSets <= 1 && !(await confirmDialog(t("deleteWorkout"), t("deleteWorkoutBody"), t("delete")))) return false;
+    if (dropped) return false;
+    dropped = true;
+    if (totalSets <= 1 && !(await confirmDialog(t("deleteWorkout"), t("deleteWorkoutBody"), t("delete")))) {
+      dropped = false;
+      return false;
+    }
     const removed = await deleteFinishedWorkoutSet(row.id, item.id, set.id);
     if (removed === "workout") goBack(parent);
     else if (removed) snackbar(t("setDeleted"), t("undo"), () => restoreFinishedSet(item.id, set.id));
+    else dropped = false;
     return Boolean(removed);
   };
   const grid = el("div", { class: "set-grid plan" }, [

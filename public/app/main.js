@@ -48,10 +48,12 @@ function isEditing() {
   return Boolean(active) && view.contains(active) && active.matches("input:not([type=checkbox],[type=radio]), textarea");
 }
 
+const hasDialog = () => Boolean(document.querySelector("dialog[open]:not(.retint)"));
+
 function render(force = false) {
   const route = currentRoute();
   const key = `${route.name}:${route.params.id || ""}`;
-  if (!force && (isEditing() || pressing)) {
+  if (!force && (isEditing() || pressing || hasDialog())) {
     deferredRender = true;
     if (key !== lastRouteKey && isEditing()) document.activeElement?.blur();
     if (key === lastRouteKey) return;
@@ -145,7 +147,7 @@ function watchServiceWorker() {
     let checkedAt = Date.now();
     addEventListener("visibilitychange", () => {
       if (document.visibilityState !== "visible") return;
-      if (updated && !resting() && !isEditing() && !document.querySelector("dialog[open]:not(.retint)")) return location.reload();
+      if (updated && !resting() && !isEditing() && !hasDialog()) return location.reload();
       if (Date.now() - checkedAt < UPDATE_CHECK_MS) return;
       checkedAt = Date.now();
       registration.update().catch(() => {});
@@ -156,7 +158,7 @@ function watchServiceWorker() {
 
 function renderDeferred() {
   setTimeout(() => {
-    if (deferredRender && !pressing && !isEditing()) render();
+    if (deferredRender && !pressing && !isEditing() && !hasDialog()) render();
   }, 0);
 }
 
@@ -189,6 +191,7 @@ document.addEventListener("pointerup", release, true);
 document.addEventListener("pointercancel", release, true);
 document.addEventListener("contextmenu", release, true);
 addEventListener("blur", release);
+addEventListener("dialogclosed", renderDeferred);
 view.addEventListener("focusout", renderDeferred);
 view.addEventListener("swipeend", renderDeferred);
 

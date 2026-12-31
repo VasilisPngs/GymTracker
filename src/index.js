@@ -274,6 +274,10 @@ async function sync(request, env) {
         gone.push(row);
         continue;
       }
+      if (current && current.updated_at > row.updated_at) {
+        conflicts.get(table).push(current);
+        continue;
+      }
       const deletedAt = tableTombstones.get(row.id);
       if (deletedAt !== undefined) {
         if (deletedAt >= row.updated_at) {
@@ -281,10 +285,6 @@ async function sync(request, env) {
           continue;
         }
         cleared.push(row.id);
-      }
-      if (current && current.updated_at > row.updated_at) {
-        conflicts.get(table).push(current);
-        continue;
       }
       kept.push(row);
     }

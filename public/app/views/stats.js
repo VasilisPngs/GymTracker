@@ -160,7 +160,7 @@ export function renderProgress(container, params) {
       const parts = weightFormat().formatToParts(session.value);
       label.textContent = weighted(session.best) ? t("heaviestSet") : t("mostReps");
       value.textContent = weighted(session.best) ? parts.filter((part) => part.type !== "unit" && part.type !== "literal").map((part) => part.value).join("") : number(session.value);
-      unit.textContent = weighted(session.best) ? parts.find((part) => part.type === "unit").value : pluralForm(session.value, "rep");
+      unit.textContent = weighted(session.best) ? parts.find((part) => part.type === "unit")?.value || "" : pluralForm(session.value, "rep");
       detail.textContent = weighted(session.best) ? `${tn(session.best.reps || 0, "rep")} · ${dayLabel(session.at)}` : dayLabel(session.at);
     };
     show(latest);

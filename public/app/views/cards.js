@@ -1,4 +1,4 @@
-import { el, icon, iconButton, moreButton, stepper, openDialog, popMenu, confirmDialog, promptDialog, chooseDialog, selectField, chipStrip, filterChip, setIndex, swipeAction, sortable, formatDuration, emptyState, notFound, snackbar, pageHead, setFab } from "../dom.js";
+import { el, guarded, icon, iconButton, moreButton, stepper, openDialog, popMenu, confirmDialog, promptDialog, chooseDialog, selectField, chipStrip, filterChip, setIndex, swipeAction, sortable, formatDuration, emptyState, notFound, snackbar, pageHead, setFab } from "../dom.js";
 import { t, tn, formatter, historyLoss, sentences, weightFormat } from "../i18n.js";
 import {
   groupOrder,
@@ -62,13 +62,17 @@ export function openCreator(group, onCreated) {
     const validate = () => {
       create.disabled = !name.trim() || !muscle;
     };
-    const field = selectField(t("muscleGroup"), muscle ? groupName(muscle) : "", async () => {
-      const picked = await chooseGroup(muscle);
-      if (!picked) return;
-      muscle = picked;
-      field.show(groupName(muscle));
-      validate();
-    });
+    const field = selectField(
+      t("muscleGroup"),
+      muscle ? groupName(muscle) : "",
+      guarded(async () => {
+        const picked = await chooseGroup(muscle);
+        if (!picked) return;
+        muscle = picked;
+        field.show(groupName(muscle));
+        validate();
+      })
+    );
     return el(
       "form",
       {
@@ -151,15 +155,17 @@ export function renderExercises(container) {
   else container.append(...sections);
 }
 
-async function editText(row, column, title) {
-  const value = await promptDialog(title, row[column] || "", { label: title, multiline: column === "notes" });
-  if (value !== null) updateExercise(row.id, { [column]: value || null });
-}
+const editText = guarded(async (row, column, title) => {
+  const current = exercise(row.id) || row;
+  const value = await promptDialog(title, current[column] || "", { label: title, multiline: column === "notes" });
+  if (value !== null) await updateExercise(row.id, { [column]: value || null });
+});
 
 function editRest(row) {
+  const current = exercise(row.id) || row;
   openDialog((close) => [
     el("h2", { text: t("rest") }),
-    stepper(row.rest_seconds, 15, 0, (value) => updateExercise(row.id, { rest_seconds: value || null }), { duration: true, max: 3600, label: t("rest") }),
+    stepper(current.rest_seconds, 15, 0, (value) => updateExercise(row.id, { rest_seconds: value || null }), { duration: true, max: 3600, label: t("rest") }),
     el("p", { text: t("restHint") }),
     el("div", { class: "dialog-actions" }, el("button", { class: "btn text", type: "button", text: t("done"), onclick: close }))
   ]);
@@ -216,7 +222,10 @@ function openMenu(row, anchor) {
 }
 
 function setRow(set, index) {
+  let dropped = false;
   const dropSet = async () => {
+    if (dropped) return false;
+    dropped = true;
     await deleteSet(set.id);
     snackbar(t("setDeleted"), t("undo"), () => restoreRow("exercise_sets", set.id));
   };

@@ -143,7 +143,7 @@ async function cycle() {
       }
     }
     if (result.deletions !== undefined) knownDeletions = result.deletions;
-    const live = result.live || (!result.hasMore ? lastLive : null);
+    const live = !result.hasMore ? lastLive : null;
     const removed = !live && !result.hasMore ? lastRemoved : null;
     const hasRemoved = Boolean(removed && Object.keys(removed).length > 0);
     const pruned = live || hasRemoved || items.some((item) => item.row.deleted_at) ? await prune(live, removed) : { removed: 0, missing: [] };

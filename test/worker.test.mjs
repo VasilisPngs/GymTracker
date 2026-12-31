@@ -74,6 +74,31 @@ test("rejects invalid or oversized pushes without corrupting valid rows", async 
   assert.equal(over.json.error, "too_many_mutations");
 });
 
+test("rejected stale upserts return the newer row without clearing tombstones", async () => {
+  const env = environment();
+  const newer = exerciseRow({ name: "Fresh", updated_at: 1700000002000 });
+  const initial = await sync(worker, env, { mutations: [mutation("exercises", newer)] });
+  assert.equal(initial.status, 200);
+  env.DB.sqlite.prepare("INSERT INTO tombstones (table_name, id, deleted_at, recorded_at) VALUES ('exercises', ?1, 1700000001000, 1700000001000)").run(newer.id);
+
+  const sibling = exerciseRow({ name: "Other", position: 1, updated_at: 1700000002000 });
+  const stale = await sync(worker, env, {
+    cursors: initial.json.cursors,
+    deletions: initial.json.deletions,
+    mutations: [mutation("exercises", { ...newer, name: "Stale", updated_at: 1700000001500 }), mutation("exercises", sibling)]
+  });
+  assert.equal(stale.status, 200);
+  assert.deepEqual(
+    rows(env, "SELECT id, name, updated_at FROM exercises ORDER BY position"),
+    [
+      { id: newer.id, name: "Fresh", updated_at: 1700000002000 },
+      { id: sibling.id, name: "Other", updated_at: 1700000002000 }
+    ]
+  );
+  assert.ok(stale.json.changes.exercises.some((row) => row.id === newer.id && row.name === "Fresh"));
+  assert.deepEqual(rows(env, "SELECT id FROM tombstones"), [{ id: newer.id }]);
+});
+
 test("the nightly job keeps a weekly compressed backup in the export format and only the last eight", async (t) => {
   const errors = logged(t);
   const env = environment();

@@ -292,7 +292,7 @@ export function syncRestPush() {
 
 async function keepAwake(enabled) {
   wakeWanted = enabled;
-  if (enabled && !wakeLock && !wakeRequest && document.visibilityState === "visible") {
+  if (enabled && !wakeLock && !wakeRequest && navigator.wakeLock?.request && document.visibilityState === "visible") {
     wakeRequest = navigator.wakeLock
       .request("screen")
       .then((sentinel) => {
