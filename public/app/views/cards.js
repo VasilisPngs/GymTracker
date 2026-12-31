@@ -1,4 +1,6 @@
-import { el, guarded, icon, iconButton, moreButton, stepper, openDialog, popMenu, confirmDialog, promptDialog, chooseDialog, selectField, chipStrip, filterChip, setIndex, swipeAction, sortable, formatDuration, emptyState, notFound, snackbar, pageHead, setFab } from "../dom.js";
+import { el, guarded, icon, iconButton, moreButton } from "../dom.js";
+import { openDialog, popMenu, confirmDialog, promptDialog, chooseDialog } from "../dialogs.js";
+import { stepper, selectField, chipStrip, filterChip, setIndex, swipeAction, sortable, formatDuration, emptyState, notFound, snackbar, pageHead, setFab } from "../ui.js";
 import { t, tn, formatter, historyLoss, sentences, weightFormat } from "../i18n.js";
 import {
   groupOrder,

@@ -11,6 +11,8 @@ const SHELL = [
   "/app/store.js",
   "/app/router.js",
   "/app/dom.js",
+  "/app/dialogs.js",
+  "/app/ui.js",
   "/app/i18n.js",
   "/app/theme.js",
   "/app/report.js",

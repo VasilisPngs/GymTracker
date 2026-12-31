@@ -1,4 +1,6 @@
-import { el, guarded, icon, iconButton, snackbar, confirmDialog, chooseDialog, promptDialog, switchInput, sortable, emptyState, pageHead, setFab } from "../dom.js";
+import { el, guarded, icon, iconButton } from "../dom.js";
+import { confirmDialog, chooseDialog, promptDialog } from "../dialogs.js";
+import { snackbar, switchInput, sortable, emptyState, pageHead, setFab } from "../ui.js";
 import { exportData, planImport, applyImport, groupOrder, groupName, setGroupOrder, addGroup, renameGroup, groupNameTaken, deleteGroup, exercisesIn, historyCount } from "../store.js";
 import { t, tn, tc, historyLoss, sentences } from "../i18n.js";
 import { goBack } from "../router.js";

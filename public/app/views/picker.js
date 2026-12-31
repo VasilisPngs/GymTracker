@@ -1,4 +1,5 @@
-import { el, icon, openSheet } from "../dom.js";
+import { el, icon } from "../dom.js";
+import { openSheet } from "../dialogs.js";
 import { t } from "../i18n.js";
 import { groupsInUse, groupName, exercisesIn } from "../store.js";
 import { openCreator } from "./cards.js";

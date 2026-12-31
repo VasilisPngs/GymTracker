@@ -1,4 +1,6 @@
-import { el, icon, iconButton, moreButton, stepper, openDialog, popMenu, confirmDialog, emptyState, notFound, setIndex, swipeAction, snackbar, pageHead } from "../dom.js";
+import { el, icon, iconButton, moreButton } from "../dom.js";
+import { openDialog, popMenu, confirmDialog } from "../dialogs.js";
+import { stepper, emptyState, notFound, setIndex, swipeAction, snackbar, pageHead } from "../ui.js";
 import { t, tn, LOCALE, formatter, relativeDay, daysBetween } from "../i18n.js";
 import { workoutHistory, finishedWorkout, updateWorkoutSet, addFinishedWorkoutSet, deleteFinishedWorkoutSet, restoreFinishedSet, updateWorkoutDuration, discardWorkout, groupName } from "../store.js";
 import { goBack, previousPath } from "../router.js";

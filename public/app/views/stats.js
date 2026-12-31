@@ -1,4 +1,5 @@
-import { el, icon, iconButton, emptyState, notFound, chipStrip, filterChip, keepFocus, pageHead } from "../dom.js";
+import { el, icon, iconButton, keepFocus } from "../dom.js";
+import { emptyState, notFound, chipStrip, filterChip, pageHead } from "../ui.js";
 import { t, tn, formatter, number, weightFormat, pluralForm } from "../i18n.js";
 import { recentBreakdown, exerciseProgress, workoutHistory, groupOrder, groupName } from "../store.js";
 import { readLocal, writeLocal } from "../storage.js";

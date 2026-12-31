@@ -1,4 +1,6 @@
-import { el, setFab, startTooltips, startArrowKeys, keepFocus, closeDialogs, persistentSnackbar } from "./dom.js";
+import { el, startTooltips, startArrowKeys, keepFocus } from "./dom.js";
+import { closeDialogs } from "./dialogs.js";
+import { setFab, persistentSnackbar } from "./ui.js";
 import { startShell, scrollViewTop, watchBars } from "./shell.js";
 import { initStore, storeEvents } from "./store.js";
 import { startSync, syncEvents, getSyncState } from "./sync.js";

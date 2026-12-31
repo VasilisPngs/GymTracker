@@ -1,4 +1,5 @@
-import { el, icon, formatDuration, snackbar } from "./dom.js";
+import { el, icon } from "./dom.js";
+import { formatDuration, snackbar } from "./ui.js";
 import { t } from "./i18n.js";
 import { pushEnabled, scheduleRest, cancelRest, clearRestNotification } from "./push.js";
 import { readLocal, writeLocal, notifyTabs, onTabMessage } from "./storage.js";

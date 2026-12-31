@@ -1,4 +1,6 @@
-import { el, guarded, icon, iconButton, moreButton, stepper, popMenu, confirmDialog, promptDialog, chipStrip, filterChip, setIndex, swipeAction, sortable, formatDuration, emptyState, snackbar, pageHead, setFab } from "../dom.js";
+import { el, guarded, icon, iconButton, moreButton } from "../dom.js";
+import { popMenu, confirmDialog, promptDialog } from "../dialogs.js";
+import { stepper, chipStrip, filterChip, setIndex, swipeAction, sortable, formatDuration, emptyState, snackbar, pageHead, setFab } from "../ui.js";
 import { t, tc, tn, sentences } from "../i18n.js";
 import {
   groupName,
