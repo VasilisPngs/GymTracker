@@ -212,7 +212,7 @@ const ARROWS = { ArrowDown: 1, ArrowRight: 1, ArrowUp: -1, ArrowLeft: -1 };
 export function startArrowKeys() {
   document.addEventListener("keydown", (event) => {
     const step = ARROWS[event.key];
-    if (!step || event.altKey || event.ctrlKey || event.metaKey || !(event.target instanceof Element) || event.target.matches("input[type=text], textarea")) return;
+    if (!step || event.altKey || event.ctrlKey || event.metaKey || !(event.target instanceof Element) || event.target.matches("input[type=text], input[type=search], textarea")) return;
     const group = event.target.closest(".list, .chips");
     if (!group) return;
     const items = [...group.querySelectorAll("button:not(:disabled), a[href], input:not(:disabled)")].filter((node) => node.closest(".list, .chips") === group);

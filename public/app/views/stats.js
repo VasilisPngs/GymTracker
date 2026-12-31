@@ -1,7 +1,7 @@
 import { el, icon, iconButton, emptyState, notFound, chipStrip, filterChip, keepFocus, pageHead } from "../dom.js";
 import { t, tn, formatter, number, weightFormat, pluralForm } from "../i18n.js";
 import { recentBreakdown, exerciseProgress, workoutHistory, groupOrder, groupName } from "../store.js";
-import { readLocal, writeLocal } from "../db.js";
+import { readLocal, writeLocal } from "../storage.js";
 import { sparkline, progressChart } from "../chart.js";
 import { historyRow, dayLabel } from "./history.js";
 import { navigate, goBack } from "../router.js";

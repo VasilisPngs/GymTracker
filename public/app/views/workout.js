@@ -32,7 +32,7 @@ import { restButton } from "./cards.js";
 import { pickExercise } from "./picker.js";
 import { currentRoute, navigate } from "../router.js";
 import { watchBars } from "../shell.js";
-import { readLocal, writeLocal } from "../db.js";
+import { readLocal, writeLocal } from "../storage.js";
 
 const barActions = document.getElementById("bar-actions");
 

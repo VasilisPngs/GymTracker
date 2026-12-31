@@ -1,4 +1,4 @@
-import { listOutbox, clearOutbox, applyRemote, prune, getMeta, setMeta, countOutbox, notifyTabs, onTabMessage } from "./db.js";
+import { listOutbox, clearOutbox, applyRemote, prune, getMeta, setMeta, countOutbox, notifyTabs, onTabMessage } from "./storage.js";
 import { report } from "./report.js";
 
 const ENDPOINT = "/api/sync";

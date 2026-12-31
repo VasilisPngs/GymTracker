@@ -1,4 +1,4 @@
-import { readLocal, writeLocal } from "./db.js";
+import { readLocal, writeLocal } from "./storage.js";
 
 const STORAGE_KEY = "gymtracker.theme";
 const MODES = ["system", "light", "dark"];

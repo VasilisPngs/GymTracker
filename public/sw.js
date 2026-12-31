@@ -6,7 +6,7 @@ const SHELL = [
   "/manifest.webmanifest",
   "/app/styles.css",
   "/app/main.js",
-  "/app/db.js",
+  "/app/storage.js",
   "/app/sync.js",
   "/app/store.js",
   "/app/router.js",

@@ -21,7 +21,7 @@ import {
   restoreRow
 } from "../store.js";
 import { navigate, goBack, currentRoute } from "../router.js";
-import { readLocal, writeLocal } from "../db.js";
+import { readLocal, writeLocal } from "../storage.js";
 import { stopRestForExercise } from "../timer.js";
 
 const barLead = document.getElementById("bar-lead");

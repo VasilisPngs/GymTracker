@@ -1,4 +1,4 @@
-import { TABLES, readAll, readAllTables, writeRows, prune, onTabMessage } from "./db.js";
+import { TABLES, readAll, readAllTables, writeRows, prune, onTabMessage } from "./storage.js";
 import { scheduleSync, syncEvents } from "./sync.js";
 import { t, dayStart, daysBetween } from "./i18n.js";
 
