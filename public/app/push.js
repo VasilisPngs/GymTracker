@@ -24,16 +24,18 @@ async function readSubscription() {
 export const loadPush = () => (loaded ??= readSubscription());
 
 export async function enablePush() {
+  await loadPush();
   subscription = await (await manager()).subscribe({ userVisibleOnly: true, applicationServerKey: Uint8Array.fromBase64(SERVER_KEY, { alphabet: "base64url" }) });
 }
 
 const REQUEST_TIMEOUT_MS = 10000;
 
 export async function disablePush(active = false) {
+  await loadPush();
   const current = subscription;
   if (active && current) await post("/api/push/cancel", { endpoint: current.endpoint });
-  subscription = null;
   if (current) await current.unsubscribe();
+  subscription = null;
 }
 
 async function resubscribe() {

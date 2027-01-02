@@ -53,8 +53,8 @@ async function save(entries) {
   const stamp = now();
   const stamped = entries.map((entry) => {
     const existing = cache[entry.table].get(entry.row.id);
-    const updated_at = Math.max(stamp, (existing?.updated_at || 0) + 1, entry.row.updated_at || 0);
-    return { table: entry.table, row: { ...entry.row, updated_at } };
+    const updated_at = Math.max(stamp, (existing?.updated_at || 0) + 1, entry.row.updated_at || 0, entry.row.deleted_at || 0);
+    return { table: entry.table, row: { ...entry.row, updated_at, ...(entry.row.deleted_at ? { deleted_at: updated_at } : {}) } };
   });
   for (const entry of stamped) {
     const key = `${entry.table}:${entry.row.id}`;
@@ -78,10 +78,10 @@ async function save(entries) {
   scheduleSync();
 }
 
-async function commit(entries) {
+async function commit(entries, quiet = false) {
   if (entries.length === 0) return;
   await save(entries);
-  storeEvents.dispatchEvent(new CustomEvent("changed"));
+  if (!quiet) storeEvents.dispatchEvent(new CustomEvent("changed"));
 }
 
 let hydrating = Promise.resolve();
@@ -240,10 +240,10 @@ export async function updateExercise(id, patch) {
   await commit([{ table: "exercises", row: next }]);
 }
 
-export async function deleteExercise(id) {
+export async function deleteExercise(id, quiet = false) {
   const current = exercise(id);
   if (!current) return;
-  await commit(exercisesRemoval([current], now()));
+  await commit(exercisesRemoval([current], now()), quiet);
 }
 
 export async function moveExercise(id, direction) {
@@ -450,9 +450,9 @@ function workoutRemoval(row, stamp) {
   return [removal("workouts", row, stamp), ...listed(index().workoutItems, row.id).flatMap((item) => itemRemoval(item, stamp))];
 }
 
-export async function discardWorkout(id) {
+export async function discardWorkout(id, quiet = false) {
   const current = workout(id);
-  if (current) await commit(workoutRemoval(current, now()));
+  if (current) await commit(workoutRemoval(current, now()), quiet);
 }
 
 function cardEntries(exerciseId, sets, stamp) {
@@ -577,7 +577,7 @@ export async function deleteFinishedWorkoutSet(workoutId, itemId, setId) {
     await commit(itemRemoval(item, stamp));
     return "exercise";
   }
-  await commit(workoutRemoval(row, stamp));
+  await commit(workoutRemoval(row, stamp), true);
   return "workout";
 }
 

@@ -326,6 +326,7 @@ function syncFromStorage() {
     restLabel = "";
     restExercise = null;
     restSet = null;
+    cancelBefore = 0;
     unsent = false;
     keepAwake(false);
     paint();
@@ -336,6 +337,7 @@ function syncFromStorage() {
   restExercise = saved.exercise || null;
   restSet = saved.set || null;
   restPath = saved.path || "/";
+  cancelBefore = 0;
   unsent = Boolean(saved.unsent);
   keepAwake(true);
   paint();

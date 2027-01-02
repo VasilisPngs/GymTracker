@@ -81,10 +81,10 @@ const SCHEMA = {
 };
 
 const ORPHANS = [
-  ["exercise_sets", "DELETE FROM exercise_sets WHERE id IN (SELECT id FROM exercise_sets WHERE exercise_id NOT IN (SELECT id FROM exercises)) RETURNING id"],
-  ["program_exercises", "DELETE FROM program_exercises WHERE id IN (SELECT id FROM program_exercises WHERE program_id NOT IN (SELECT id FROM programs) UNION ALL SELECT id FROM program_exercises WHERE exercise_id NOT IN (SELECT id FROM exercises)) RETURNING id"],
-  ["workout_exercises", "DELETE FROM workout_exercises WHERE id IN (SELECT id FROM workout_exercises WHERE workout_id NOT IN (SELECT id FROM workouts) UNION ALL SELECT id FROM workout_exercises WHERE exercise_id NOT IN (SELECT id FROM exercises)) RETURNING id"],
-  ["workout_sets", "DELETE FROM workout_sets WHERE id IN (SELECT id FROM workout_sets WHERE workout_exercise_id NOT IN (SELECT id FROM workout_exercises)) RETURNING id"]
+  ["exercise_sets", "id IN (SELECT id FROM exercise_sets WHERE exercise_id NOT IN (SELECT id FROM exercises))"],
+  ["program_exercises", "id IN (SELECT id FROM program_exercises WHERE program_id NOT IN (SELECT id FROM programs) UNION ALL SELECT id FROM program_exercises WHERE exercise_id NOT IN (SELECT id FROM exercises))"],
+  ["workout_exercises", "id IN (SELECT id FROM workout_exercises WHERE workout_id NOT IN (SELECT id FROM workouts) UNION ALL SELECT id FROM workout_exercises WHERE exercise_id NOT IN (SELECT id FROM exercises))"],
+  ["workout_sets", "id IN (SELECT id FROM workout_sets WHERE workout_exercise_id NOT IN (SELECT id FROM workout_exercises))"]
 ];
 
 const TABLES = Object.keys(SCHEMA);
@@ -144,25 +144,24 @@ function readCursor(cursors, table) {
   return { rev: rev < 0 ? 0 : rev, id };
 }
 
-function buildDeletes(table, ids) {
-  const statements = [];
-  for (let i = 0; i < ids.length; i += MAX_BOUND_PARAMS) {
-    const chunk = ids.slice(i, i + MAX_BOUND_PARAMS);
-    statements.push({ sql: `DELETE FROM ${table} WHERE id IN (${chunk.map(() => "?").join(", ")})`, params: chunk });
-  }
-  return statements;
+function buildDeletes(table, gone) {
+  return gone.map((entry) => ({
+    sql: `DELETE FROM ${table} WHERE id = ?1 AND updated_at <= ?2`,
+    params: [entry.id, entry.deleted_at]
+  }));
 }
 
 function buildTombstones(table, gone, recordedAt) {
-  const perStatement = Math.max(1, Math.floor(MAX_BOUND_PARAMS / 4));
+  const perStatement = Math.max(1, Math.floor((MAX_BOUND_PARAMS - 2) / 2));
   const statements = [];
   for (let i = 0; i < gone.length; i += perStatement) {
     const chunk = gone.slice(i, i + perStatement);
-    const placeholders = chunk.map(() => "(?, ?, ?, (SELECT value FROM sync_rev WHERE id = 1), ?)").join(", ");
+    const values = chunk.map(() => "(?, ?)").join(", ");
     const params = [];
-    for (const entry of chunk) params.push(table, entry.id, entry.deleted_at, recordedAt);
+    for (const entry of chunk) params.push(entry.id, entry.deleted_at);
+    params.push(table, recordedAt);
     statements.push({
-      sql: `INSERT INTO tombstones (table_name, id, deleted_at, rev, recorded_at) VALUES ${placeholders} ON CONFLICT(table_name, id) DO UPDATE SET deleted_at = MAX(tombstones.deleted_at, excluded.deleted_at), rev = excluded.rev, recorded_at = excluded.recorded_at`,
+      sql: `WITH gone(id, deleted_at) AS (VALUES ${values}) INSERT INTO tombstones (table_name, id, deleted_at, rev, recorded_at) SELECT ?, gone.id, gone.deleted_at, (SELECT value FROM sync_rev WHERE id = 1), ? FROM gone WHERE NOT EXISTS (SELECT 1 FROM ${table} WHERE id = gone.id) ON CONFLICT(table_name, id) DO UPDATE SET deleted_at = MAX(tombstones.deleted_at, excluded.deleted_at), rev = excluded.rev, recorded_at = excluded.recorded_at`,
       params
     });
   }
@@ -291,7 +290,7 @@ async function sync(request, env) {
     if (kept.length > 0) upserts.push(...buildUpserts(table, kept));
     if (cleared.length > 0) tombstoneOps.push(...buildTombstoneClears(table, cleared));
     if (gone.length > 0) {
-      deletes.push(...buildDeletes(table, gone.map((entry) => entry.id)));
+      deletes.push(...buildDeletes(table, gone));
       tombstoneOps.push(...buildTombstones(table, gone, now));
     }
   }
@@ -371,45 +370,42 @@ const TOMBSTONE_SYNC_WINDOW_MS = TOMBSTONE_TTL_MS - 86400000;
 
 async function sweep(env, now = Date.now()) {
   const cutoff = now - STALE_FINISHED_MS;
-  const checks = [
+  const rules = [
     [
       "workout_sets",
-      env.DB.prepare(
-        "DELETE FROM workout_sets WHERE done_at IS NULL AND workout_exercise_id IN (SELECT we.id FROM workout_exercises we JOIN workouts w ON w.id = we.workout_id WHERE w.finished_at IS NOT NULL AND w.finished_at < ?1) RETURNING id"
-      ).bind(cutoff)
+      "done_at IS NULL AND workout_exercise_id IN (SELECT we.id FROM workout_exercises we JOIN workouts w ON w.id = we.workout_id WHERE w.finished_at IS NOT NULL AND w.finished_at < ?1)",
+      [cutoff]
     ],
     [
       "workout_exercises",
-      env.DB.prepare(
-        "DELETE FROM workout_exercises WHERE workout_id IN (SELECT id FROM workouts WHERE finished_at IS NOT NULL AND finished_at < ?1) AND id NOT IN (SELECT workout_exercise_id FROM workout_sets) RETURNING id"
-      ).bind(cutoff)
+      "workout_id IN (SELECT id FROM workouts WHERE finished_at IS NOT NULL AND finished_at < ?1) AND id NOT IN (SELECT workout_exercise_id FROM workout_sets)",
+      [cutoff]
     ],
     [
       "workouts",
-      env.DB.prepare(
-        "DELETE FROM workouts WHERE finished_at IS NOT NULL AND finished_at < ?1 AND id NOT IN (SELECT workout_id FROM workout_exercises) RETURNING id"
-      ).bind(cutoff)
+      "finished_at IS NOT NULL AND finished_at < ?1 AND id NOT IN (SELECT workout_id FROM workout_exercises)",
+      [cutoff]
     ],
-    ...ORPHANS.map(([table, sql]) => [table, env.DB.prepare(sql)])
+    ...ORPHANS.map(([table, where]) => [table, where, []])
   ];
-  const results = await env.DB.batch([...checks.map(([, query]) => query), env.DB.prepare("DELETE FROM tombstones WHERE recorded_at < ?1").bind(now - TOMBSTONE_TTL_MS)]);
-  const swept = new Map();
-  checks.forEach(([table], index) => {
-    const rows = results[index].results || [];
-    if (rows.length === 0) return;
-    const ids = swept.getOrInsert(table, []);
-    for (const row of rows) ids.push(row.id);
-  });
-  if (swept.size > 0) {
-    const tombstoneOps = [];
-    for (const [table, ids] of swept) {
-      tombstoneOps.push(...buildTombstones(table, [...new Set(ids)].map((id) => ({ id, deleted_at: now })), now));
-    }
-    await env.DB.batch([
-      env.DB.prepare("UPDATE sync_rev SET value = value + 1, deletions = deletions + 1 WHERE id = 1"),
-      ...tombstoneOps.map((s) => env.DB.prepare(s.sql).bind(...s.params))
-    ]);
+  const statements = [env.DB.prepare("DELETE FROM tombstones WHERE recorded_at < ?1").bind(now - TOMBSTONE_TTL_MS)];
+  for (const [table, where, params] of rules) {
+    const stampParam = `?${params.length + 1}`;
+    statements.push(
+      env.DB
+        .prepare(
+          `INSERT INTO tombstones (table_name, id, deleted_at, rev, recorded_at) SELECT '${table}', id, ${stampParam}, (SELECT value + 1 FROM sync_rev WHERE id = 1), ${stampParam} FROM ${table} WHERE ${where} ON CONFLICT(table_name, id) DO UPDATE SET deleted_at = MAX(tombstones.deleted_at, excluded.deleted_at), rev = excluded.rev, recorded_at = excluded.recorded_at`
+        )
+        .bind(...params, now),
+      env.DB.prepare(`DELETE FROM ${table} WHERE ${where}`).bind(...params)
+    );
   }
+  statements.push(
+    env.DB.prepare(
+      "UPDATE sync_rev SET value = value + 1, deletions = deletions + 1 WHERE id = 1 AND EXISTS (SELECT 1 FROM tombstones WHERE rev = sync_rev.value + 1)"
+    )
+  );
+  await env.DB.batch(statements);
 }
 
 const BACKUP_EVERY_MS = 7 * 86400000 - 3600000;

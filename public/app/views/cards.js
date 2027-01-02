@@ -215,7 +215,7 @@ function openMenu(row, anchor) {
           const body = sentences([t("deleteExerciseBody"), historyLoss(historyCount([row.id]))]);
           if (!(await confirmDialog(t("deleteExercise"), body, t("delete")))) return;
           stopRestForExercise(row.id);
-          await deleteExercise(row.id);
+          await deleteExercise(row.id, true);
           goBack(cardParent());
         }
       }

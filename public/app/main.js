@@ -164,8 +164,12 @@ function renderDeferred() {
   }, 0);
 }
 
+let releaseTimer = 0;
+
 function release() {
-  setTimeout(() => {
+  clearTimeout(releaseTimer);
+  releaseTimer = setTimeout(() => {
+    releaseTimer = 0;
     pressing = false;
     renderDeferred();
   }, 0);
@@ -174,7 +178,11 @@ function release() {
 document.addEventListener(
   "pointerdown",
   (event) => {
-    if (event.button === 0) pressing = true;
+    if (event.button === 0) {
+      clearTimeout(releaseTimer);
+      releaseTimer = 0;
+      pressing = true;
+    }
     const active = document.activeElement;
     if (
       active &&

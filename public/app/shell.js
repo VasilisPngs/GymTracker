@@ -83,9 +83,12 @@ const TYPING = 'input[type="text"], textarea';
 let dragStart = null;
 let typingTop = null;
 let restoreToken = 0;
+let restoreAc = null;
 
 function trackDrag(event) {
   restoreToken += 1;
+  restoreAc?.abort();
+  restoreAc = null;
   const field = document.activeElement;
   const typing = event.touches.length === 1 && field && field.matches(TYPING) && !field.closest("dialog") && event.target !== field;
   dragStart = typing ? { x: event.touches[0].clientX, y: event.touches[0].clientY } : null;
@@ -111,14 +114,18 @@ function restoreTop(event) {
   const { top, path } = typingTop;
   typingTop = null;
   const token = ++restoreToken;
+  restoreAc?.abort();
+  const ac = (restoreAc = new AbortController());
   const settle = () => {
     if (token !== restoreToken) return;
+    ac.abort();
+    if (restoreAc === ac) restoreAc = null;
     if (location.pathname === path && scrollY > top + 1) {
       restoreToken += 1;
       scrollTo({ top, behavior: glide() });
     }
   };
-  visualViewport.addEventListener("resize", () => requestAnimationFrame(settle), { once: true });
+  visualViewport.addEventListener("resize", () => requestAnimationFrame(settle), { once: true, signal: ac.signal });
   setTimeout(settle, 700);
 }
 

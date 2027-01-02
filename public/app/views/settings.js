@@ -41,7 +41,7 @@ function save(file) {
   document.body.append(anchor);
   anchor.click();
   anchor.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  setTimeout(() => URL.revokeObjectURL(url), 60000);
 }
 
 const exportBackup = guarded(async () => {
@@ -138,7 +138,7 @@ export function renderSettings(container) {
         else await disablePush(resting());
         syncRestPush();
       } catch {
-        snackbar(Notification.permission === "denied" ? t("notificationsBlocked") : t("notificationsFailed"));
+        snackbar(next && Notification.permission === "denied" ? t("notificationsBlocked") : t("notificationsFailed"));
       } finally {
         alerts.checked = pushEnabled();
         alerts.disabled = false;

@@ -81,7 +81,7 @@ function recordMenu(row, anchor, parent) {
         label: t("deleteWorkout"),
         onSelect: async () => {
           if (!(await confirmDialog(t("deleteWorkout"), t("deleteWorkoutBody"), t("delete")))) return;
-          await discardWorkout(row.id);
+          await discardWorkout(row.id, true);
           goBack(parent);
         }
       }

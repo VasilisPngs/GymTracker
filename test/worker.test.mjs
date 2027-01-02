@@ -99,6 +99,89 @@ test("rejected stale upserts return the newer row without clearing tombstones", 
   assert.deepEqual(rows(env, "SELECT id FROM tombstones"), [{ id: newer.id }]);
 });
 
+test("stale or raced deletes preserve newer rows without writing tombstones", async () => {
+  const env = environment();
+  const row = exerciseRow({ name: "Fresh", updated_at: 1700000005000 });
+  const initial = await sync(worker, env, { mutations: [mutation("exercises", row)] });
+
+  const staleDelete = await sync(worker, env, {
+    cursors: initial.json.cursors,
+    deletions: initial.json.deletions,
+    mutations: [mutation("exercises", { id: row.id, deleted_at: 1700000004000 })]
+  });
+  assert.equal(staleDelete.status, 200);
+  assert.deepEqual(rows(env, "SELECT id, name FROM exercises"), [{ id: row.id, name: "Fresh" }]);
+  assert.deepEqual(rows(env, "SELECT id FROM tombstones"), []);
+  assert.ok(staleDelete.json.changes.exercises.some((entry) => entry.id === row.id));
+
+  const realBatch = env.DB.batch;
+  let raced = false;
+  env.DB.batch = async (statements) => {
+    if (!raced && statements.some((s) => s && typeof s.all === "function") && statements.length > 2) {
+      raced = true;
+      env.DB.sqlite.prepare("UPDATE exercises SET name = 'Concurrent', updated_at = 1700000009000 WHERE id = ?1").run(row.id);
+    }
+    return realBatch(statements);
+  };
+  await sync(worker, env, {
+    cursors: initial.json.cursors,
+    deletions: initial.json.deletions,
+    mutations: [mutation("exercises", { id: row.id, deleted_at: 1700000006000 })]
+  });
+  env.DB.batch = realBatch;
+  assert.equal(raced, true);
+  assert.deepEqual(rows(env, "SELECT id, name, updated_at FROM exercises"), [{ id: row.id, name: "Concurrent", updated_at: 1700000009000 }]);
+  assert.deepEqual(rows(env, "SELECT id FROM tombstones"), []);
+});
+
+test("sweep atomically cascades stale and orphan rows into tombstones without bumping rev on no-op", async (t) => {
+  const errors = logged(t);
+  const env = environment();
+  const runAt = Date.UTC(2026, 10, 20, 2, 43);
+  const old = runAt - 10 * DAY;
+  env.DB.sqlite.exec(`
+    INSERT INTO exercises (id, name, muscle_group, settings, notes, rest_seconds, position, created_at, rev, updated_at) VALUES ('e1', 'Row', 'g1', NULL, NULL, 120, 0, 1, 1, 1);
+    INSERT INTO exercise_sets (id, exercise_id, position, weight_kg, reps, created_at, rev, updated_at) VALUES ('es-orphan', 'missing-ex', 0, 50, 10, 1, 1, 1);
+    INSERT INTO workouts (id, program_id, title, started_at, finished_at, created_at, rev, updated_at) VALUES ('w-stale', NULL, 'Old', ${old}, ${old}, ${old}, 1, 1);
+    INSERT INTO workout_exercises (id, workout_id, exercise_id, position, created_at, rev, updated_at) VALUES ('we-stale', 'w-stale', 'e1', 0, ${old}, 1, 1);
+    INSERT INTO workout_sets (id, workout_exercise_id, position, weight_kg, reps, done_at, created_at, rev, updated_at) VALUES ('ws-stale', 'we-stale', 0, 50, 10, NULL, ${old}, 1, 1);
+    UPDATE sync_rev SET value = 1, deletions = 1 WHERE id = 1;
+  `);
+  const run = async (at) => {
+    const ctx = context();
+    await worker.scheduled({ scheduledTime: at, cron: "43 2 * * *" }, env, ctx);
+    await ctx.settle();
+  };
+
+  await run(runAt);
+  assert.deepEqual(rows(env, "SELECT id FROM exercise_sets"), []);
+  assert.deepEqual(rows(env, "SELECT id FROM workout_sets"), []);
+  assert.deepEqual(rows(env, "SELECT id FROM workout_exercises"), []);
+  assert.deepEqual(rows(env, "SELECT id FROM workouts"), []);
+  assert.deepEqual(rows(env, "SELECT value, deletions FROM sync_rev"), [{ value: 2, deletions: 2 }]);
+  assert.deepEqual(
+    rows(env, "SELECT table_name, id, rev FROM tombstones ORDER BY table_name, id"),
+    [
+      { table_name: "exercise_sets", id: "es-orphan", rev: 2 },
+      { table_name: "workout_exercises", id: "we-stale", rev: 2 },
+      { table_name: "workout_sets", id: "ws-stale", rev: 2 },
+      { table_name: "workouts", id: "w-stale", rev: 2 }
+    ]
+  );
+
+  const pulled = await sync(worker, env, { rev: 1, deletions: 1, syncedAt: Date.now() - 60000, mutations: [] });
+  assert.deepEqual(pulled.json.removed, {
+    exercise_sets: ["es-orphan"],
+    workout_exercises: ["we-stale"],
+    workout_sets: ["ws-stale"],
+    workouts: ["w-stale"]
+  });
+
+  await run(runAt + DAY);
+  assert.deepEqual(rows(env, "SELECT value, deletions FROM sync_rev"), [{ value: 2, deletions: 2 }]);
+  assert.deepEqual(errors(), []);
+});
+
 test("the nightly job keeps a weekly compressed backup in the export format and only the last eight", async (t) => {
   const errors = logged(t);
   const env = environment();

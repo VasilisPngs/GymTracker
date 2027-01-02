@@ -98,6 +98,7 @@ export function sortable(list, onSort) {
       frame = requestAnimationFrame(edge);
     };
     const move = (moveEvent) => {
+      if (moveEvent.pointerId !== event.pointerId) return;
       if (!row.isConnected) return end({ type: "pointercancel" });
       pointerY = moveEvent.clientY;
       if (!started) {
@@ -110,6 +111,7 @@ export function sortable(list, onSort) {
       layout();
     };
     const end = (endEvent) => {
+      if (endEvent.pointerId !== undefined && endEvent.pointerId !== event.pointerId) return;
       if (!activeDrag) return;
       activeDrag = false;
       const cancelled = endEvent.type === "pointercancel" || endEvent.type === "lostpointercapture";
