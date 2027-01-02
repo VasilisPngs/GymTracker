@@ -224,11 +224,19 @@ a {
 }
 
 @media (hover: hover) {
-  :is(.icon-btn, .btn, .fab, .chip, .list-item.action, label.list-item, .menu-item, button.set-index, .check, .stepper button):not(:disabled):hover::after,
+  :is(.icon-btn, .btn, .fab, .chip, .list-item.action, .menu-item, button.set-index, .check, .stepper button):not(:disabled):hover::after,
+  label.list-item:not(:has(:disabled)):hover::after,
   .nav-item:hover .nav-indicator::after,
   .manage:has(> .grow:hover)::after {
     opacity: 0.08;
   }
+}
+
+:is(.icon-btn, .btn, .fab, .chip, .list-item.action, .menu-item, button.set-index, .check, .stepper button):not(:disabled):focus-visible::after,
+label.list-item:has(:focus-visible:not(:disabled))::after,
+.nav-item:focus-visible .nav-indicator::after,
+.manage:has(> .grow:focus-visible)::after {
+  opacity: 0.1;
 }
 
 :focus-visible {
@@ -698,7 +706,7 @@ input:focus-visible {
   margin: 0;
   padding: 8px 16px 0;
   color: var(--md-primary);
-  font: 600 0.875rem/1.25rem var(--md-font);
+  font: 500 0.875rem/1.25rem var(--md-font);
   letter-spacing: 0.006rem;
 }
 
@@ -2079,7 +2087,7 @@ body:has(.timer-bar:not([hidden])) .snackbar-host {
 }
 
 .stat-value b {
-  font: 600 2.25rem/2.75rem var(--md-font);
+  font: 500 2.25rem/2.75rem var(--md-font);
   letter-spacing: 0;
   font-variant-numeric: tabular-nums;
 }
@@ -2185,7 +2193,7 @@ body:has(.timer-bar:not([hidden])) .snackbar-host {
 }
 
 .chart-value b {
-  font: 600 2.25rem/2.75rem var(--md-font);
+  font: 500 2.25rem/2.75rem var(--md-font);
   letter-spacing: 0;
   font-variant-numeric: tabular-nums;
 }
